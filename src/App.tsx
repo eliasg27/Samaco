@@ -905,9 +905,9 @@ function MosaicoCategorias({ categories, navigateTo }: { categories: Category[];
 }
 
 /** Vidriera: banner vertical con la promo + carrusel con los productos de la categoría (Shopify → "Vidriera de la home"). */
-function VidrieraHome({ vidriera, imagenCategoria, ctx }: { vidriera: Vidriera; imagenCategoria?: string; ctx: AppCtx }) {
+/** Fila deslizable de cards de producto, con flechas en compu (vidrieras y carruseles de la home). */
+function FilaProductos({ productos, loading, ctx }: { productos: Product[]; loading: boolean; ctx: AppCtx }) {
   const { navigateTo, addToCart, favorites, toggleFavorite, compareList, toggleCompare } = ctx;
-  const { data: productos, loading } = useProducts({ category: vidriera.categoria, limit: 12 });
   const fila = useRef<HTMLDivElement>(null);
   const [bordes, setBordes] = useState({ inicio: true, fin: false });
 
@@ -918,6 +918,57 @@ function VidrieraHome({ vidriera, imagenCategoria, ctx }: { vidriera: Vidriera; 
   useEffect(medir, [productos.length]);
   const mover = (dir: 1 | -1) => fila.current?.scrollBy({ left: dir * fila.current.clientWidth * 0.8, behavior: 'smooth' });
 
+  return (
+      <div className="relative flex-1 min-w-0">
+        <div ref={fila} onScroll={medir} className="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pb-2">
+          {loading && productos.length === 0 && Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="snap-start shrink-0 w-[200px] md:w-[220px] h-[380px] rounded-2xl bg-slate-100 animate-pulse" />
+          ))}
+          {productos.map(p => (
+            <div key={p.id} className="snap-start shrink-0 w-[200px] md:w-[220px] grid">
+              <ProductCard product={p} onClick={() => navigateTo('product', p)} onAddToCart={addToCart}
+                isFavorite={favorites.has(p.id)} onToggleFavorite={toggleFavorite}
+                isComparing={compareList.includes(p.id)} onToggleCompare={toggleCompare} />
+            </div>
+          ))}
+        </div>
+        {!bordes.inicio && (
+          <button onClick={() => mover(-1)} aria-label="Productos anteriores"
+            className="hidden md:flex absolute -left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white shadow-lg border border-slate-100 items-center justify-center text-slate-600 hover:text-[#1B4F8C]">
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+        )}
+        {!bordes.fin && (
+          <button onClick={() => mover(1)} aria-label="Más productos"
+            className="hidden md:flex absolute -right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white shadow-lg border border-slate-100 items-center justify-center text-slate-600 hover:text-[#1B4F8C]">
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        )}
+      </div>
+  );
+}
+
+/** Carrusel de productos con título (sin banner). */
+function CarruselHome({ titulo, productos, loading, onVerTodo, ctx }: {
+  titulo: string; productos: Product[]; loading: boolean; onVerTodo: () => void; ctx: AppCtx;
+}) {
+  if (!loading && productos.length === 0) return null;
+  return (
+    <section className="container mx-auto px-4 md:px-8 max-w-7xl py-10" aria-label={titulo}>
+      <div className="flex items-center justify-between gap-4 mb-5">
+        <h2 className="text-xl md:text-2xl font-black text-slate-800 tracking-tight">{titulo}</h2>
+        <button onClick={onVerTodo} className="shrink-0 flex items-center gap-1.5 text-sm font-bold text-[#1B4F8C] hover:text-[#E8593C] transition-colors">
+          Ver todo <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+      <FilaProductos productos={productos} loading={loading} ctx={ctx} />
+    </section>
+  );
+}
+
+function VidrieraHome({ vidriera, imagenCategoria, ctx }: { vidriera: Vidriera; imagenCategoria?: string; ctx: AppCtx }) {
+  const { navigateTo } = ctx;
+  const { data: productos, loading } = useProducts({ category: vidriera.categoria, limit: 12 });
   // Una categoría que no existe o no tiene productos no se muestra.
   if (!loading && productos.length === 0) return null;
   const imagen = vidriera.imagen || imagenCategoria;
@@ -948,33 +999,7 @@ function VidrieraHome({ vidriera, imagenCategoria, ctx }: { vidriera: Vidriera; 
           </span>
         </button>
 
-        {/* Carrusel */}
-        <div className="relative flex-1 min-w-0">
-          <div ref={fila} onScroll={medir} className="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pb-2">
-            {loading && productos.length === 0 && Array.from({ length: 4 }, (_, i) => (
-              <div key={i} className="snap-start shrink-0 w-[200px] md:w-[220px] h-[380px] rounded-2xl bg-slate-100 animate-pulse" />
-            ))}
-            {productos.map(p => (
-              <div key={p.id} className="snap-start shrink-0 w-[200px] md:w-[220px] grid">
-                <ProductCard product={p} onClick={() => navigateTo('product', p)} onAddToCart={addToCart}
-                  isFavorite={favorites.has(p.id)} onToggleFavorite={toggleFavorite}
-                  isComparing={compareList.includes(p.id)} onToggleCompare={toggleCompare} />
-              </div>
-            ))}
-          </div>
-          {!bordes.inicio && (
-            <button onClick={() => mover(-1)} aria-label="Productos anteriores"
-              className="hidden md:flex absolute -left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white shadow-lg border border-slate-100 items-center justify-center text-slate-600 hover:text-[#1B4F8C]">
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-          )}
-          {!bordes.fin && (
-            <button onClick={() => mover(1)} aria-label="Más productos"
-              className="hidden md:flex absolute -right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white shadow-lg border border-slate-100 items-center justify-center text-slate-600 hover:text-[#1B4F8C]">
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          )}
-        </div>
+        <FilaProductos productos={productos} loading={loading} ctx={ctx} />
       </div>
     </section>
   );
@@ -991,6 +1016,7 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
   // Si en Shopify todavía no hay productos con la etiqueta "destacado", mostramos los últimos cargados.
   const { data: latest, loading: latestLoading } = useProducts({ limit: 8 });
   const homeProducts = featured.length > 0 ? featured : latest;
+  const { data: recomendados, loading: recomendadosLoading } = useProducts({ limit: 12 });
   const homeLoading  = featuredLoading || (featured.length === 0 && latestLoading);
 
   useEffect(() => {
@@ -1088,34 +1114,12 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
       {/* ── CATEGORIES GRID ── (se oculta si la tienda todavía no tiene colecciones en el menú) */}
       {categories.length > 0 && <CategoriasDestacadas categories={categories} navigateTo={navigateTo} />}
 
+      {/* ── CARRUSEL DE PRODUCTOS ── */}
+      <CarruselHome titulo="Recomendados para tu obra" productos={recomendados} loading={recomendadosLoading}
+        onVerTodo={() => navigateTo('category')} ctx={ctx} />
+
       {/* ── MOSAICO DE CATEGORÍAS (Shopify → "Mosaico de categorías") ── */}
       <MosaicoCategorias categories={categories} navigateTo={navigateTo} />
-
-      {/* ── EXPLORÁ POR CATEGORÍA (grilla de fotos) ── */}
-      {categories.length > 0 && (
-      <section className="container mx-auto px-4 md:px-8 max-w-7xl py-14">
-        <h2 className="text-2xl md:text-3xl font-black text-slate-800 tracking-tight mb-8">Explorá por categoría</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4">
-          {categories.map(cat => (
-            <motion.button key={cat.id} whileHover={{ y: -4 }} transition={{ duration: 0.2 }}
-              onClick={() => navigateTo('category', undefined, cat.name)}
-              className="relative h-40 md:h-48 rounded-2xl overflow-hidden group text-left"
-              aria-label={`Ver ${cat.name}`}>
-              {cat.image
-                ? <img src={cat.image} alt="" loading="lazy" referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
-                : /* Colección sin imagen en Shopify: fondo de marca en lugar de una imagen rota */
-                  <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-[#1B4F8C] to-[#0d2a4d]" />}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-              <div className="absolute bottom-0 p-3 md:p-4">
-                <span className="text-xl mb-0.5 block">{cat.icon}</span>
-                <p className={`font-black text-sm leading-tight ${cat.name === 'Ofertas' ? 'text-[#E8593C]' : 'text-white'}`}>{cat.name}</p>
-              </div>
-            </motion.button>
-          ))}
-        </div>
-      </section>
-      )}
 
       {/* ── VIDRIERA PRINCIPAL (la primera de Shopify → "Vidriera de la home") ── */}
       {vidrieras.slice(0, 1).map(v => <VidrieraHome key={v.id} vidriera={v} imagenCategoria={imagenDeCategoria(v.categoria)} ctx={ctx} />)}
