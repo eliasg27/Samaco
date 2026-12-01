@@ -9,6 +9,7 @@
 //   samaco_sitio   "Textos del sitio"     (una sola entrada: promo destacada, cinta superior, leyenda legal)
 //   samaco_marca   "Marca"                (logo de cada marca, se muestra en las cards de producto)
 //   samaco_vidriera "Vidriera de la home" (banner vertical + carrusel con los productos de una categoría)
+//   samaco_mosaico "Mosaico de categorías" (baldosas con foto, nombre y promos en la home)
 // Los textos de las opciones tienen que coincidir con src/contenido/opciones.ts.
 import { admin } from './shopify-admin.mjs';
 
@@ -125,6 +126,20 @@ await definicion('samaco_vidriera', 'Vidriera de la home', 'titulo', [
   { key: 'bajada', name: 'Texto del banner', type: 'single_line_text_field', description: AYUDA_TEXTO },
   { key: 'imagen', name: 'Imagen del banner', type: 'file_reference', validations: [{ name: 'file_type_options', value: '["Image"]' }], description: 'Vertical (por ejemplo 600 × 900 px). Si no cargás, se usa la imagen de la categoría.' },
   { key: 'tarjetas', name: 'Tarjetas / bancos (logos)', type: 'list.single_line_text_field', description: TARJETAS },
+  { key: 'vigencia', name: 'Vigencia', type: 'single_line_text_field', required: true, validations: choices(VIGENCIA), description: AYUDA_VIGENCIA },
+  { key: 'inicio', name: 'Mostrar desde', type: 'date', description: 'Opcional. No se ve hasta ese día.' },
+  { key: 'fin', name: 'Fecha de fin', type: 'date', description: 'Solo si la vigencia es "Termina en una fecha".' },
+  { key: 'orden', name: 'Orden', type: 'number_integer', description: 'Menor número = aparece primero.' },
+  { key: 'activa', name: 'Mostrar en el sitio', type: 'boolean', description: 'Destildá para ocultarla sin borrarla.' },
+]);
+
+await definicion('samaco_mosaico', 'Mosaico de categorías', 'titulo', [
+  { key: 'coleccion', name: 'Categoría', type: 'collection_reference', required: true, description: 'A dónde lleva la baldosa. Tiene que estar en el menú "Categorías sitio".' },
+  { key: 'titulo', name: 'Cartel', type: 'single_line_text_field', description: 'Opcional. Si lo dejás vacío, se usa el nombre de la categoría. Ej: "Dormitorio".' },
+  { key: 'imagen', name: 'Foto', type: 'file_reference', validations: [{ name: 'file_type_options', value: '["Image"]' }], description: 'Si no cargás, se usa la imagen de la categoría. Mejor una foto de ambiente (un baño terminado, una obra).' },
+  { key: 'descuento', name: 'Hasta % OFF', type: 'number_integer', description: 'Opcional. Ej: 30 → "hasta 30% OFF".' },
+  { key: 'cuotas', name: 'Hasta cuotas sin interés', type: 'number_integer', description: 'Opcional. Ej: 12 → "hasta 12 cuotas sin interés".' },
+  { key: 'ancho', name: 'Tamaño', type: 'single_line_text_field', required: true, validations: choices(['Todo el ancho', 'Mitad']), description: '"Todo el ancho" ocupa la fila en el celular y media fila en compu.' },
   { key: 'vigencia', name: 'Vigencia', type: 'single_line_text_field', required: true, validations: choices(VIGENCIA), description: AYUDA_VIGENCIA },
   { key: 'inicio', name: 'Mostrar desde', type: 'date', description: 'Opcional. No se ve hasta ese día.' },
   { key: 'fin', name: 'Fecha de fin', type: 'date', description: 'Solo si la vigencia es "Termina en una fecha".' },

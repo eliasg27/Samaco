@@ -7,7 +7,7 @@ import {
   CANAL_OPCION, COLOR_ETIQUETA, COLOR_PROMO, DESTINO_OPCION, TIPO_PLAN_OPCION, VIGENCIA_OPCION, claveMarca, imagenBannerPorDefecto,
 } from '../src/contenido/opciones.js';
 import type { MedioPago, Plan, PromoDestacada, Vigencia } from '../src/financiacion/data.js';
-import type { Banner, Contenido, Vidriera } from '../src/contenido/index.js';
+import type { BaldosaMosaico, Banner, Contenido, Vidriera } from '../src/contenido/index.js';
 
 interface Campo {
   key: string;
@@ -106,6 +106,24 @@ function aVidriera(e: Entrada): (Vidriera & { orden: number }) | null {
   };
 }
 
+function aBaldosa(e: Entrada): (BaldosaMosaico & { orden: number }) | null {
+  const f = mapa(e.fields);
+  const categoria = f.coleccion?.reference?.title?.trim() ?? '';
+  if (!visible(f.activa) || !categoria) return null;
+  return {
+    id: e.handle,
+    titulo: texto(f.titulo) || categoria,
+    categoria,
+    imagen: f.imagen?.reference?.image?.url ?? '',
+    ...(numero(f.descuento) ? { descuento: numero(f.descuento) } : {}),
+    ...(numero(f.cuotas) ? { cuotas: numero(f.cuotas) } : {}),
+    ancho: texto(f.ancho) === 'Todo el ancho' ? 'completo' : 'mitad',
+    vigencia: vigencia(f.vigencia, f.fin),
+    ...(texto(f.inicio) ? { desde: texto(f.inicio) } : {}),
+    orden: numero(f.orden) ?? 99,
+  };
+}
+
 /** { "loma negra": "https://cdn.shopify.com/…" } — solo las marcas con logo. */
 function aMarcas(entradas: Entrada[]): Record<string, string> {
   const marcas: Record<string, string> = {};
@@ -130,11 +148,12 @@ function aDestacada(f: Record<string, Campo>): PromoDestacada | null {
 
 export async function GET() {
   try {
-    const [promos, banners, sitio, marcas, vidrieras] = await Promise.all([
+    const [promos, banners, sitio, marcas, vidrieras, mosaico] = await Promise.all([
       lista('samaco_promo'), lista('samaco_banner'), lista('samaco_sitio'),
-      // Opcionales: si fallan, las cards muestran el nombre de la marca y la home usa las vidrieras del código.
+      // Opcionales: si fallan, las cards muestran el nombre de la marca y la home usa lo del código.
       lista('samaco_marca').catch(() => []),
       lista('samaco_vidriera').catch(() => []),
+      lista('samaco_mosaico').catch(() => []),
     ]);
     const config = sitio[0] ? mapa(sitio[0].fields) : null;
     const quitarOrden = <T extends { orden: number }>({ orden: _o, ...resto }: T) => resto;
@@ -143,6 +162,7 @@ export async function GET() {
       medios: promos.map(aMedio).filter((m): m is NonNullable<typeof m> => m !== null).sort(porOrden).map(quitarOrden),
       banners: banners.map(aBanner).filter((b): b is NonNullable<typeof b> => b !== null).sort(porOrden).map(quitarOrden),
       vidrieras: vidrieras.map(aVidriera).filter((v): v is NonNullable<typeof v> => v !== null).sort(porOrden).map(quitarOrden),
+      mosaico: mosaico.map(aBaldosa).filter((b): b is NonNullable<typeof b> => b !== null).sort(porOrden).map(quitarOrden),
       marcas: aMarcas(marcas),
       ...(config ? {
         destacada: aDestacada(config),

@@ -72,6 +72,21 @@ Es cada bloque de la home con un **banner vertical** a la izquierda y un **carru
 
 Si no hay ninguna vidriera cargada, la home muestra las de ejemplo del código. Una vidriera cuya categoría no tiene productos no se muestra.
 
+## Mosaico de categorías
+
+Son las baldosas grandes con foto de la home (debajo de "Categorías destacadas"), con un cartel con el nombre y las promos "hasta X% OFF" y "hasta X cuotas sin interés".
+
+| Campo | Qué es |
+|---|---|
+| **Categoría** | A dónde lleva. Tiene que estar en el menú "Categorías sitio". |
+| **Cartel** | Opcional. Si queda vacío, el nombre de la categoría. |
+| **Foto** | Opcional. Si queda vacía, la imagen de la categoría. Mejor una foto de ambiente. |
+| **Hasta % OFF** / **Hasta cuotas sin interés** | Opcionales. Solo el número. |
+| **Tamaño** | "Todo el ancho" o "Mitad". Para que quede prolijo: una de "Todo el ancho" seguida de dos de "Mitad". |
+| **Vigencia / Mostrar desde / Fecha de fin / Orden / Mostrar en el sitio** | Igual que en las promociones. |
+
+Si no hay ninguna cargada, el sitio arma el mosaico solo con las categorías del menú, el descuento por transferencia y el máximo de cuotas sin interés online vigentes.
+
 ## Marca (logos)
 
 Es el logo que aparece en las cards del catálogo y en la ficha de producto. Una entrada por marca, con **Agregar entrada** en *Marca*:

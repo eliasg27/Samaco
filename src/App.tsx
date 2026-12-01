@@ -25,7 +25,7 @@ import { CarruselMediosPago } from './financiacion/CarruselMediosPago';
 import { FinanciacionView } from './financiacion/FinanciacionView';
 import { CalculadoraCuotas, sinImpuestosNacionales } from './financiacion/simulador';
 import { conVigencia, descuentoTransferencia } from './financiacion/data';
-import { useContenido, useLogoMarca, type Vidriera } from './contenido';
+import { useContenido, useLogoMarca, type BaldosaMosaico, type Vidriera } from './contenido';
 import { LogosPago } from './financiacion/logos';
 import { WHATSAPP, WHATSAPP_VISIBLE, waLink } from './contacto';
 
@@ -181,9 +181,6 @@ const ProductCard = ({ product, onClick, onAddToCart, isFavorite, onToggleFavori
     <div className="flex flex-col flex-1 p-4">
       <div className="mb-1.5 h-6 flex items-center"><MarcaLogo marca={product.brand} /></div>
       <h3 className="text-sm font-semibold text-slate-800 leading-snug line-clamp-2 mb-3 flex-1">{product.name}</h3>
-      <div className="mb-3">
-        <StockBadge status={product.stockStatus} />
-      </div>
       <div className="mb-4 space-y-0.5">
         <div className="text-emerald-600 font-black text-lg leading-none">
           {fmt(product.cashPrice)}
@@ -844,6 +841,69 @@ function CategoriasDestacadas({ categories, navigateTo }: { categories: Category
   );
 }
 
+/**
+ * Mosaico de categorías: baldosas con foto, cartel con el nombre y las promos ("hasta 15% OFF", "hasta 9 cuotas").
+ * Se carga en Shopify ("Mosaico de categorías"); si no hay nada cargado, se arma con las categorías del menú
+ * y las promos vigentes (descuento por transferencia y máximo de cuotas sin interés online).
+ */
+function MosaicoCategorias({ categories, navigateTo }: { categories: Category[]; navigateTo: AppCtx['navigateTo'] }) {
+  const { mosaico, medios } = useContenido();
+  const planas = aplanarCategorias(categories);
+  const imagenDe = (nombre: string) => planas.find(c => c.name === nombre)?.image;
+
+  const maxCuotas = Math.max(0, ...medios.filter(m => m.canal !== 'sucursal').flatMap(m => m.planes)
+    .filter(p => p.tipo === 'sin-interes').map(p => p.cuotas));
+  const baldosas: BaldosaMosaico[] = mosaico.length ? mosaico : categories
+    .filter(c => c.name !== 'Ofertas' && c.image)
+    .slice(0, 6)
+    .map((c, i) => ({
+      id: c.id, titulo: c.name, categoria: c.name, imagen: '',
+      descuento: descuentoTransferencia(medios) ?? undefined, cuotas: maxCuotas || undefined,
+      ancho: i % 3 === 0 ? 'completo' : 'mitad', vigencia: 'mensual',
+    }));
+  if (baldosas.length === 0) return null;
+
+  return (
+    <section className="container mx-auto px-4 md:px-8 max-w-7xl pb-4 md:pb-8" aria-label="Mosaico de categorías">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+        {baldosas.map(b => {
+          const imagen = b.imagen || imagenDe(b.categoria);
+          return (
+            <button key={b.id} onClick={() => navigateTo('category', undefined, b.categoria)} aria-label={`Ver ${b.titulo}`}
+              className={`group relative overflow-hidden rounded-2xl bg-[#0d2a4d] text-left
+                ${b.ancho === 'completo' ? 'col-span-2 h-48 md:h-80' : 'h-64 md:h-80'}`}>
+              {imagen && <img src={imagen} alt="" loading="lazy" referrerPolicy="no-referrer"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />}
+              <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+              <span className="absolute top-3 left-3 bg-[#1B4F8C] text-white text-xs md:text-sm font-black px-3 py-1.5 rounded-lg shadow">{b.titulo}</span>
+              {(b.descuento || b.cuotas) && (
+                <span className="absolute bottom-3 left-3 right-3 flex flex-wrap gap-2">
+                  {b.descuento && (
+                    <span className="bg-[#E8593C] text-white rounded-lg px-2.5 py-1.5 leading-none">
+                      <span className="block text-[9px] font-bold">hasta</span>
+                      <span className="text-xl md:text-3xl font-black">{b.descuento}%</span>
+                      <span className="block text-[9px] font-bold">OFF</span>
+                    </span>
+                  )}
+                  {b.cuotas && (
+                    <span className="bg-[#0d2a4d]/90 border border-white/20 text-white rounded-lg px-2.5 py-1.5 leading-none flex items-end gap-1.5">
+                      <span>
+                        <span className="block text-[9px] font-bold">hasta</span>
+                        <span className="text-xl md:text-3xl font-black">{b.cuotas}</span>
+                      </span>
+                      <span className="text-[9px] font-bold pb-1 leading-tight">cuotas<br />sin interés</span>
+                    </span>
+                  )}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 /** Vidriera: banner vertical con la promo + carrusel con los productos de la categoría (Shopify → "Vidriera de la home"). */
 function VidrieraHome({ vidriera, imagenCategoria, ctx }: { vidriera: Vidriera; imagenCategoria?: string; ctx: AppCtx }) {
   const { navigateTo, addToCart, favorites, toggleFavorite, compareList, toggleCompare } = ctx;
@@ -1028,8 +1088,48 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
       {/* ── CATEGORIES GRID ── (se oculta si la tienda todavía no tiene colecciones en el menú) */}
       {categories.length > 0 && <CategoriasDestacadas categories={categories} navigateTo={navigateTo} />}
 
-      {/* ── VIDRIERAS (Shopify → "Vidriera de la home") ── */}
-      {vidrieras.map(v => <VidrieraHome key={v.id} vidriera={v} imagenCategoria={imagenDeCategoria(v.categoria)} ctx={ctx} />)}
+      {/* ── MOSAICO DE CATEGORÍAS (Shopify → "Mosaico de categorías") ── */}
+      <MosaicoCategorias categories={categories} navigateTo={navigateTo} />
+
+      {/* ── EXPLORÁ POR CATEGORÍA (grilla de fotos) ── */}
+      {categories.length > 0 && (
+      <section className="container mx-auto px-4 md:px-8 max-w-7xl py-14">
+        <h2 className="text-2xl md:text-3xl font-black text-slate-800 tracking-tight mb-8">Explorá por categoría</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4">
+          {categories.map(cat => (
+            <motion.button key={cat.id} whileHover={{ y: -4 }} transition={{ duration: 0.2 }}
+              onClick={() => navigateTo('category', undefined, cat.name)}
+              className="relative h-40 md:h-48 rounded-2xl overflow-hidden group text-left"
+              aria-label={`Ver ${cat.name}`}>
+              {cat.image
+                ? <img src={cat.image} alt="" loading="lazy" referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                : /* Colección sin imagen en Shopify: fondo de marca en lugar de una imagen rota */
+                  <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-[#1B4F8C] to-[#0d2a4d]" />}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+              <div className="absolute bottom-0 p-3 md:p-4">
+                <span className="text-xl mb-0.5 block">{cat.icon}</span>
+                <p className={`font-black text-sm leading-tight ${cat.name === 'Ofertas' ? 'text-[#E8593C]' : 'text-white'}`}>{cat.name}</p>
+              </div>
+            </motion.button>
+          ))}
+        </div>
+      </section>
+      )}
+
+      {/* ── VIDRIERA PRINCIPAL (la primera de Shopify → "Vidriera de la home") ── */}
+      {vidrieras.slice(0, 1).map(v => <VidrieraHome key={v.id} vidriera={v} imagenCategoria={imagenDeCategoria(v.categoria)} ctx={ctx} />)}
+
+      {/* ── PAYMENT METHODS ── */}
+      <section className="bg-white py-14 border-t border-slate-100">
+        <div className="container mx-auto px-4 md:px-8 max-w-7xl">
+          <h2 className="text-2xl md:text-3xl font-black text-slate-800 mb-8">Medios de pago</h2>
+          <CarruselMediosPago />
+        </div>
+      </section>
+
+      {/* ── MÁS VIDRIERAS ── */}
+      {vidrieras.slice(1).map(v => <VidrieraHome key={v.id} vidriera={v} imagenCategoria={imagenDeCategoria(v.categoria)} ctx={ctx} />)}
 
       {/* ── FEATURED PRODUCTS ── */}
       {(homeLoading || homeProducts.length > 0) && (
@@ -1076,6 +1176,20 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
         </div>
       </section>
 
+      {/* ── BRANDS ── */}
+      <section className="py-14 border-t border-slate-100">
+        <div className="container mx-auto px-4 md:px-8 max-w-7xl">
+          <p className="text-center text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-10">Marcas líderes</p>
+          <div className="flex flex-wrap justify-center items-center gap-3 md:gap-4">
+            {BRANDS_LIST.map(brand => (
+              <div key={brand} className="bg-white border border-slate-100 hover:border-[#1B4F8C] rounded-xl px-5 py-3 shadow-sm hover:shadow-md transition-all cursor-pointer group">
+                <span className="font-black text-slate-400 group-hover:text-[#1B4F8C] text-sm transition-colors">{brand}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── WHY SAMACO ── */}
       <section className="py-14">
         <div className="container mx-auto px-4 md:px-8 max-w-7xl">
@@ -1092,28 +1206,6 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
                 <h3 className="font-black text-slate-800 mb-2">{item.title}</h3>
                 <p className="text-sm text-slate-500 leading-relaxed">{item.description}</p>
               </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── PAYMENT METHODS ── */}
-      <section className="bg-white py-14 border-t border-slate-100">
-        <div className="container mx-auto px-4 md:px-8 max-w-7xl">
-          <h2 className="text-2xl md:text-3xl font-black text-slate-800 mb-8">Medios de pago</h2>
-          <CarruselMediosPago />
-        </div>
-      </section>
-
-      {/* ── BRANDS ── */}
-      <section className="py-14 border-t border-slate-100">
-        <div className="container mx-auto px-4 md:px-8 max-w-7xl">
-          <p className="text-center text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-10">Marcas líderes</p>
-          <div className="flex flex-wrap justify-center items-center gap-3 md:gap-4">
-            {BRANDS_LIST.map(brand => (
-              <div key={brand} className="bg-white border border-slate-100 hover:border-[#1B4F8C] rounded-xl px-5 py-3 shadow-sm hover:shadow-md transition-all cursor-pointer group">
-                <span className="font-black text-slate-400 group-hover:text-[#1B4F8C] text-sm transition-colors">{brand}</span>
-              </div>
             ))}
           </div>
         </div>

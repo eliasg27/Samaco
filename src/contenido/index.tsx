@@ -47,11 +47,32 @@ export interface Vidriera {
   desde?: string;
 }
 
+/** Baldosa del mosaico de categorías de la home: foto, nombre y las promos ("hasta 15% OFF", "hasta 9 cuotas"). */
+export interface BaldosaMosaico {
+  id: string;
+  /** Lo que dice el cartel. Por defecto, el nombre de la categoría. */
+  titulo: string;
+  /** Nombre de la categoría tal como está en el menú del sitio. */
+  categoria: string;
+  /** Vacía = la imagen de la categoría. */
+  imagen: string;
+  /** "hasta X% OFF" (opcional). */
+  descuento?: number;
+  /** "hasta X cuotas sin interés" (opcional). */
+  cuotas?: number;
+  /** completo = todo el ancho (en compu, media fila); mitad = una columna. */
+  ancho: 'completo' | 'mitad';
+  vigencia: Vigencia;
+  desde?: string;
+}
+
 export interface Contenido {
   medios: MedioPago[];
   destacada: PromoDestacada | null;
   banners: Banner[];
   vidrieras: Vidriera[];
+  /** Vacío = se arma solo con las categorías del menú. */
+  mosaico: BaldosaMosaico[];
   cinta: string[];
   legal: string;
   /** Logo de cada marca (Shopify → metaobjeto "Marca"), por nombre normalizado con claveMarca(). */
@@ -95,6 +116,7 @@ export const CONTENIDO_POR_DEFECTO: Contenido = {
   destacada: PROMO_DESTACADA,
   banners: BANNERS,
   vidrieras: VIDRIERAS,
+  mosaico: [],
   cinta: CINTA,
   legal: LEGAL,
   marcas: {},
@@ -107,6 +129,7 @@ function combinar(base: Contenido, remoto: Partial<Contenido>): Contenido {
     destacada: remoto.destacada !== undefined ? remoto.destacada : base.destacada,
     banners: remoto.banners?.length ? remoto.banners : base.banners,
     vidrieras: remoto.vidrieras?.length ? remoto.vidrieras : base.vidrieras,
+    mosaico: remoto.mosaico?.length ? remoto.mosaico : base.mosaico,
     cinta: remoto.cinta?.length ? remoto.cinta : base.cinta,
     legal: remoto.legal?.trim() ? remoto.legal : base.legal,
     marcas: remoto.marcas ?? base.marcas,
@@ -143,5 +166,6 @@ export function useContenido() {
     destacada: c.destacada && estaVigente(c.destacada) ? c.destacada : null,
     banners: c.banners.filter(b => estaVigente(b)),
     vidrieras: c.vidrieras.filter(v => estaVigente(v)),
+    mosaico: c.mosaico.filter(b => estaVigente(b)),
   };
 }
