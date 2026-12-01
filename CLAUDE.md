@@ -32,7 +32,7 @@ Paljet (ERP)  ──sync (API)──▶  Shopify (productos, precios, stock)
 | `mock.ts` + `mock-data.ts` | Datos locales de desarrollo. |
 | `shopify.ts` | Storefront API. Las convenciones de datos (metafields `samaco.*`, tags, menú) están documentadas arriba del archivo. |
 
-**Categorías en Shopify:** colecciones enlazadas en el menú **"Categorías sitio"** (handle `categorias-sitio`; si no existe se usa `main-menu`). Elementos anidados del menú = subcategorías (desplegable del header, `/categorias/:handle`). El tipo de producto de cada producto debe coincidir con su categoría (lo carga la sync de Paljet).
+**Categorías en Shopify:** en la home se ven como "Categorías destacadas" (círculos con la imagen de la colección; queda mejor un PNG del producto con fondo transparente). Son colecciones enlazadas en el menú **"Categorías sitio"** (handle `categorias-sitio`; si no existe se usa `main-menu`). Elementos anidados del menú = subcategorías (desplegable del header, `/categorias/:handle`). El tipo de producto de cada producto debe coincidir con su categoría (lo carga la sync de Paljet).
 | `hooks.ts` | `useCategories`, `useProducts`, `useProductsByIds`, `useProductsBySkus`, `useProductSearch` (con cache en memoria). |
 
 Variables en `.env.example`. `npm run lint` (tsc) tiene que pasar limpio.
@@ -57,7 +57,7 @@ React Router (`BrowserRouter`) + `vercel.json` con rewrite a `index.html`. Todas
 
 ## Contenido editable (`src/contenido/`, `api/contenido.ts`)
 
-Promociones de pago, banners de la home, cinta superior, promo destacada, leyenda legal y logos de marca **se editan en Shopify → Contenido → Metaobjetos** (`samaco_promo`, `samaco_plan`, `samaco_banner`, `samaco_sitio`, `samaco_marca`; estructura y carga inicial con `scripts/contenido-setup.mjs`, idempotente). `GET /api/contenido` los lee con la Admin API (cache CDN 5 min) y `ContenidoProvider`/`useContenido()` los reparte; si Shopify falla o una lista viene vacía, se usa el respaldo del código (`financiacion/data.ts`, `BANNERS`). Guía para el equipo: `docs/editar-contenido.md`.
+Promociones de pago, banners de la home, cinta superior, promo destacada, leyenda legal, logos de marca y vidrieras de la home (banner vertical + carrusel de una categoría, `VidrieraHome` en `App.tsx`) **se editan en Shopify → Contenido → Metaobjetos** (`samaco_promo`, `samaco_plan`, `samaco_banner`, `samaco_sitio`, `samaco_marca`, `samaco_vidriera`; estructura y carga inicial con `scripts/contenido-setup.mjs`, idempotente). `GET /api/contenido` los lee con la Admin API (cache CDN 5 min) y `ContenidoProvider`/`useContenido()` los reparte; si Shopify falla o una lista viene vacía, se usa el respaldo del código (`financiacion/data.ts`, `BANNERS`). Guía para el equipo: `docs/editar-contenido.md`.
 
 - **Vigencia:** `'mensual'` (default) = se renueva sola, nunca se oculta y la leyenda muestra el fin del mes en curso; una fecha `YYYY-MM-DD` = promo especial que se oculta después de ese día. `{vigencia}` en los textos se reemplaza por la fecha.
 - Opciones de los selectores (canal, tipo de plan, color, destino del botón) en `src/contenido/opciones.ts`: tienen que coincidir con las del script.

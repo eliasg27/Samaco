@@ -56,6 +56,22 @@ Es cada slide del banner grande de arriba de la home.
 | **Cinta superior: mensajes** | Los mensajes que corren arriba de todo, uno por línea. Las promos, WhatsApp, sucursales y el Círculo se agregan solos. |
 | **Leyenda legal de promociones** | El texto al pie de `/financiacion`. Admite `{vigencia}`. |
 
+## Vidriera de la home
+
+Es cada bloque de la home con un **banner vertical** a la izquierda y un **carrusel con los productos de una categoría** al lado (en el celular el banner va arriba).
+
+| Campo | Qué es |
+|---|---|
+| **Título de la sección** | Ej: "Todo para tu obra gruesa". |
+| **Categoría** | La colección de la que salen los productos. Tiene que estar en el menú "Categorías sitio". |
+| **Promo del banner** | Lo grande. Ej: "Hasta 12 cuotas sin interés". |
+| **Texto del banner** | Chico. Admite `{vigencia}`. |
+| **Imagen del banner** | Vertical (600 × 900 px aprox.). Si no cargás, usa la imagen de la categoría. |
+| **Tarjetas / bancos** | Logos que se ven en el banner (mismos nombres que en las promos). |
+| **Vigencia / Mostrar desde / Fecha de fin / Orden / Mostrar en el sitio** | Igual que en las promociones. |
+
+Si no hay ninguna vidriera cargada, la home muestra las de ejemplo del código. Una vidriera cuya categoría no tiene productos no se muestra.
+
 ## Marca (logos)
 
 Es el logo que aparece en las cards del catálogo y en la ficha de producto. Una entrada por marca, con **Agregar entrada** en *Marca*:

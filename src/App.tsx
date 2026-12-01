@@ -12,7 +12,7 @@ import { CPS, parseRoute, paths, Route, VIEW_PATHS } from './routes';
 import { slugify } from './lib/slug';
 import { aplanarCategorias } from './lib/categorias';
 import { limpiarHtml } from './lib/html';
-import { View, Product, CartItem } from './types';
+import { View, Product, CartItem, Category } from './types';
 import { commerce } from './services';
 import { useCategories, useProductByHandle, useProducts, useProductsByIds, useProductSearch } from './services/hooks';
 import { useProfesional } from './profesionales/context';
@@ -25,7 +25,8 @@ import { CarruselMediosPago } from './financiacion/CarruselMediosPago';
 import { FinanciacionView } from './financiacion/FinanciacionView';
 import { CalculadoraCuotas, sinImpuestosNacionales } from './financiacion/simulador';
 import { conVigencia, descuentoTransferencia } from './financiacion/data';
-import { useContenido, useLogoMarca } from './contenido';
+import { useContenido, useLogoMarca, type Vidriera } from './contenido';
+import { LogosPago } from './financiacion/logos';
 import { WHATSAPP, WHATSAPP_VISIBLE, waLink } from './contacto';
 
 // ─────────────────────────────────────────────
@@ -792,12 +793,140 @@ interface AppCtx {
 // HOME VIEW
 // ─────────────────────────────────────────────
 
+/**
+ * Categorías destacadas: cada categoría en un círculo con su imagen (la de la colección en Shopify;
+ * mejor un PNG del producto con fondo transparente). En el celular, páginas de 3 × 2 con puntos; en compu, una grilla.
+ */
+function CategoriasDestacadas({ categories, navigateTo }: { categories: Category[]; navigateTo: AppCtx['navigateTo'] }) {
+  const POR_PAGINA = 6;
+  const paginas = Array.from({ length: Math.ceil(categories.length / POR_PAGINA) }, (_, i) => categories.slice(i * POR_PAGINA, (i + 1) * POR_PAGINA));
+  const fila = useRef<HTMLDivElement>(null);
+  const [pagina, setPagina] = useState(0);
+  const irA = (i: number) => fila.current?.scrollTo({ left: i * fila.current.clientWidth, behavior: 'smooth' });
+
+  const item = (cat: Category) => (
+    <button key={cat.id} onClick={() => navigateTo('category', undefined, cat.name)} aria-label={`Ver ${cat.name}`}
+      className="group flex flex-col items-center gap-2.5 text-center">
+      <span className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-slate-100 overflow-hidden flex items-center justify-center ring-0 group-hover:ring-4 ring-[#1B4F8C]/15 transition-all">
+        {cat.image
+          ? <img src={cat.image} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" />
+          : <span aria-hidden className="text-3xl">{cat.icon}</span>}
+      </span>
+      <span className={`text-xs md:text-sm font-semibold leading-tight ${cat.name === 'Ofertas' ? 'text-[#E8593C]' : 'text-slate-600 group-hover:text-[#1B4F8C]'}`}>{cat.name}</span>
+    </button>
+  );
+
+  return (
+    <section className="container mx-auto px-4 md:px-8 max-w-7xl py-12" aria-label="Categorías destacadas">
+      <h2 className="text-xl md:text-2xl font-black text-slate-800 tracking-tight mb-6 md:mb-8">Categorías destacadas</h2>
+
+      {/* Celular: páginas deslizables */}
+      <div className="md:hidden">
+        <div ref={fila} className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory"
+          onScroll={e => setPagina(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+          {paginas.map((p, i) => (
+            <div key={i} className="w-full shrink-0 snap-start grid grid-cols-3 gap-x-2 gap-y-6 content-start">{p.map(item)}</div>
+          ))}
+        </div>
+        {paginas.length > 1 && (
+          <div className="flex justify-center gap-2 mt-5">
+            {paginas.map((_, i) => (
+              <button key={i} onClick={() => irA(i)} aria-label={`Ver página ${i + 1} de categorías`} aria-current={pagina === i}
+                className={`w-2.5 h-2.5 rounded-full transition-colors ${pagina === i ? 'bg-[#E8593C]' : 'bg-slate-300'}`} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Compu: grilla */}
+      <div className="hidden md:grid grid-cols-8 gap-x-4 gap-y-8">{categories.map(item)}</div>
+    </section>
+  );
+}
+
+/** Vidriera: banner vertical con la promo + carrusel con los productos de la categoría (Shopify → "Vidriera de la home"). */
+function VidrieraHome({ vidriera, imagenCategoria, ctx }: { vidriera: Vidriera; imagenCategoria?: string; ctx: AppCtx }) {
+  const { navigateTo, addToCart, favorites, toggleFavorite, compareList, toggleCompare } = ctx;
+  const { data: productos, loading } = useProducts({ category: vidriera.categoria, limit: 12 });
+  const fila = useRef<HTMLDivElement>(null);
+  const [bordes, setBordes] = useState({ inicio: true, fin: false });
+
+  const medir = () => {
+    const el = fila.current;
+    if (el) setBordes({ inicio: el.scrollLeft <= 4, fin: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
+  };
+  useEffect(medir, [productos.length]);
+  const mover = (dir: 1 | -1) => fila.current?.scrollBy({ left: dir * fila.current.clientWidth * 0.8, behavior: 'smooth' });
+
+  // Una categoría que no existe o no tiene productos no se muestra.
+  if (!loading && productos.length === 0) return null;
+  const imagen = vidriera.imagen || imagenCategoria;
+  const irACategoria = () => navigateTo('category', undefined, vidriera.categoria);
+
+  return (
+    <section className="container mx-auto px-4 md:px-8 max-w-7xl py-10" aria-label={vidriera.titulo}>
+      <div className="flex items-center justify-between gap-4 mb-5">
+        <h2 className="text-xl md:text-2xl font-black text-slate-800 tracking-tight">{vidriera.titulo}</h2>
+        <button onClick={irACategoria} className="shrink-0 flex items-center gap-1.5 text-sm font-bold text-[#1B4F8C] hover:text-[#E8593C] transition-colors">
+          Ver todo <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+      <div className="flex flex-col md:flex-row gap-4">
+        {/* Banner: arriba y horizontal en el celular, vertical a la izquierda en compu */}
+        <button onClick={irACategoria}
+          className="group relative shrink-0 min-h-44 md:min-h-[380px] md:w-64 rounded-2xl overflow-hidden bg-[#0d2a4d] text-left">
+          {imagen && <img src={imagen} alt="" loading="lazy" referrerPolicy="no-referrer"
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />}
+          <span className="absolute inset-0 bg-gradient-to-t from-[#0d2a4d] via-[#0d2a4d]/50 to-[#0d2a4d]/10" />
+          <span className="relative h-full flex flex-col justify-end p-5 text-white">
+            {vidriera.promo && <span className="text-2xl md:text-3xl font-black leading-tight">{vidriera.promo}</span>}
+            {vidriera.bajada && <span className="text-xs text-slate-200 mt-2 leading-snug">{conVigencia(vidriera.bajada, vidriera.vigencia)}</span>}
+            {vidriera.tarjetas.length > 0 && <span className="mt-3"><LogosPago tarjetas={vidriera.tarjetas} max={4} /></span>}
+            <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-black text-[#E8593C] group-hover:gap-2.5 transition-all">
+              Ver productos <ArrowRight className="w-3.5 h-3.5" />
+            </span>
+          </span>
+        </button>
+
+        {/* Carrusel */}
+        <div className="relative flex-1 min-w-0">
+          <div ref={fila} onScroll={medir} className="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pb-2">
+            {loading && productos.length === 0 && Array.from({ length: 4 }, (_, i) => (
+              <div key={i} className="snap-start shrink-0 w-[200px] md:w-[220px] h-[380px] rounded-2xl bg-slate-100 animate-pulse" />
+            ))}
+            {productos.map(p => (
+              <div key={p.id} className="snap-start shrink-0 w-[200px] md:w-[220px] grid">
+                <ProductCard product={p} onClick={() => navigateTo('product', p)} onAddToCart={addToCart}
+                  isFavorite={favorites.has(p.id)} onToggleFavorite={toggleFavorite}
+                  isComparing={compareList.includes(p.id)} onToggleCompare={toggleCompare} />
+              </div>
+            ))}
+          </div>
+          {!bordes.inicio && (
+            <button onClick={() => mover(-1)} aria-label="Productos anteriores"
+              className="hidden md:flex absolute -left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white shadow-lg border border-slate-100 items-center justify-center text-slate-600 hover:text-[#1B4F8C]">
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+          )}
+          {!bordes.fin && (
+            <button onClick={() => mover(1)} aria-label="Más productos"
+              className="hidden md:flex absolute -right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white shadow-lg border border-slate-100 items-center justify-center text-slate-600 hover:text-[#1B4F8C]">
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function HomeView({ ctx }: { ctx: AppCtx }) {
   const { navigateTo, addToCart, favorites, toggleFavorite, compareList, toggleCompare } = ctx;
   const [slide, setSlide] = useState(0);
   // Banners editables en Shopify ("Banner de la home"); los de fecha vencida ya vienen filtrados.
-  const { banners: HERO_SLIDES } = useContenido();
+  const { banners: HERO_SLIDES, vidrieras } = useContenido();
   const { data: categories } = useCategories();
+  const imagenDeCategoria = (nombre: string) => aplanarCategorias(categories).find(c => c.name === nombre)?.image;
   const { data: featured, loading: featuredLoading } = useProducts({ featured: true, limit: 8 });
   // Si en Shopify todavía no hay productos con la etiqueta "destacado", mostramos los últimos cargados.
   const { data: latest, loading: latestLoading } = useProducts({ limit: 8 });
@@ -897,30 +1026,10 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
       </section>
 
       {/* ── CATEGORIES GRID ── (se oculta si la tienda todavía no tiene colecciones en el menú) */}
-      {categories.length > 0 && (
-      <section className="container mx-auto px-4 md:px-8 max-w-7xl py-14">
-        <h2 className="text-2xl md:text-3xl font-black text-slate-800 tracking-tight mb-8">Explorá por categoría</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4">
-          {categories.map(cat => (
-            <motion.button key={cat.id} whileHover={{ y: -4 }} transition={{ duration: 0.2 }}
-              onClick={() => navigateTo('category', undefined, cat.name)}
-              className="relative h-40 md:h-48 rounded-2xl overflow-hidden group text-left"
-              aria-label={`Ver ${cat.name}`}>
-              {cat.image
-                ? <img src={cat.image} alt="" loading="lazy" referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
-                : /* Colección sin imagen en Shopify: fondo de marca en lugar de una imagen rota */
-                  <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-[#1B4F8C] to-[#0d2a4d]" />}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-              <div className="absolute bottom-0 p-3 md:p-4">
-                <span className="text-xl mb-0.5 block">{cat.icon}</span>
-                <p className={`font-black text-sm leading-tight ${cat.name === 'Ofertas' ? 'text-[#E8593C]' : 'text-white'}`}>{cat.name}</p>
-              </div>
-            </motion.button>
-          ))}
-        </div>
-      </section>
-      )}
+      {categories.length > 0 && <CategoriasDestacadas categories={categories} navigateTo={navigateTo} />}
+
+      {/* ── VIDRIERAS (Shopify → "Vidriera de la home") ── */}
+      {vidrieras.map(v => <VidrieraHome key={v.id} vidriera={v} imagenCategoria={imagenDeCategoria(v.categoria)} ctx={ctx} />)}
 
       {/* ── FEATURED PRODUCTS ── */}
       {(homeLoading || homeProducts.length > 0) && (

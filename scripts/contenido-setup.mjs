@@ -8,6 +8,7 @@
 //   samaco_banner  "Banner de la home"    (slider principal)
 //   samaco_sitio   "Textos del sitio"     (una sola entrada: promo destacada, cinta superior, leyenda legal)
 //   samaco_marca   "Marca"                (logo de cada marca, se muestra en las cards de producto)
+//   samaco_vidriera "Vidriera de la home" (banner vertical + carrusel con los productos de una categoría)
 // Los textos de las opciones tienen que coincidir con src/contenido/opciones.ts.
 import { admin } from './shopify-admin.mjs';
 
@@ -115,6 +116,20 @@ await definicion('samaco_sitio', 'Textos del sitio', 'nombre', [
 await definicion('samaco_marca', 'Marca', 'nombre', [
   { key: 'nombre', name: 'Nombre', type: 'single_line_text_field', required: true, description: 'Igual que el proveedor del producto en Shopify (ej: "Loma Negra"). No importan mayúsculas ni tildes.' },
   { key: 'logo', name: 'Logo', type: 'file_reference', required: true, validations: [{ name: 'file_type_options', value: '["Image"]' }], description: 'PNG con fondo transparente o SVG, horizontal. Se muestra chico en las cards de producto.' },
+]);
+
+await definicion('samaco_vidriera', 'Vidriera de la home', 'titulo', [
+  { key: 'titulo', name: 'Título de la sección', type: 'single_line_text_field', required: true, description: 'Ej: "Todo para tu obra gruesa".' },
+  { key: 'coleccion', name: 'Categoría', type: 'collection_reference', required: true, description: 'De acá salen los productos del carrusel. Tiene que estar en el menú "Categorías sitio".' },
+  { key: 'promo', name: 'Promo del banner', type: 'single_line_text_field', description: 'Lo grande del banner. Ej: "Hasta 12 cuotas sin interés".' },
+  { key: 'bajada', name: 'Texto del banner', type: 'single_line_text_field', description: AYUDA_TEXTO },
+  { key: 'imagen', name: 'Imagen del banner', type: 'file_reference', validations: [{ name: 'file_type_options', value: '["Image"]' }], description: 'Vertical (por ejemplo 600 × 900 px). Si no cargás, se usa la imagen de la categoría.' },
+  { key: 'tarjetas', name: 'Tarjetas / bancos (logos)', type: 'list.single_line_text_field', description: TARJETAS },
+  { key: 'vigencia', name: 'Vigencia', type: 'single_line_text_field', required: true, validations: choices(VIGENCIA), description: AYUDA_VIGENCIA },
+  { key: 'inicio', name: 'Mostrar desde', type: 'date', description: 'Opcional. No se ve hasta ese día.' },
+  { key: 'fin', name: 'Fecha de fin', type: 'date', description: 'Solo si la vigencia es "Termina en una fecha".' },
+  { key: 'orden', name: 'Orden', type: 'number_integer', description: 'Menor número = aparece primero.' },
+  { key: 'activa', name: 'Mostrar en el sitio', type: 'boolean', description: 'Destildá para ocultarla sin borrarla.' },
 ]);
 
 const CAMPO_INICIO = { key: 'inicio', name: 'Mostrar desde', type: 'date', description: 'Opcional. Para dejar cargada la promo del mes que viene: no se ve hasta ese día.' };

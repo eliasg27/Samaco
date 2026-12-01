@@ -28,10 +28,30 @@ export interface Banner {
   desde?: string;
 }
 
+/** Vidriera de la home: banner vertical con la promo + carrusel con los productos de una categoría. */
+export interface Vidriera {
+  id: string;
+  /** Título de la sección. */
+  titulo: string;
+  /** Lo grande del banner. Ej: "Hasta 12 cuotas sin interés". */
+  promo: string;
+  /** Texto chico del banner. Admite {vigencia}. */
+  bajada: string;
+  /** Nombre de la categoría tal como está en el menú del sitio. */
+  categoria: string;
+  /** Vacía = la imagen de la categoría. */
+  imagen: string;
+  /** Logos de tarjetas / bancos (mismos nombres que en las promos). */
+  tarjetas: string[];
+  vigencia: Vigencia;
+  desde?: string;
+}
+
 export interface Contenido {
   medios: MedioPago[];
   destacada: PromoDestacada | null;
   banners: Banner[];
+  vidrieras: Vidriera[];
   cinta: string[];
   legal: string;
   /** Logo de cada marca (Shopify → metaobjeto "Marca"), por nombre normalizado con claveMarca(). */
@@ -56,10 +76,25 @@ export const BANNERS: Banner[] = [
   },
 ];
 
+/** Respaldo: si no hay vidrieras cargadas en Shopify. Una categoría que no existe o no tiene productos no se muestra. */
+export const VIDRIERAS: Vidriera[] = [
+  {
+    id: 'obra-gruesa', titulo: 'Todo para tu obra gruesa', promo: '9 cuotas sin interés',
+    bajada: 'Cemento, hierro, ladrillos y más. Vigente hasta el {vigencia}.', categoria: 'Obra Gruesa', imagen: '',
+    tarjetas: ['BNA+', 'Visa', 'Mastercard'], vigencia: 'mensual',
+  },
+  {
+    id: 'pisos', titulo: 'Renová tus pisos y revestimientos', promo: '15% OFF con transferencia',
+    bajada: 'Porcelanatos y cerámicas de primeras marcas. Vigente hasta el {vigencia}.', categoria: 'Pisos y Revestimientos', imagen: '',
+    tarjetas: [], vigencia: 'mensual',
+  },
+];
+
 export const CONTENIDO_POR_DEFECTO: Contenido = {
   medios: MEDIOS_PAGO,
   destacada: PROMO_DESTACADA,
   banners: BANNERS,
+  vidrieras: VIDRIERAS,
   cinta: CINTA,
   legal: LEGAL,
   marcas: {},
@@ -71,6 +106,7 @@ function combinar(base: Contenido, remoto: Partial<Contenido>): Contenido {
     medios: remoto.medios?.length ? remoto.medios : base.medios,
     destacada: remoto.destacada !== undefined ? remoto.destacada : base.destacada,
     banners: remoto.banners?.length ? remoto.banners : base.banners,
+    vidrieras: remoto.vidrieras?.length ? remoto.vidrieras : base.vidrieras,
     cinta: remoto.cinta?.length ? remoto.cinta : base.cinta,
     legal: remoto.legal?.trim() ? remoto.legal : base.legal,
     marcas: remoto.marcas ?? base.marcas,
@@ -106,5 +142,6 @@ export function useContenido() {
     medios: c.medios.filter(m => estaVigente(m)),
     destacada: c.destacada && estaVigente(c.destacada) ? c.destacada : null,
     banners: c.banners.filter(b => estaVigente(b)),
+    vidrieras: c.vidrieras.filter(v => estaVigente(v)),
   };
 }

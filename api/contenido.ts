@@ -7,19 +7,19 @@ import {
   CANAL_OPCION, COLOR_ETIQUETA, COLOR_PROMO, DESTINO_OPCION, TIPO_PLAN_OPCION, VIGENCIA_OPCION, claveMarca, imagenBannerPorDefecto,
 } from '../src/contenido/opciones.js';
 import type { MedioPago, Plan, PromoDestacada, Vigencia } from '../src/financiacion/data.js';
-import type { Banner, Contenido } from '../src/contenido/index.js';
+import type { Banner, Contenido, Vidriera } from '../src/contenido/index.js';
 
 interface Campo {
   key: string;
   value: string | null;
-  reference?: { image?: { url: string } } | null;
+  reference?: { image?: { url: string }; title?: string } | null;
   references?: { nodes: { fields: Campo[] }[] } | null;
 }
 interface Entrada { handle: string; fields: Campo[] }
 
 const CAMPOS = `handle fields {
   key value
-  reference { ... on MediaImage { image { url } } }
+  reference { ... on MediaImage { image { url } } ... on Collection { title } }
   references(first: 20) { nodes { ... on Metaobject { fields { key value } } } }
 }`;
 
@@ -87,6 +87,25 @@ function aBanner(e: Entrada, i: number): (Banner & { orden: number }) | null {
   };
 }
 
+function aVidriera(e: Entrada): (Vidriera & { orden: number }) | null {
+  const f = mapa(e.fields);
+  // La categoría es la colección elegida en Shopify; su título tiene que coincidir con el del menú del sitio.
+  const categoria = f.coleccion?.reference?.title?.trim() ?? '';
+  if (!visible(f.activa) || !texto(f.titulo) || !categoria) return null;
+  return {
+    id: e.handle,
+    titulo: texto(f.titulo),
+    promo: texto(f.promo),
+    bajada: texto(f.bajada),
+    categoria,
+    imagen: f.imagen?.reference?.image?.url ?? '',
+    tarjetas: listaTexto(f.tarjetas),
+    vigencia: vigencia(f.vigencia, f.fin),
+    ...(texto(f.inicio) ? { desde: texto(f.inicio) } : {}),
+    orden: numero(f.orden) ?? 99,
+  };
+}
+
 /** { "loma negra": "https://cdn.shopify.com/…" } — solo las marcas con logo. */
 function aMarcas(entradas: Entrada[]): Record<string, string> {
   const marcas: Record<string, string> = {};
@@ -111,9 +130,11 @@ function aDestacada(f: Record<string, Campo>): PromoDestacada | null {
 
 export async function GET() {
   try {
-    const [promos, banners, sitio, marcas] = await Promise.all([
+    const [promos, banners, sitio, marcas, vidrieras] = await Promise.all([
       lista('samaco_promo'), lista('samaco_banner'), lista('samaco_sitio'),
-      lista('samaco_marca').catch(() => []), // los logos son opcionales: si fallan, las cards muestran el nombre
+      // Opcionales: si fallan, las cards muestran el nombre de la marca y la home usa las vidrieras del código.
+      lista('samaco_marca').catch(() => []),
+      lista('samaco_vidriera').catch(() => []),
     ]);
     const config = sitio[0] ? mapa(sitio[0].fields) : null;
     const quitarOrden = <T extends { orden: number }>({ orden: _o, ...resto }: T) => resto;
@@ -121,6 +142,7 @@ export async function GET() {
     const contenido: Partial<Contenido> = {
       medios: promos.map(aMedio).filter((m): m is NonNullable<typeof m> => m !== null).sort(porOrden).map(quitarOrden),
       banners: banners.map(aBanner).filter((b): b is NonNullable<typeof b> => b !== null).sort(porOrden).map(quitarOrden),
+      vidrieras: vidrieras.map(aVidriera).filter((v): v is NonNullable<typeof v> => v !== null).sort(porOrden).map(quitarOrden),
       marcas: aMarcas(marcas),
       ...(config ? {
         destacada: aDestacada(config),
