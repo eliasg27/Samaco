@@ -68,6 +68,7 @@ Promociones de pago, banners de la home, cinta superior, promo destacada, leyend
 - `CarruselMediosPago.tsx` (home) y la barra superior del header: cinta en loop continuo (clases `marquee` en `index.css`), pausa con hover/foco y respeta `prefers-reduced-motion`.
 - `FinanciacionView.tsx`: listado con condiciones + simulador de cuotas.
 - `simulador.tsx`: cálculo de cada plan, `CalculadoraCuotas` (ficha de producto) y `sinImpuestosNacionales` (precio sin IVA 21%, Ley 27.743).
+- **Logos de marca:** respaldo en `src/contenido/marcas.ts` (`public/marcas/*.webp`, con alias por si PalJet trae otro nombre); los del metaobjeto "Marca" de Shopify se suman y ganan. Se ven en las cards, la ficha y la cinta "Marcas líderes" de la home.
 - **Precios en card y ficha:** primero el de transferencia, después las cuotas, el precio de lista (sin tachar) y el precio sin impuestos nacionales.
 
 ## Círculo de Profesionales (`src/profesionales/`)

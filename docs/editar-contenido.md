@@ -96,7 +96,7 @@ Es el logo que aparece en las cards del catálogo y en la ficha de producto. Una
 | **Nombre** | Igual que el **proveedor** del producto en Shopify (ej: "Loma Negra"). No importan mayúsculas ni tildes. |
 | **Logo** | PNG con fondo transparente o SVG, horizontal. |
 
-Las marcas sin logo cargado siguen mostrando el nombre.
+Las marcas sin logo cargado siguen mostrando el nombre. El sitio ya trae los logos de 25 marcas (Roca, FV, Ferrum, Durlock, San Lorenzo, Rheem, Gerdau…); cargar acá una marca con el mismo nombre reemplaza ese logo.
 
 ## Cambio de mes: procedimiento
 

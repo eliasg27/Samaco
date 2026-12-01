@@ -4,6 +4,7 @@ import {
   CINTA, LEGAL, MEDIOS_PAGO, MedioPago, PROMO_DESTACADA, PromoDestacada, Vigencia, estaVigente,
 } from '../financiacion/data';
 import { IMAGENES_BANNER, claveMarca } from './opciones';
+import { LOGOS_MARCAS } from './marcas';
 export { imagenBannerPorDefecto } from './opciones';
 
 /**
@@ -119,7 +120,7 @@ export const CONTENIDO_POR_DEFECTO: Contenido = {
   mosaico: [],
   cinta: CINTA,
   legal: LEGAL,
-  marcas: {},
+  marcas: LOGOS_MARCAS,
 };
 
 /** Lo que viene de Shopify reemplaza al código solo si trae algo (una lista vacía no deja el sitio sin promos). */
@@ -132,7 +133,8 @@ function combinar(base: Contenido, remoto: Partial<Contenido>): Contenido {
     mosaico: remoto.mosaico?.length ? remoto.mosaico : base.mosaico,
     cinta: remoto.cinta?.length ? remoto.cinta : base.cinta,
     legal: remoto.legal?.trim() ? remoto.legal : base.legal,
-    marcas: remoto.marcas ?? base.marcas,
+    // Los logos de Shopify se suman a los del código y, si una marca está en los dos, ganan los de Shopify.
+    marcas: { ...base.marcas, ...remoto.marcas },
   };
 }
 

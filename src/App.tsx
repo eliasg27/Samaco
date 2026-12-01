@@ -7,7 +7,7 @@ import {
   Layers, Navigation, BadgeCheck, LogOut,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { CPS, parseRoute, paths, Route, VIEW_PATHS } from './routes';
 import { slugify } from './lib/slug';
 import { aplanarCategorias } from './lib/categorias';
@@ -25,6 +25,7 @@ import { CarruselMediosPago } from './financiacion/CarruselMediosPago';
 import { FinanciacionView } from './financiacion/FinanciacionView';
 import { CalculadoraCuotas, sinImpuestosNacionales } from './financiacion/simulador';
 import { conVigencia, descuentoTransferencia } from './financiacion/data';
+import { MARCAS } from './contenido/marcas';
 import { useContenido, useLogoMarca, type BaldosaMosaico, type Vidriera } from './contenido';
 import { LogosPago } from './financiacion/logos';
 import { WHATSAPP, WHATSAPP_VISIBLE, waLink } from './contacto';
@@ -41,7 +42,6 @@ const WHY_SAMACO = [
   { icon: Building2, title: '3 Sucursales',      description: 'Casa Central, Luján de Cuyo y Samaco Instalaciones. Siempre cerca tuyo en Mendoza.',  color: 'bg-purple-50',  iconColor: 'text-purple-600'  },
 ];
 
-const BRANDS_LIST = ['FV', 'Roca', 'Eskabe', 'Elizabeth', 'RDAU', 'Genebre', 'Dune', 'Peirano', 'Ferrum', 'Casal'];
 
 const SUCURSALES = [
   {
@@ -133,8 +133,8 @@ const MarcaLogo = ({ marca, grande = false }: { marca: string; grande?: boolean 
   if (!marca) return null;
   if (logo) {
     return (
-      <span className={`inline-flex items-center ${grande ? 'h-10 bg-white border border-slate-200 rounded-xl px-3 py-1.5' : 'h-6'}`}>
-        <img src={logo} alt={marca} title={marca} loading="lazy" className={`h-full w-auto object-contain ${grande ? 'max-w-[140px]' : 'max-w-[96px]'}`} />
+      <span className={`inline-flex items-center ${grande ? 'h-10 bg-white border border-slate-200 rounded-xl px-3 py-1.5' : 'h-8'}`}>
+        <img src={logo} alt={marca} title={marca} loading="lazy" className={`h-full w-auto object-contain ${grande ? 'max-w-[140px]' : 'max-w-[110px]'}`} />
       </span>
     );
   }
@@ -179,7 +179,7 @@ const ProductCard = ({ product, onClick, onAddToCart, isFavorite, onToggleFavori
 
     {/* Body */}
     <div className="flex flex-col flex-1 p-4">
-      <div className="mb-1.5 h-6 flex items-center"><MarcaLogo marca={product.brand} /></div>
+      <div className="mb-1.5 h-8 flex items-center"><MarcaLogo marca={product.brand} /></div>
       <h3 className="text-sm font-semibold text-slate-800 leading-snug line-clamp-2 mb-3 flex-1">{product.name}</h3>
       <div className="mb-4 space-y-0.5">
         <div className="text-emerald-600 font-black text-lg leading-none">
@@ -1181,15 +1181,20 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
       </section>
 
       {/* ── BRANDS ── */}
-      <section className="py-14 border-t border-slate-100">
+      <section className="py-14 border-t border-slate-100" aria-label="Marcas">
         <div className="container mx-auto px-4 md:px-8 max-w-7xl">
-          <p className="text-center text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-10">Marcas líderes</p>
-          <div className="flex flex-wrap justify-center items-center gap-3 md:gap-4">
-            {BRANDS_LIST.map(brand => (
-              <div key={brand} className="bg-white border border-slate-100 hover:border-[#1B4F8C] rounded-xl px-5 py-3 shadow-sm hover:shadow-md transition-all cursor-pointer group">
-                <span className="font-black text-slate-400 group-hover:text-[#1B4F8C] text-sm transition-colors">{brand}</span>
-              </div>
-            ))}
+          <p className="text-center text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-8">Marcas líderes</p>
+          {/* Cinta que se desliza sola (pausa con hover). La copia duplicada cierra el loop y no la leen los lectores de pantalla. */}
+          <div className="marquee marquee-mask overflow-hidden motion-reduce:overflow-x-auto no-scrollbar py-2">
+            <div className="marquee-track flex" style={{ ['--marquee-dur' as string]: `${MARCAS.length * 3}s` }}>
+              {[false, true].map(copia => MARCAS.map(m => (
+                <Link key={`${m.nombre}-${copia}`} to={paths.buscar(m.nombre)} aria-hidden={copia || undefined} tabIndex={copia ? -1 : undefined}
+                  title={m.nombre}
+                  className="shrink-0 mr-4 h-20 w-40 bg-white border border-slate-100 hover:border-[#1B4F8C] rounded-xl shadow-sm hover:shadow-md transition-all flex items-center justify-center px-4 py-3">
+                  <img src={m.logo} alt={copia ? '' : m.nombre} loading="lazy" className="max-h-full max-w-full object-contain" />
+                </Link>
+              )))}
+            </div>
           </div>
         </div>
       </section>
