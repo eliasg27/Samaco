@@ -31,6 +31,8 @@ export const MARCAS: MarcaLogo[] = [
   { nombre: 'Acuarela', logo: '/marcas/acuarela.webp', alias: ['Acuarela Cerámicas'] },
   { nombre: 'Ariston', logo: '/marcas/ariston.webp' },
   { nombre: 'Peirano', logo: '/marcas/peirano.webp', alias: ['Grifería Peirano'] },
+  { nombre: 'Nobili', logo: '/marcas/nobili.webp' },
+  { nombre: 'IPS', logo: '/marcas/ips.webp', alias: ['I.P.S.', 'IPS Fusión'] },
 ];
 
 /** { "roca": "/marcas/roca.webp", "san lorenzo": … } con nombre y alias normalizados. */
