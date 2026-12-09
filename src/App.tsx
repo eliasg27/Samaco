@@ -152,13 +152,13 @@ const ProductCard = ({ product, onClick, onAddToCart, isFavorite, onToggleFavori
     aria-label={`Ver ${product.name}`}
   >
     {/* Image */}
-    <div className="relative bg-slate-50 h-48 flex items-center justify-center overflow-hidden product-img-wrap">
+    <div className="relative bg-white border-b border-slate-100 h-48 flex items-center justify-center overflow-hidden product-img-wrap">
       <img
         src={product.image}
         alt={product.name}
         loading="lazy"
         referrerPolicy="no-referrer"
-        className="product-img-wrap max-h-40 w-full object-contain p-4"
+        className="w-full h-full object-contain p-2 transition-transform duration-300"
       />
       <div className="absolute top-3 left-3 flex flex-col gap-1.5">
         {product.isNew && (
