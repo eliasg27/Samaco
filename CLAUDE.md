@@ -52,6 +52,8 @@ React Router (`BrowserRouter`) + `vercel.json` con rewrite a `index.html`. Todas
 | Círculo de Profesionales | `/CPS` · `/CPS/ingresar` · `/CPS/registro` · `/CPS/panel[/eventos|descuentos|red|perfil]` · `/CPS/eventos/:id` |
 
 - **SEO:** `vercel.json` manda toda URL que no sea archivo ni `/api` a `api/html.ts`, que devuelve el `index.html` del build con título, descripción, canonical, Open Graph y JSON-LD (Product, Organization/WebSite) según la ruta, leyendo Shopify o el mock con el mismo criterio que el front. Rutas inexistentes → 404; búsqueda, ingreso y panel → `noindex`. Si se agrega una ruta en `routes.ts`, sumarla en `metaDe()`.
+- **`/sitemap.xml` y `/robots.txt`** los arman `api/sitemap.ts` y `api/robots.ts` (rewrites en `vercel.json`, antes del catch-all) con el dominio del pedido: páginas fijas, categorías del menú y todos los productos (Shopify o mock). Si se agrega una página indexable, sumarla en `FIJAS` del sitemap.
+- **Links reales:** la navegación usa `<Enlace ir={[vista, producto?, categoría?]}>` (`App.tsx`), que pone el `href` real (lo ven Google y Ctrl+clic) y al clic navega sin recargar. Para navegar desde un botón nuevo usar `Enlace`, no `<button onClick={navigateTo}>`.
 - Los handles son los de Shopify (en el mock se derivan del nombre con `lib/slug.ts`).
 - `/cps` en cualquier combinación de mayúsculas redirige a `/CPS`.
 - Cada vista dentro de `<AnimatePresence>` tiene que tener como raíz un `motion.div`, incluso en estados de carga o vacíos; si no, la transición queda colgada.

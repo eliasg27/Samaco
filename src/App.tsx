@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 import {
   Search, ShoppingCart, Heart, User, ChevronRight, ChevronLeft, ChevronDown,
   Truck, Package, Plus, Minus, Check, Clock, CreditCard, Building2,
@@ -117,6 +117,35 @@ const StockBadge = ({ status }: { status: 'in_stock' | 'low_stock' | 'out_of_sto
 // PRODUCT CARD
 // ─────────────────────────────────────────────
 
+/**
+ * Navegación con links reales: Google y la vista previa de los navegadores ven el href, y Ctrl/⌘+clic o el
+ * botón del medio abren en otra pestaña. El clic normal navega sin recargar, igual que navigateTo.
+ */
+const NavCtx = createContext<{ hrefTo: (v: View, p?: Product, c?: string) => string; navigateTo: (v: View, p?: Product, c?: string) => void }>({
+  hrefTo: () => '/', navigateTo: () => {},
+});
+
+const abreEnOtraPestana = (e: React.MouseEvent) => e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+
+function Enlace({ ir, despues, children, ...resto }: Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
+  ir: [View, Product?, string?];
+  /** Algo más que hacer al navegar (cerrar un menú, etc.). */
+  despues?: () => void;
+}) {
+  const { hrefTo, navigateTo } = useContext(NavCtx);
+  return (
+    <a {...resto} href={hrefTo(...ir)} onClick={e => {
+      if (abreEnOtraPestana(e)) { e.stopPropagation(); return; }
+      e.preventDefault();
+      e.stopPropagation();
+      navigateTo(...ir);
+      despues?.();
+    }}>
+      {children}
+    </a>
+  );
+}
+
 interface ProductCardProps {
   product: Product;
   onClick: () => void;
@@ -153,13 +182,15 @@ const ProductCard = ({ product, onClick, onAddToCart, isFavorite, onToggleFavori
   >
     {/* Image */}
     <div className="relative bg-white border-b border-slate-100 h-48 flex items-center justify-center overflow-hidden product-img-wrap">
-      <img
-        src={product.image}
-        alt={product.name}
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        className="w-full h-full object-contain p-2 transition-transform duration-300"
-      />
+      <Enlace ir={['product', product]} tabIndex={-1} className="w-full h-full">
+        <img
+          src={product.image}
+          alt={product.name}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-contain p-2 transition-transform duration-300"
+        />
+      </Enlace>
       <div className="absolute top-3 left-3 flex flex-col gap-1.5">
         {product.isNew && (
           <span className="bg-[#1B4F8C] text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Nuevo</span>
@@ -180,7 +211,7 @@ const ProductCard = ({ product, onClick, onAddToCart, isFavorite, onToggleFavori
     {/* Body */}
     <div className="flex flex-col flex-1 p-4">
       <div className="mb-1.5 h-8 flex items-center"><MarcaLogo marca={product.brand} /></div>
-      <h3 className="text-sm font-semibold text-slate-800 leading-snug line-clamp-2 mb-3 flex-1">{product.name}</h3>
+      <h3 className="text-sm font-semibold text-slate-800 leading-snug line-clamp-2 mb-3 flex-1"><Enlace ir={['product', product]}>{product.name}</Enlace></h3>
       <div className="mb-4 space-y-0.5">
         <div className="text-emerald-600 font-black text-lg leading-none">
           {fmt(product.cashPrice)}
@@ -440,10 +471,10 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
         {/* Main row */}
         <div className={`container mx-auto px-4 md:px-8 max-w-7xl flex items-center gap-4 md:gap-8 transition-all duration-300 ${scrolled ? 'h-14' : 'h-20'}`}>
           {/* Logo */}
-          <button onClick={() => navigateTo('home')} aria-label="Samaco — Inicio" className="shrink-0 transition-opacity hover:opacity-80">
+          <Enlace ir={['home']} aria-label="Samaco — Inicio" className="shrink-0 transition-opacity hover:opacity-80">
             <img src="/logo-samaco.png" alt="Samaco" width={791} height={217}
               className={`w-auto transition-all duration-300 ${scrolled ? 'h-7' : 'h-9'}`} />
-          </button>
+          </Enlace>
 
           {/* Search */}
           <form role="search" className="flex-1 max-w-2xl relative hidden md:block"
@@ -591,12 +622,12 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
             <ul className="flex flex-wrap items-center">
               {categories.map(cat => (
                 <li key={cat.id} className="relative shrink-0" onMouseEnter={() => openMega(cat.name)} onMouseLeave={closeMega}>
-                  <button onClick={() => navigateTo('category', undefined, cat.name)}
+                  <Enlace ir={['category', undefined, cat.name]}
                     className={`flex items-center gap-1 px-4 py-4 text-[11px] font-bold uppercase tracking-wider border-b-2 transition-all whitespace-nowrap
                       ${cat.name === 'Ofertas' ? 'text-[#E8593C] border-transparent hover:border-[#E8593C]' : 'text-slate-500 border-transparent hover:text-[#1B4F8C] hover:border-[#1B4F8C]'}`}>
                     {cat.name}
                     {cat.children && <ChevronDown className="w-3 h-3 opacity-50" />}
-                  </button>
+                  </Enlace>
                   <AnimatePresence>
                     {megaMenu === cat.name && cat.children && (
                       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
@@ -605,15 +636,15 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
                         onMouseEnter={() => openMega(cat.name)} onMouseLeave={closeMega}>
                         {/* Subcategorías: en Shopify son los elementos anidados del menú "Categorías sitio". */}
                         {cat.children.map(sub => (
-                          <button key={sub.id} onClick={() => { navigateTo('category', undefined, sub.name); setMegaMenu(null); }}
+                          <Enlace key={sub.id} ir={['category', undefined, sub.name]} despues={() => setMegaMenu(null)}
                             className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-slate-600 hover:text-[#1B4F8C] hover:bg-slate-50 rounded-xl transition-colors text-left">
                             <ChevronRight className="w-3 h-3 opacity-40 shrink-0" />{sub.name}
-                          </button>
+                          </Enlace>
                         ))}
-                        <button onClick={() => { navigateTo('category', undefined, cat.name); setMegaMenu(null); }}
-                          className="w-full mt-1 pt-2.5 border-t border-slate-100 px-3 pb-1 text-xs font-bold text-[#1B4F8C] hover:underline text-left">
+                        <Enlace ir={['category', undefined, cat.name]} despues={() => setMegaMenu(null)}
+                          className="block w-full mt-1 pt-2.5 border-t border-slate-100 px-3 pb-1 text-xs font-bold text-[#1B4F8C] hover:underline text-left">
                           Ver todo {cat.name} →
-                        </button>
+                        </Enlace>
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -641,25 +672,25 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
               <div className="overflow-y-auto flex-1 py-4">
                 <p className="px-5 text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Categorías</p>
                 {categories.map(cat => (
-                  <button key={cat.id} onClick={() => { navigateTo('category', undefined, cat.name); setMobileOpen(false); }}
+                  <Enlace key={cat.id} ir={['category', undefined, cat.name]} despues={() => setMobileOpen(false)}
                     className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50 transition-colors text-left">
                     <span className="text-xl">{cat.icon}</span>
                     <span className={`font-semibold text-sm ${cat.name === 'Ofertas' ? 'text-[#E8593C]' : 'text-slate-700'}`}>{cat.name}</span>
-                  </button>
+                  </Enlace>
                 ))}
               </div>
               <div className="border-t border-slate-100 pt-2 pb-2">
                 <p className="px-5 text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 pt-2">Herramientas</p>
-                <button onClick={() => { navigateTo('calculadora'); setMobileOpen(false); }}
+                <Enlace ir={['calculadora']} despues={() => setMobileOpen(false)}
                   className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors text-left">
                   <Calculator className="w-5 h-5 text-[#1B4F8C]" />
                   <span className="font-semibold text-sm text-slate-700">Calculadora de materiales</span>
-                </button>
-                <button onClick={() => { navigateTo('sucursales'); setMobileOpen(false); }}
+                </Enlace>
+                <Enlace ir={['sucursales']} despues={() => setMobileOpen(false)}
                   className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors text-left">
                   <MapPin className="w-5 h-5 text-[#1B4F8C]" />
                   <span className="font-semibold text-sm text-slate-700">Nuestras sucursales</span>
-                </button>
+                </Enlace>
                 <button onClick={() => { navigateTo(profesional ? 'panel' : 'profesionales'); setMobileOpen(false); }}
                   className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors text-left">
                   <BadgeCheck className="w-5 h-5 text-[#1B4F8C]" />
@@ -714,7 +745,7 @@ const Footer = ({ navigateTo }: { navigateTo: (v: View, p?: Product, c?: string)
         <ul className="space-y-2.5">
           {categories.slice(0, 7).map(c => (
             <li key={c.id}>
-              <button onClick={() => navigateTo('category', undefined, c.name)} className="text-slate-400 hover:text-white text-sm transition-colors text-left">{c.name}</button>
+              <Enlace ir={['category', undefined, c.name]} className="text-slate-400 hover:text-white text-sm transition-colors text-left">{c.name}</Enlace>
             </li>
           ))}
         </ul>
@@ -734,15 +765,15 @@ const Footer = ({ navigateTo }: { navigateTo: (v: View, p?: Product, c?: string)
             </li>
           ))}
         </ul>
-        <button onClick={() => navigateTo('sucursales')}
+        <Enlace ir={['sucursales']}
           className="text-[#E8593C] hover:text-white text-xs font-bold transition-colors flex items-center gap-1">
           <Navigation className="w-3 h-3" />Ver mapa y horarios →
-        </button>
+        </Enlace>
         <div className="mt-6">
-          <button onClick={() => navigateTo('calculadora')}
+          <Enlace ir={['calculadora']}
             className="flex items-center gap-2 text-slate-400 hover:text-white text-sm transition-colors">
             <Calculator className="w-4 h-4 text-[#E8593C]" />Calculadora de materiales
-          </button>
+          </Enlace>
         </div>
       </div>
       {/* Contact */}
@@ -802,7 +833,7 @@ function CategoriasDestacadas({ categories, navigateTo }: { categories: Category
   const irA = (i: number) => fila.current?.scrollTo({ left: i * fila.current.clientWidth, behavior: 'smooth' });
 
   const item = (cat: Category) => (
-    <button key={cat.id} onClick={() => navigateTo('category', undefined, cat.name)} aria-label={`Ver ${cat.name}`}
+    <Enlace key={cat.id} ir={['category', undefined, cat.name]} aria-label={`Ver ${cat.name}`}
       className="group flex flex-col items-center gap-2.5 text-center">
       <span className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-slate-100 overflow-hidden flex items-center justify-center ring-0 group-hover:ring-4 ring-[#1B4F8C]/15 transition-all">
         {cat.image
@@ -810,7 +841,7 @@ function CategoriasDestacadas({ categories, navigateTo }: { categories: Category
           : <span aria-hidden className="text-3xl">{cat.icon}</span>}
       </span>
       <span className={`text-xs md:text-sm font-semibold leading-tight ${cat.name === 'Ofertas' ? 'text-[#E8593C]' : 'text-slate-600 group-hover:text-[#1B4F8C]'}`}>{cat.name}</span>
-    </button>
+    </Enlace>
   );
 
   return (
@@ -869,8 +900,8 @@ function MosaicoCategorias({ categories, navigateTo }: { categories: Category[];
         {baldosas.map(b => {
           const imagen = b.imagen || imagenDe(b.categoria);
           return (
-            <button key={b.id} onClick={() => navigateTo('category', undefined, b.categoria)} aria-label={`Ver ${b.titulo}`}
-              className={`group relative overflow-hidden rounded-2xl bg-[#0d2a4d] text-left
+            <Enlace key={b.id} ir={['category', undefined, b.categoria]} aria-label={`Ver ${b.titulo}`}
+              className={`group block relative overflow-hidden rounded-2xl bg-[#0d2a4d] text-left
                 ${b.ancho === 'completo' ? 'col-span-2 h-48 md:h-80' : 'h-64 md:h-80'}`}>
               {imagen && <img src={imagen} alt="" loading="lazy" referrerPolicy="no-referrer"
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />}
@@ -896,7 +927,7 @@ function MosaicoCategorias({ categories, navigateTo }: { categories: Category[];
                   )}
                 </span>
               )}
-            </button>
+            </Enlace>
           );
         })}
       </div>
@@ -949,17 +980,17 @@ function FilaProductos({ productos, loading, ctx }: { productos: Product[]; load
 }
 
 /** Carrusel de productos con título (sin banner). */
-function CarruselHome({ titulo, productos, loading, onVerTodo, ctx }: {
-  titulo: string; productos: Product[]; loading: boolean; onVerTodo: () => void; ctx: AppCtx;
+function CarruselHome({ titulo, productos, loading, verTodo, ctx }: {
+  titulo: string; productos: Product[]; loading: boolean; verTodo: [View, Product?, string?]; ctx: AppCtx;
 }) {
   if (!loading && productos.length === 0) return null;
   return (
     <section className="container mx-auto px-4 md:px-8 max-w-7xl py-10" aria-label={titulo}>
       <div className="flex items-center justify-between gap-4 mb-5">
         <h2 className="text-xl md:text-2xl font-black text-slate-800 tracking-tight">{titulo}</h2>
-        <button onClick={onVerTodo} className="shrink-0 flex items-center gap-1.5 text-sm font-bold text-[#1B4F8C] hover:text-[#E8593C] transition-colors">
+        <Enlace ir={verTodo} className="shrink-0 flex items-center gap-1.5 text-sm font-bold text-[#1B4F8C] hover:text-[#E8593C] transition-colors">
           Ver todo <ArrowRight className="w-4 h-4" />
-        </button>
+        </Enlace>
       </div>
       <FilaProductos productos={productos} loading={loading} ctx={ctx} />
     </section>
@@ -967,25 +998,24 @@ function CarruselHome({ titulo, productos, loading, onVerTodo, ctx }: {
 }
 
 function VidrieraHome({ vidriera, imagenCategoria, ctx }: { vidriera: Vidriera; imagenCategoria?: string; ctx: AppCtx }) {
-  const { navigateTo } = ctx;
   const { data: productos, loading } = useProducts({ category: vidriera.categoria, limit: 12 });
   // Una categoría que no existe o no tiene productos no se muestra.
   if (!loading && productos.length === 0) return null;
   const imagen = vidriera.imagen || imagenCategoria;
-  const irACategoria = () => navigateTo('category', undefined, vidriera.categoria);
+  const aCategoria: [View, Product?, string?] = ['category', undefined, vidriera.categoria];
 
   return (
     <section className="container mx-auto px-4 md:px-8 max-w-7xl py-10" aria-label={vidriera.titulo}>
       <div className="flex items-center justify-between gap-4 mb-5">
         <h2 className="text-xl md:text-2xl font-black text-slate-800 tracking-tight">{vidriera.titulo}</h2>
-        <button onClick={irACategoria} className="shrink-0 flex items-center gap-1.5 text-sm font-bold text-[#1B4F8C] hover:text-[#E8593C] transition-colors">
+        <Enlace ir={aCategoria} className="shrink-0 flex items-center gap-1.5 text-sm font-bold text-[#1B4F8C] hover:text-[#E8593C] transition-colors">
           Ver todo <ArrowRight className="w-4 h-4" />
-        </button>
+        </Enlace>
       </div>
       <div className="flex flex-col md:flex-row gap-4">
         {/* Banner: arriba y horizontal en el celular, vertical a la izquierda en compu */}
-        <button onClick={irACategoria}
-          className="group relative shrink-0 min-h-44 md:min-h-[380px] md:w-64 rounded-2xl overflow-hidden bg-[#0d2a4d] text-left">
+        <Enlace ir={aCategoria}
+          className="group block relative shrink-0 min-h-44 md:min-h-[380px] md:w-64 rounded-2xl overflow-hidden bg-[#0d2a4d] text-left">
           {imagen && <img src={imagen} alt="" loading="lazy" referrerPolicy="no-referrer"
             className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />}
           <span className="absolute inset-0 bg-gradient-to-t from-[#0d2a4d] via-[#0d2a4d]/50 to-[#0d2a4d]/10" />
@@ -997,7 +1027,7 @@ function VidrieraHome({ vidriera, imagenCategoria, ctx }: { vidriera: Vidriera; 
               Ver productos <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </span>
-        </button>
+        </Enlace>
 
         <FilaProductos productos={productos} loading={loading} ctx={ctx} />
       </div>
@@ -1053,10 +1083,10 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
                   {actual.titulo}
                 </h1>
                 <p className="text-slate-300 text-base mb-8 leading-relaxed max-w-md">{conVigencia(actual.bajada, actual.vigencia)}</p>
-                <button onClick={() => navigateTo(actual.destino)}
-                  className="bg-[#E8593C] hover:bg-[#d14a2f] text-white font-black py-4 px-10 rounded-2xl text-sm uppercase tracking-widest transition-all shadow-2xl hover:-translate-y-0.5 active:translate-y-0">
+                <Enlace ir={[actual.destino]}
+                  className="inline-block bg-[#E8593C] hover:bg-[#d14a2f] text-white font-black py-4 px-10 rounded-2xl text-sm uppercase tracking-widest transition-all shadow-2xl hover:-translate-y-0.5 active:translate-y-0">
                   {actual.boton}
-                </button>
+                </Enlace>
               </motion.div>
             </AnimatePresence>
           </div>
@@ -1116,7 +1146,7 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
 
       {/* ── CARRUSEL DE PRODUCTOS ── */}
       <CarruselHome titulo="Recomendados para tu obra" productos={recomendados} loading={recomendadosLoading}
-        onVerTodo={() => navigateTo('category')} ctx={ctx} />
+        verTodo={['category']} ctx={ctx} />
 
       {/* ── MOSAICO DE CATEGORÍAS (Shopify → "Mosaico de categorías") ── */}
       <MosaicoCategorias categories={categories} navigateTo={navigateTo} />
@@ -1143,10 +1173,10 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
             <h2 className="text-2xl md:text-3xl font-black text-slate-800 tracking-tight">
               {featured.length > 0 ? 'Productos destacados' : 'Nuestros productos'}
             </h2>
-            <button onClick={() => navigateTo('category')}
+            <Enlace ir={['category']}
               className="flex items-center gap-1.5 text-sm font-bold text-[#1B4F8C] hover:text-[#E8593C] transition-colors">
               Ver todo <ArrowRight className="w-4 h-4" />
-            </button>
+            </Enlace>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {homeLoading && <ProductGridSkeleton count={8} />}
@@ -1173,10 +1203,10 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
               <p className="text-sm text-slate-300 mt-1 max-w-xl">Precios profesionales, eventos en Mendoza y San Juan y un asesor dedicado para tus obras.</p>
             </div>
           </div>
-          <button onClick={() => navigateTo('profesionales')}
+          <Enlace ir={['profesionales']}
             className="shrink-0 bg-white text-[#0d2a4d] hover:bg-slate-100 font-black py-3.5 px-7 rounded-2xl text-sm transition-colors inline-flex items-center gap-2">
             Conocer el Círculo <ArrowRight className="w-4 h-4" />
-          </button>
+          </Enlace>
         </div>
       </section>
 
@@ -1231,10 +1261,10 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
               className="inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe58] text-white font-black py-4 px-8 rounded-2xl transition-colors text-sm shadow-xl">
               <Phone className="w-5 h-5" />Chatear por WhatsApp
             </a>
-            <button onClick={() => navigateTo('category')}
+            <Enlace ir={['category']}
               className="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white font-bold py-4 px-8 rounded-2xl transition-colors text-sm border border-white/20">
               Ver catálogo <ArrowRight className="w-4 h-4" />
-            </button>
+            </Enlace>
           </div>
         </div>
       </section>
@@ -1369,10 +1399,10 @@ function CategoryView({ category, ctx }: { category: string; ctx: AppCtx }) {
         </div>
         <div className="relative z-10 container mx-auto px-6 md:px-8 max-w-7xl text-white">
           <nav aria-label="Migas de pan" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest opacity-70 mb-4">
-            <button onClick={() => navigateTo('home')} className="hover:opacity-100 transition-opacity">Inicio</button>
+            <Enlace ir={['home']} className="hover:opacity-100 transition-opacity">Inicio</Enlace>
             {parentCat && (
               <><ChevronRight className="w-3 h-3" />
-              <button onClick={() => navigateTo('category', undefined, parentCat.name)} className="hover:opacity-100 transition-opacity">{parentCat.name}</button></>
+              <Enlace ir={['category', undefined, parentCat.name]} className="hover:opacity-100 transition-opacity">{parentCat.name}</Enlace></>
             )}
             <ChevronRight className="w-3 h-3" /><span className="opacity-100">{catData.name}</span>
           </nav>
@@ -1502,10 +1532,10 @@ function ProductDetailView({ product, ctx, quantity, setQuantity, activeTab, set
 
         {/* Breadcrumb */}
         <nav aria-label="Migas de pan" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-8 overflow-x-auto no-scrollbar whitespace-nowrap">
-          <button onClick={() => navigateTo('home')} className="hover:text-[#1B4F8C] transition-colors shrink-0">Inicio</button>
+          <Enlace ir={['home']} className="hover:text-[#1B4F8C] transition-colors shrink-0">Inicio</Enlace>
           {product.category && <>
             <ChevronRight className="w-3 h-3 shrink-0" />
-            <button onClick={() => navigateTo('category', undefined, product.category)} className="hover:text-[#1B4F8C] transition-colors shrink-0">{product.category}</button>
+            <Enlace ir={['category', undefined, product.category]} className="hover:text-[#1B4F8C] transition-colors shrink-0">{product.category}</Enlace>
           </>}
           {product.subcategory && <><ChevronRight className="w-3 h-3 shrink-0" /><span className="text-slate-500 shrink-0">{product.subcategory}</span></>}
           <ChevronRight className="w-3 h-3 shrink-0" />
@@ -2066,7 +2096,7 @@ function SearchView({ ctx }: { ctx: AppCtx }) {
         <div className="text-center py-20 bg-white rounded-2xl border border-slate-100">
           <Search className="w-10 h-10 mx-auto mb-4 text-slate-300" />
           <p className="font-bold text-slate-700">No encontramos productos para “{q}”.</p>
-          <button onClick={() => navigateTo('category')} className="mt-4 text-sm font-bold text-[#1B4F8C] hover:underline">Ver el catálogo completo</button>
+          <Enlace ir={['category']} className="mt-4 text-sm font-bold text-[#1B4F8C] hover:underline">Ver el catálogo completo</Enlace>
         </div>
       ) : (
         <>
@@ -2204,17 +2234,14 @@ export default function App() {
   const cartCount = cartItems.reduce((a, i) => a + i.quantity, 0);
 
   // Cada página tiene su URL; navigateTo traduce vista (+ producto / nombre de categoría) a path.
-  const navigateTo = (view: View, product?: Product, category?: string) => {
-    let path: string;
-    if (view === 'product' && product) {
-      path = paths.producto(product.handle ?? slugify(product.name));
-    } else if (view === 'category') {
-      path = paths.categoria(category ? (allCategories.find(c => c.name === category)?.id ?? slugify(category)) : undefined);
-    } else {
-      path = VIEW_PATHS[view] ?? paths.home();
+  const hrefTo = (view: View, product?: Product, category?: string) => {
+    if (view === 'product' && product) return paths.producto(product.handle ?? slugify(product.name));
+    if (view === 'category') {
+      return paths.categoria(category ? (allCategories.find(c => c.name === category)?.id ?? slugify(category)) : undefined);
     }
-    navigate(path);
+    return VIEW_PATHS[view] ?? paths.home();
   };
+  const navigateTo = (view: View, product?: Product, category?: string) => navigate(hrefTo(view, product, category));
 
   // /cps, /Cps… → /CPS: una sola URL oficial para el Círculo (mejor para Analytics y para pautar).
   useEffect(() => {
@@ -2284,6 +2311,7 @@ export default function App() {
   const ctx: AppCtx = { navigateTo, addToCart, favorites, toggleFavorite, compareList, toggleCompare };
 
   return (
+    <NavCtx.Provider value={{ hrefTo, navigateTo }}>
     <div className="min-h-screen flex flex-col selection:bg-[#E8593C] selection:text-white">
       <Header
         navigateTo={navigateTo}
@@ -2392,5 +2420,6 @@ export default function App() {
         </span>
       </a>
     </div>
+    </NavCtx.Provider>
   );
 }
