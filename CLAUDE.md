@@ -51,6 +51,7 @@ React Router (`BrowserRouter`) + `vercel.json` con rewrite a `index.html`. Todas
 | Financiación | `/financiacion` (con `#id` del medio de pago, p. ej. `#visa-mastercard`) |
 | Círculo de Profesionales | `/CPS` · `/CPS/ingresar` · `/CPS/registro` · `/CPS/panel[/eventos|descuentos|red|perfil]` · `/CPS/eventos/:id` |
 
+- **SEO:** `vercel.json` manda toda URL que no sea archivo ni `/api` a `api/html.ts`, que devuelve el `index.html` del build con título, descripción, canonical, Open Graph y JSON-LD (Product, Organization/WebSite) según la ruta, leyendo Shopify o el mock con el mismo criterio que el front. Rutas inexistentes → 404; búsqueda, ingreso y panel → `noindex`. Si se agrega una ruta en `routes.ts`, sumarla en `metaDe()`.
 - Los handles son los de Shopify (en el mock se derivan del nombre con `lib/slug.ts`).
 - `/cps` en cualquier combinación de mayúsculas redirige a `/CPS`.
 - Cada vista dentro de `<AnimatePresence>` tiene que tener como raíz un `motion.div`, incluso en estados de carga o vacíos; si no, la transición queda colgada.

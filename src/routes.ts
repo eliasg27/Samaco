@@ -1,5 +1,5 @@
 import { matchPath } from 'react-router';
-import { View } from './types';
+import type { View } from './types';
 
 /**
  * Mapa de URLs del sitio. Los handles (categorías, productos) son los mismos que en Shopify.
