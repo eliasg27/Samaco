@@ -46,15 +46,14 @@ export function CalculadoraCuotas({ monto }: { monto: number }) {
       <h2 className="font-black text-slate-800 text-sm flex items-center gap-2 mb-3">
         <Calculator className="w-4 h-4 text-[#1B4F8C]" />Calculá tus cuotas
       </h2>
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 mb-3" role="tablist" aria-label="Medio de pago">
-        {medios.map(m => (
-          <button key={m.id} role="tab" aria-selected={m.id === medio.id} onClick={() => setMedioId(m.id)}
-            className={`shrink-0 px-3 py-2 rounded-xl border-2 text-[11px] font-bold transition-colors
-              ${m.id === medio.id ? 'border-[#1B4F8C] bg-[#1B4F8C] text-white' : 'border-slate-200 text-slate-600 hover:border-[#1B4F8C] hover:text-[#1B4F8C]'}`}>
-            {m.nombre}
-          </button>
-        ))}
-      </div>
+      {/* Desplegable: los nombres de los medios son largos y como botones quedaban cortados en el celular. */}
+      <label className="block mb-3">
+        <span className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5">Medio de pago</span>
+        <select value={medio.id} onChange={e => setMedioId(e.target.value)}
+          className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#1B4F8C] rounded-xl px-3 py-2.5 text-sm font-bold text-slate-700 outline-none">
+          {medios.map(m => <option key={m.id} value={m.id}>{m.nombre}{m.canal === 'sucursal' ? ' (sucursales)' : ''}</option>)}
+        </select>
+      </label>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
         <LogosPago tarjetas={medio.tarjetas} max={4} />
         <CanalBadge canal={medio.canal} />
