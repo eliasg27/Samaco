@@ -148,6 +148,7 @@ async function metaDe(pathname: string, origen: string): Promise<Meta> {
     }
     // Páginas privadas o de resultados: se sirven, pero no se indexan.
     case 'search': return pagina('Búsqueda', DESCRIPCION_HOME, false);
+    case 'favoritos': return pagina('Mis favoritos', DESCRIPCION_HOME, false);
     case 'pro-ingresar': return pagina('Ingresar al Círculo de Profesionales', DESCRIPCION_HOME, false);
     case 'panel': return pagina('Mi panel — Círculo de Profesionales', DESCRIPCION_HOME, false);
     default: return noEncontrada();

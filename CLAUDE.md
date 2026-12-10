@@ -49,6 +49,7 @@ React Router (`BrowserRouter`) + `vercel.json` con rewrite a `index.html`. Todas
 | Búsqueda | `/buscar?q=` |
 | Calculadora · Sucursales | `/calculadora` · `/sucursales` |
 | Financiación | `/financiacion` (con `#id` del medio de pago, p. ej. `#visa-mastercard`) |
+| Favoritos | `/favoritos` (los productos marcados con el corazón, guardados en el navegador; `noindex`) |
 | Círculo de Profesionales | `/CPS` · `/CPS/ingresar` · `/CPS/registro` · `/CPS/panel[/eventos|descuentos|red|perfil]` · `/CPS/eventos/:id` |
 
 - **SEO:** `vercel.json` manda toda URL que no sea archivo ni `/api` a `api/html.ts`, que devuelve el `index.html` del build con título, descripción, canonical, Open Graph y JSON-LD (Product, Organization/WebSite) según la ruta, leyendo Shopify o el mock con el mismo criterio que el front. Rutas inexistentes → 404; búsqueda, ingreso y panel → `noindex`. Si se agrega una ruta en `routes.ts`, sumarla en `metaDe()`.

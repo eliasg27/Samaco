@@ -596,10 +596,10 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
             </div>
 
             {/* Favorites */}
-            <button aria-label="Mis favoritos" className="p-2.5 hover:bg-slate-50 rounded-xl transition-colors relative text-slate-600 hidden sm:block">
+            <Enlace ir={['favoritos']} aria-label={favCount ? `Mis favoritos (${favCount})` : 'Mis favoritos'} className="p-2.5 hover:bg-slate-50 rounded-xl transition-colors relative text-slate-600 block">
               <Heart className="w-5 h-5" />
               {favCount > 0 && <span className="absolute -top-0.5 -right-0.5 bg-[#E8593C] text-white text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center">{favCount}</span>}
-            </button>
+            </Enlace>
 
             {/* Cart */}
             <button onClick={() => setCartOpen(true)} aria-label="Ver carrito"
@@ -2077,6 +2077,47 @@ const PagePlaceholder = () => (
   </motion.div>
 );
 
+/** /favoritos: los productos marcados con el corazón (quedan guardados en este navegador). */
+function FavoritosView({ ctx }: { ctx: AppCtx }) {
+  const { navigateTo, addToCart, favorites, toggleFavorite, compareList, toggleCompare } = ctx;
+  const ids = useMemo(() => [...favorites], [favorites]);
+  const { data: productos, loading } = useProductsByIds(ids);
+  // Al sacar uno de favoritos desaparece enseguida, sin esperar otra consulta.
+  const visibles = productos.filter(p => favorites.has(p.id));
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      className="container mx-auto px-4 md:px-8 max-w-7xl py-10">
+      <h1 className="text-2xl md:text-3xl font-black text-slate-800 mb-2 flex items-center gap-2">
+        <Heart className="w-7 h-7 fill-[#E8593C] text-[#E8593C]" />Mis favoritos
+      </h1>
+      <p className="text-sm text-slate-500 mb-8">Quedan guardados en este navegador para que los encuentres la próxima vez.</p>
+      {loading && visibles.length === 0 && ids.length > 0 ? (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"><ProductGridSkeleton count={Math.min(ids.length, 8)} /></div>
+      ) : visibles.length === 0 ? (
+        <div className="text-center py-20 bg-white rounded-2xl border border-slate-100">
+          <Heart className="w-10 h-10 mx-auto mb-4 text-slate-300" />
+          <p className="font-bold text-slate-700">Todavía no guardaste productos.</p>
+          <p className="text-sm text-slate-500 mt-1">Tocá el corazón de cualquier producto para tenerlo a mano acá.</p>
+          <Enlace ir={['category']} className="inline-block mt-4 text-sm font-bold text-[#1B4F8C] hover:underline">Ver el catálogo</Enlace>
+        </div>
+      ) : (
+        <>
+          <p className="text-sm text-slate-500 mb-6"><span className="font-black text-slate-800">{visibles.length}</span> {visibles.length === 1 ? 'producto guardado' : 'productos guardados'}</p>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {visibles.map(p => (
+              <ProductCard key={p.id} product={p}
+                onClick={() => navigateTo('product', p)} onAddToCart={addToCart}
+                isFavorite={favorites.has(p.id)} onToggleFavorite={toggleFavorite}
+                isComparing={compareList.includes(p.id)} onToggleCompare={toggleCompare} />
+            ))}
+          </div>
+        </>
+      )}
+    </motion.div>
+  );
+}
+
 function SearchView({ ctx }: { ctx: AppCtx }) {
   const { navigateTo, addToCart, favorites, toggleFavorite, compareList, toggleCompare } = ctx;
   const [params] = useSearchParams();
@@ -2266,6 +2307,7 @@ export default function App() {
       'calculadora':   'Calculadora de materiales',
       'sucursales':    'Sucursales',
       'financiacion':  'Financiación y medios de pago',
+      'favoritos':     'Mis favoritos',
       'profesionales': 'Círculo de Profesionales',
       'pro-ingresar':  'Ingresar · Círculo de Profesionales',
       'pro-registro':  'Alta · Círculo de Profesionales',
@@ -2344,6 +2386,7 @@ export default function App() {
           {route.view === 'calculadora' && <CalculadoraView key="calc"          ctx={ctx} />}
           {route.view === 'sucursales'  && <SucursalesView  key="suc"           ctx={ctx} />}
           {route.view === 'financiacion' && <FinanciacionView key="fin" />}
+          {route.view === 'favoritos'   && <FavoritosView   key="favs"          ctx={ctx} />}
           {route.view === 'profesionales' && <CirculoView key="circulo" ir={v => navigateTo(v)} />}
           {route.view === 'pro-ingresar'  && <AccesoView  key="acceso"  modo="ingresar" ir={v => navigateTo(v)} />}
           {route.view === 'pro-registro'  && <AccesoView  key="acceso"  modo="registro" ir={v => navigateTo(v)} />}

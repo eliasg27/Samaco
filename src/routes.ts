@@ -18,6 +18,7 @@ export const paths = {
   calculadora: () => '/calculadora',
   sucursales:  () => '/sucursales',
   financiacion: () => '/financiacion',
+  favoritos:   () => '/favoritos',
   cps:         () => CPS,
   ingresar:    () => `${CPS}/ingresar`,
   registro:    () => `${CPS}/registro`,
@@ -32,6 +33,7 @@ export const VIEW_PATHS: Partial<Record<View, string>> = {
   'calculadora':   paths.calculadora(),
   'sucursales':    paths.sucursales(),
   'financiacion':  paths.financiacion(),
+  'favoritos':     paths.favoritos(),
   'profesionales': paths.cps(),
   'pro-ingresar':  paths.ingresar(),
   'pro-registro':  paths.registro(),
@@ -46,6 +48,7 @@ export type Route =
   | { view: 'calculadora' }
   | { view: 'sucursales' }
   | { view: 'financiacion' }
+  | { view: 'favoritos' }
   | { view: 'profesionales' }
   | { view: 'pro-ingresar' }
   | { view: 'pro-registro' }
@@ -65,6 +68,7 @@ export function parseRoute(pathname: string): Route {
   if (m('/calculadora', pathname))              return { view: 'calculadora' };
   if (m('/sucursales', pathname))               return { view: 'sucursales' };
   if (m('/financiacion', pathname))             return { view: 'financiacion' };
+  if (m('/favoritos', pathname))                return { view: 'favoritos' };
   if (m(CPS, pathname))                         return { view: 'profesionales' };
   if (m(`${CPS}/ingresar`, pathname))           return { view: 'pro-ingresar' };
   // Vuelta del login con código de Shopify (Customer Account API): la resuelve la vista de ingreso.
