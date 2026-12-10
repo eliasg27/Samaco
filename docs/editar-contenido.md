@@ -85,7 +85,7 @@ Son las baldosas grandes con foto de la home (debajo de "Categorías destacadas"
 | **Tamaño** | "Todo el ancho" o "Mitad". Para que quede prolijo: una de "Todo el ancho" seguida de dos de "Mitad". |
 | **Vigencia / Mostrar desde / Fecha de fin / Orden / Mostrar en el sitio** | Igual que en las promociones. |
 
-Si no hay ninguna cargada, el sitio arma el mosaico solo con las categorías del menú, el descuento por transferencia y el máximo de cuotas sin interés online vigentes.
+Se muestran hasta 5 baldosas. Si una fila queda incompleta, la última baldosa se estira para no dejar huecos. Si no hay ninguna cargada, el sitio arma el mosaico solo con las categorías del menú, el descuento por transferencia y el máximo de cuotas sin interés online vigentes.
 
 ## Marca (logos)
 

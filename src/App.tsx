@@ -884,25 +884,43 @@ function MosaicoCategorias({ categories, navigateTo }: { categories: Category[];
 
   const maxCuotas = Math.max(0, ...medios.filter(m => m.canal !== 'sucursal').flatMap(m => m.planes)
     .filter(p => p.tipo === 'sin-interes').map(p => p.cuotas));
-  const baldosas: BaldosaMosaico[] = mosaico.length ? mosaico : categories
+  // Hasta 5 baldosas (las cargadas en Shopify o, si no hay, las categorías del menú) para que la home no se alargue.
+  const MAX_BALDOSAS = 5;
+  const baldosas: BaldosaMosaico[] = (mosaico.length ? mosaico : categories
     .filter(c => c.name !== 'Ofertas' && c.image)
-    .slice(0, 6)
     .map((c, i) => ({
       id: c.id, titulo: c.name, categoria: c.name, imagen: '',
       descuento: descuentoTransferencia(medios) ?? undefined, cuotas: maxCuotas || undefined,
       ancho: i % 3 === 0 ? 'completo' : 'mitad', vigencia: 'mensual',
-    }));
+    } satisfies BaldosaMosaico))).slice(0, MAX_BALDOSAS);
   if (baldosas.length === 0) return null;
+
+  // Columnas que ocupa cada baldosa: "Todo el ancho" = 2, "Mitad" = 1. Si una fila queda incompleta
+  // (sobra lugar al final o la siguiente no entra), la última baldosa de esa fila se estira: nunca quedan huecos.
+  const repartir = (columnas: number) => {
+    const spans = baldosas.map(b => (b.ancho === 'completo' ? 2 : 1));
+    let usado = 0;
+    spans.forEach((s, i) => {
+      if (usado + s > columnas) { spans[i - 1] += columnas - usado; usado = 0; }
+      usado = (usado + s) % columnas;
+    });
+    if (usado > 0) spans[spans.length - 1] += columnas - usado;
+    return spans;
+  };
+  const movil = repartir(2);
+  const compu = repartir(4);
+  const SPAN_MOVIL = ['', 'col-span-1 h-64', 'col-span-2 h-48'];
+  const SPAN_COMPU = ['', 'md:col-span-1', 'md:col-span-2', 'md:col-span-3', 'md:col-span-4'];
 
   return (
     <section className="container mx-auto px-4 md:px-8 max-w-7xl pb-4 md:pb-8" aria-label="Mosaico de categorías">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-        {baldosas.map(b => {
+        {baldosas.map((b, i) => {
           const imagen = b.imagen || imagenDe(b.categoria);
           return (
             <Enlace key={b.id} ir={['category', undefined, b.categoria]} aria-label={`Ver ${b.titulo}`}
-              className={`group block relative overflow-hidden rounded-2xl bg-[#0d2a4d] text-left
-                ${b.ancho === 'completo' ? 'col-span-2 h-48 md:h-80' : 'h-64 md:h-80'}`}>
+              className={`group block relative overflow-hidden rounded-2xl bg-[#0d2a4d] text-left md:h-80
+                ${SPAN_MOVIL[movil[i]]} ${SPAN_COMPU[compu[i]]}`}>
               {imagen && <img src={imagen} alt="" loading="lazy" referrerPolicy="no-referrer"
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />}
               <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
