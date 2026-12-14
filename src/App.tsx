@@ -372,8 +372,8 @@ const FormFacturacion = ({ datos, onChange, errores, completo, abierto, onAbrir 
 const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartProps) => {
   const total = cartItems.reduce((acc, i) => acc + i.product.cashPrice * i.quantity, 0);
   const totalLista = cartItems.reduce((acc, i) => acc + i.product.price * i.quantity, 0);
-  const [medioPago, setMedioPago] = useState<MedioPago>('transferencia');
-  const [checkingOut,   setCheckingOut]   = useState(false);
+  // Qué botón de pago se tocó (mientras se arma el carrito en Shopify).
+  const [checkingOut,   setCheckingOut]   = useState<MedioPago | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [facturacion, setFacturacion] = useState<DatosFacturacion>(() => {
     try {
@@ -391,14 +391,17 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
   useEffect(() => { try { localStorage.setItem('samaco_facturacion', JSON.stringify(facturacion)); } catch { /* storage bloqueado */ } }, [facturacion]);
 
   // El pago lo resuelve el checkout de Shopify: armamos el carrito allá y redirigimos.
-  const goToCheckout = async () => {
+  // El medio se elige con el botón: transferencia/efectivo entra al checkout con el 15% de Scala y solo
+  // esos medios; tarjeta entra a precio de lista y solo con tarjeta (Mobbex).
+  const goToCheckout = async (medioPago: MedioPago) => {
+    if (checkingOut) return;
     if (Object.keys(erroresFacturacion).length) {
       setMostrarErrores(true);
       setFacturacionAbierta(true);
       setTimeout(() => document.querySelector('[aria-label="Datos de facturación"] [role=alert]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
       return;
     }
-    setCheckingOut(true);
+    setCheckingOut(medioPago);
     setCheckoutError(null);
     const result = await commerce.createCheckout(cartItems, {
       atributos: [
@@ -409,7 +412,7 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
     });
     if ('url' in result) { window.location.href = result.url; return; }
     setCheckoutError(result.message);
-    setCheckingOut(false);
+    setCheckingOut(null);
   };
   return (
     <AnimatePresence>
@@ -478,30 +481,25 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
 
             {cartItems.length > 0 && (
               <div className="border-t border-slate-100 px-6 py-5 space-y-3">
-                {/* El 15% lo aplica Scala en el checkout con el atributo _scaladiscount (ver lib/facturacion.ts). */}
-                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="¿Cómo vas a pagar?">
-                  {([
-                    ['transferencia', 'Transf. o efectivo', '-15%', total],
-                    ['tarjeta', 'Tarjeta', 'Cuotas', totalLista],
-                  ] as const).map(([medio, label, detalle, monto]) => (
-                    <button key={medio} type="button" role="radio" aria-checked={medioPago === medio} onClick={() => setMedioPago(medio)}
-                      className={`rounded-xl border-2 px-3 py-2 text-left transition-colors
-                        ${medioPago === medio ? 'border-[#1B4F8C] bg-[#1B4F8C]/5' : 'border-slate-200 hover:border-slate-300'}`}>
-                      <span className="flex items-center justify-between gap-1">
-                        <span className="text-[11px] font-black text-slate-700">{label}</span>
-                        <span className={`text-[9px] font-black px-1.5 py-0.5 rounded whitespace-nowrap ${medio === 'transferencia' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{detalle}</span>
-                      </span>
-                      <span className={`block text-sm font-black mt-0.5 ${medioPago === medio ? 'text-[#1B4F8C]' : 'text-slate-500'}`}>{fmt(monto)}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="flex justify-between items-baseline font-bold text-sm text-slate-700">
-                  <span>Total</span>
-                  <span className="text-[#1B4F8C] font-black text-lg">{fmt(medioPago === 'transferencia' ? total : totalLista)}</span>
-                </div>
-                <button onClick={goToCheckout} disabled={checkingOut}
-                  className="w-full py-4 bg-[#E8593C] hover:bg-[#d14a2f] disabled:bg-slate-300 text-white font-black rounded-2xl transition-colors text-sm shadow-lg">
-                  {checkingOut ? 'Redirigiendo al pago…' : 'Ir a pagar'}
+                {/* Un botón por medio de pago: el 15% lo aplica Scala con el atributo _scaladiscount (ver lib/facturacion.ts). */}
+                <button onClick={() => goToCheckout('transferencia')} disabled={!!checkingOut}
+                  className="w-full py-3 px-4 bg-[#E8593C] hover:bg-[#d14a2f] disabled:bg-slate-300 text-white rounded-2xl transition-colors shadow-lg text-left flex items-center justify-between gap-3">
+                  <span>
+                    <span className="block font-black text-sm">{checkingOut === 'transferencia' ? 'Redirigiendo al pago…' : 'Pagar con transferencia o efectivo'}</span>
+                    <span className="block text-[11px] font-semibold text-white/85">Depósito bancario o efectivo en sucursal</span>
+                  </span>
+                  <span className="text-right shrink-0">
+                    <span className="block font-black text-base">{fmt(total)}</span>
+                    <span className="inline-block text-[10px] font-black bg-white text-[#E8593C] rounded px-1.5">15% OFF</span>
+                  </span>
+                </button>
+                <button onClick={() => goToCheckout('tarjeta')} disabled={!!checkingOut}
+                  className="w-full py-3 px-4 border-2 border-slate-200 hover:border-[#1B4F8C] disabled:opacity-60 text-slate-700 rounded-2xl transition-colors text-left flex items-center justify-between gap-3">
+                  <span>
+                    <span className="block font-black text-sm">{checkingOut === 'tarjeta' ? 'Redirigiendo al pago…' : 'Pagar con tarjeta'}</span>
+                    <span className="block text-[11px] font-semibold text-slate-500">Débito o crédito: 1 pago con descuento o en cuotas</span>
+                  </span>
+                  <span className="block font-black text-base text-[#1B4F8C] shrink-0">{fmt(totalLista)}</span>
                 </button>
                 {checkoutError && (
                   <p role="alert" className="text-[11px] text-center text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">{checkoutError}</p>
@@ -2415,7 +2413,14 @@ export default function App() {
   const [cartItems,       setCartItems]       = useState<CartItem[]>(() => {
     try { return JSON.parse(localStorage.getItem('samaco_cart') ?? '[]'); } catch { return []; }
   });
-  const [cartOpen,        setCartOpen]        = useState(false);
+  // `?carrito` abre el carrito: lo usa el "Volver al carrito" del checkout (redirección del tema de Shopify).
+  const [cartOpen,        setCartOpen]        = useState(() => new URLSearchParams(window.location.search).has('carrito'));
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('carrito')) return;
+    url.searchParams.delete('carrito');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }, []);
   const [favorites,       setFavorites]       = useState<Set<string>>(() => {
     try { return new Set(JSON.parse(localStorage.getItem('samaco_favs') ?? '[]')); } catch { return new Set(); }
   });
