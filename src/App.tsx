@@ -27,7 +27,7 @@ import { CalculadoraCuotas, sinImpuestosNacionales } from './financiacion/simula
 import { conVigencia, descuentoTransferencia } from './financiacion/data';
 import { MARCAS } from './contenido/marcas';
 import {
-  FACTURACION_VACIA, PROVINCIAS, aAtributos, formatoCuit, validarFacturacion,
+  ATRIBUTO_DESCUENTO_SCALA, FACTURACION_VACIA, MEDIOS_PAGO, PROVINCIAS, type MedioPago, aAtributos, formatoCuit, validarFacturacion,
   type CampoFacturacion, type DatosFacturacion, type ErroresFacturacion,
 } from './lib/facturacion';
 import { useContenido, useLogoMarca, type BaldosaMosaico, type Vidriera } from './contenido';
@@ -371,6 +371,8 @@ const FormFacturacion = ({ datos, onChange, errores, completo, abierto, onAbrir 
 
 const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartProps) => {
   const total = cartItems.reduce((acc, i) => acc + i.product.cashPrice * i.quantity, 0);
+  const totalLista = cartItems.reduce((acc, i) => acc + i.product.price * i.quantity, 0);
+  const [medioPago, setMedioPago] = useState<MedioPago>('transferencia');
   const [checkingOut,   setCheckingOut]   = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [facturacion, setFacturacion] = useState<DatosFacturacion>(() => {
@@ -398,7 +400,13 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
     }
     setCheckingOut(true);
     setCheckoutError(null);
-    const result = await commerce.createCheckout(cartItems, { atributos: aAtributos(facturacion) });
+    const result = await commerce.createCheckout(cartItems, {
+      atributos: [
+        ...aAtributos(facturacion),
+        { key: 'medio_pago', value: MEDIOS_PAGO[medioPago] },
+        ...(medioPago === 'transferencia' ? [ATRIBUTO_DESCUENTO_SCALA] : []),
+      ],
+    });
     if ('url' in result) { window.location.href = result.url; return; }
     setCheckoutError(result.message);
     setCheckingOut(false);
@@ -470,11 +478,27 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
 
             {cartItems.length > 0 && (
               <div className="border-t border-slate-100 px-6 py-5 space-y-3">
-                <div className="flex justify-between font-bold text-sm text-slate-700">
-                  <span>Subtotal con transferencia</span>
-                  <span className="text-[#1B4F8C] font-black text-base">{fmt(total)}</span>
+                {/* El 15% lo aplica Scala en el checkout con el atributo _scaladiscount (ver lib/facturacion.ts). */}
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="¿Cómo vas a pagar?">
+                  {([
+                    ['transferencia', 'Transf. o efectivo', '-15%', total],
+                    ['tarjeta', 'Tarjeta', 'Cuotas', totalLista],
+                  ] as const).map(([medio, label, detalle, monto]) => (
+                    <button key={medio} type="button" role="radio" aria-checked={medioPago === medio} onClick={() => setMedioPago(medio)}
+                      className={`rounded-xl border-2 px-3 py-2 text-left transition-colors
+                        ${medioPago === medio ? 'border-[#1B4F8C] bg-[#1B4F8C]/5' : 'border-slate-200 hover:border-slate-300'}`}>
+                      <span className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-black text-slate-700">{label}</span>
+                        <span className={`text-[9px] font-black px-1.5 py-0.5 rounded whitespace-nowrap ${medio === 'transferencia' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{detalle}</span>
+                      </span>
+                      <span className={`block text-sm font-black mt-0.5 ${medioPago === medio ? 'text-[#1B4F8C]' : 'text-slate-500'}`}>{fmt(monto)}</span>
+                    </button>
+                  ))}
                 </div>
-                <p className="text-[10px] text-slate-400 text-center">15% OFF pagando con transferencia bancaria (compra online)</p>
+                <div className="flex justify-between items-baseline font-bold text-sm text-slate-700">
+                  <span>Total</span>
+                  <span className="text-[#1B4F8C] font-black text-lg">{fmt(medioPago === 'transferencia' ? total : totalLista)}</span>
+                </div>
                 <button onClick={goToCheckout} disabled={checkingOut}
                   className="w-full py-4 bg-[#E8593C] hover:bg-[#d14a2f] disabled:bg-slate-300 text-white font-black rounded-2xl transition-colors text-sm shadow-lg">
                   {checkingOut ? 'Redirigiendo al pago…' : 'Ir a pagar'}

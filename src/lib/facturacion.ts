@@ -88,3 +88,16 @@ export function aAtributos(f: DatosFacturacion): { key: string; value: string }[
     { key: 'codigo_postal', value: f.codigoPostal.trim().toUpperCase() },
   ];
 }
+
+// ── Medio de pago elegido en el carrito ──────────────────────────────────────
+// Shopify no descuenta según el medio de pago: lo hace la app Scala Discounts (descuento automático
+// "15% OFF pagando con transferencia o efectivo", 15% del pedido). Se activa con el atributo de
+// carrito `_scaladiscount` = id del descuento en Scala ("1" = Descuento n.º 1): con él, el checkout
+// aplica el 15% y muestra solo Depósito Bancario y Efectivo en sucursal; sin él, precio de lista y
+// todos los medios (tarjeta con Mobbex). Si se cambia el descuento en Scala, revisar el id.
+export type MedioPago = 'transferencia' | 'tarjeta';
+export const ATRIBUTO_DESCUENTO_SCALA = { key: '_scaladiscount', value: '1' };
+export const MEDIOS_PAGO: Record<MedioPago, string> = {
+  transferencia: 'Transferencia o efectivo (15% OFF)',
+  tarjeta: 'Tarjeta',
+};
