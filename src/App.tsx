@@ -27,8 +27,8 @@ import { CalculadoraCuotas, sinImpuestosNacionales } from './financiacion/simula
 import { conVigencia, descuentoTransferencia } from './financiacion/data';
 import { MARCAS } from './contenido/marcas';
 import {
-  CONDICIONES_IVA, FACTURACION_VACIA, PROVINCIAS, aAtributos, formatoCuit, validarFacturacion,
-  type CampoFacturacion, type CondicionIva, type DatosFacturacion, type ErroresFacturacion,
+  FACTURACION_VACIA, PROVINCIAS, aAtributos, formatoCuit, validarFacturacion,
+  type CampoFacturacion, type DatosFacturacion, type ErroresFacturacion,
 } from './lib/facturacion';
 import { useContenido, useLogoMarca, type BaldosaMosaico, type Vidriera } from './contenido';
 import { LogosPago } from './financiacion/logos';
@@ -280,7 +280,7 @@ interface MiniCartProps {
   navigateTo: (v: View, p?: Product, c?: string) => void;
 }
 
-/** Datos de facturación y contacto en el carrito: mail y teléfono siempre; DNI (consumidor final) o CUIT + razón social + domicilio fiscal (Factura A). */
+/** Datos de facturación en el carrito (solo lo que el checkout no pide): DNI (consumidor final) o CUIT + razón social + domicilio fiscal (Factura A). */
 const FormFacturacion = ({ datos, onChange, errores, completo, abierto, onAbrir }: {
   datos: DatosFacturacion; onChange: (d: DatosFacturacion) => void; errores: ErroresFacturacion;
   completo: boolean; abierto: boolean; onAbrir: (abrir: boolean) => void;
@@ -317,15 +317,6 @@ const FormFacturacion = ({ datos, onChange, errores, completo, abierto, onAbrir 
       {abierto && (
       <div className="px-4 pb-4 space-y-3">
 
-      <p className={subtitulo}>Contacto</p>
-      {Campo({ k: 'email', label: 'Mail *', children:
-        <input type="email" autoComplete="email" placeholder="tunombre@mail.com" value={datos.email}
-          onChange={e => set('email', e.target.value.slice(0, 120))} className={control('email')} /> })}
-      {Campo({ k: 'telefono', label: 'Teléfono / WhatsApp *', children:
-        <input type="tel" inputMode="tel" autoComplete="tel" placeholder="Ej: 261 1234567" value={datos.telefono}
-          onChange={e => set('telefono', e.target.value.replace(/[^\d+\s-]/g, '').slice(0, 20))} className={control('telefono')} /> })}
-
-      <p className={subtitulo}>Factura</p>
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de factura">
         {([['consumidor', 'Consumidor final'], ['a', 'Factura A']] as const).map(([tipo, label]) => (
           <button key={tipo} type="button" role="radio" aria-checked={datos.tipo === tipo} onClick={() => set('tipo', tipo)}
@@ -347,31 +338,27 @@ const FormFacturacion = ({ datos, onChange, errores, completo, abierto, onAbrir 
           {Campo({ k: 'razonSocial', label: 'Razón social *', children:
             <input autoComplete="organization" placeholder="Ej: Constructora Andes S.A." value={datos.razonSocial}
               onChange={e => set('razonSocial', e.target.value.slice(0, 120))} className={control('razonSocial')} /> })}
-          {Campo({ label: 'Condición frente al IVA *', children:
-            <select value={datos.condicionIva} onChange={e => set('condicionIva', e.target.value as CondicionIva)} className={control()}>
-              {Object.entries(CONDICIONES_IVA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <p className={subtitulo}>Domicilio fiscal</p>
+          {Campo({ k: 'domicilio', label: `Calle y número *`, children:
+            <input autoComplete="street-address" placeholder="Ej: Av. San Martín 1234, piso 2" value={datos.domicilio}
+              onChange={e => set('domicilio', e.target.value.slice(0, 120))} className={control('domicilio')} /> })}
+          <div className="grid grid-cols-[1fr_96px] gap-2">
+            {Campo({ k: 'localidad', label: `Localidad *`, children:
+              <input autoComplete="address-level2" placeholder="Ej: Godoy Cruz" value={datos.localidad}
+                onChange={e => set('localidad', e.target.value.slice(0, 80))} className={control('localidad')} /> })}
+            {Campo({ k: 'codigoPostal', label: `C. P. *`, children:
+              <input autoComplete="postal-code" placeholder="5500" value={datos.codigoPostal}
+                onChange={e => set('codigoPostal', e.target.value.slice(0, 8))} className={control('codigoPostal')} /> })}
+          </div>
+          {Campo({ label: `Provincia *`, children:
+            <select value={datos.provincia} onChange={e => set('provincia', e.target.value)} className={control()}>
+              {PROVINCIAS.map(p => <option key={p} value={p}>{p}</option>)}
             </select> })}
         </>
       )}
 
-      <p className={subtitulo}>Domicilio fiscal{esA ? '' : ' (opcional)'}</p>
-      {Campo({ k: 'domicilio', label: `Calle y número${esA ? ' *' : ''}`, children:
-        <input autoComplete="street-address" placeholder="Ej: Av. San Martín 1234, piso 2" value={datos.domicilio}
-          onChange={e => set('domicilio', e.target.value.slice(0, 120))} className={control('domicilio')} /> })}
-      <div className="grid grid-cols-[1fr_96px] gap-2">
-        {Campo({ k: 'localidad', label: `Localidad${esA ? ' *' : ''}`, children:
-          <input autoComplete="address-level2" placeholder="Ej: Godoy Cruz" value={datos.localidad}
-            onChange={e => set('localidad', e.target.value.slice(0, 80))} className={control('localidad')} /> })}
-        {Campo({ k: 'codigoPostal', label: `C. P.${esA ? ' *' : ''}`, children:
-          <input autoComplete="postal-code" placeholder="5500" value={datos.codigoPostal}
-            onChange={e => set('codigoPostal', e.target.value.slice(0, 8))} className={control('codigoPostal')} /> })}
-      </div>
-      {Campo({ label: `Provincia${esA ? ' *' : ''}`, children:
-        <select value={datos.provincia} onChange={e => set('provincia', e.target.value)} className={control()}>
-          {PROVINCIAS.map(p => <option key={p} value={p}>{p}</option>)}
-        </select> })}
 
-      <p className="text-[10px] text-slate-400">La factura se emite con estos datos. La dirección de envío la cargás en el paso siguiente. Quedan guardados en este navegador para tu próxima compra.</p>
+      <p className="text-[10px] text-slate-400">La factura se emite con estos datos. Quedan guardados en este navegador para tu próxima compra.</p>
       <button type="button" onClick={() => onAbrir(false)}
         className="w-full py-2.5 rounded-xl border-2 border-[#1B4F8C] text-[#1B4F8C] text-xs font-black hover:bg-[#1B4F8C] hover:text-white transition-colors">
         Listo
@@ -387,7 +374,10 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
   const [checkingOut,   setCheckingOut]   = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [facturacion, setFacturacion] = useState<DatosFacturacion>(() => {
-    try { return { ...FACTURACION_VACIA, ...JSON.parse(localStorage.getItem('samaco_facturacion') ?? '{}') }; } catch { return FACTURACION_VACIA; }
+    try {
+      const guardado = JSON.parse(localStorage.getItem('samaco_facturacion') ?? '{}');
+      return Object.fromEntries(Object.entries(FACTURACION_VACIA).map(([k, v]) => [k, typeof guardado[k] === 'string' ? guardado[k] : v])) as unknown as DatosFacturacion;
+    } catch { return FACTURACION_VACIA; }
   });
   // Los errores se muestran recién después del primer intento de pagar.
   const [mostrarErrores, setMostrarErrores] = useState(false);
@@ -408,7 +398,7 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
     }
     setCheckingOut(true);
     setCheckoutError(null);
-    const result = await commerce.createCheckout(cartItems, { atributos: aAtributos(facturacion), email: facturacion.email.trim() });
+    const result = await commerce.createCheckout(cartItems, { atributos: aAtributos(facturacion) });
     if ('url' in result) { window.location.href = result.url; return; }
     setCheckoutError(result.message);
     setCheckingOut(false);

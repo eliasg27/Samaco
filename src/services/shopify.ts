@@ -266,7 +266,7 @@ export const shopifyCommerce: CommerceService = {
     return productsQuery(q, limit);
   },
 
-  async createCheckout(lines, { atributos = [], email } = {}) {
+  async createCheckout(lines, { atributos = [] } = {}) {
     const missing = lines.filter(l => !l.product.variantId);
     if (missing.length) {
       return {
@@ -275,12 +275,12 @@ export const shopifyCommerce: CommerceService = {
         message: `Estos productos no están disponibles para comprar online: ${missing.map(l => l.product.name).join(', ')}.`,
       };
     }
-    const crear = (conEmail: boolean) => storefront<{ cartCreate: {
+    const crear = () => storefront<{ cartCreate: {
       cart: { checkoutUrl: string } | null;
       userErrors: { message: string }[];
     } }>(/* GraphQL */ `
-      mutation CartCreate($lines: [CartLineInput!]!, $attributes: [AttributeInput!], $buyerIdentity: CartBuyerIdentityInput) {
-        cartCreate(input: { lines: $lines, attributes: $attributes, buyerIdentity: $buyerIdentity }) {
+      mutation CartCreate($lines: [CartLineInput!]!, $attributes: [AttributeInput!]) {
+        cartCreate(input: { lines: $lines, attributes: $attributes }) {
           cart { checkoutUrl }
           userErrors { message }
         }
@@ -288,12 +288,9 @@ export const shopifyCommerce: CommerceService = {
     `, {
       lines: lines.map(l => ({ merchandiseId: l.product.variantId, quantity: l.quantity })),
       attributes: atributos,
-      buyerIdentity: conEmail && email ? { email, countryCode: 'AR' } : null,
     });
     try {
-      let data = await crear(true);
-      // El mail solo prellena el checkout: si Shopify no lo acepta, seguimos sin él (igual viaja en los atributos).
-      if (email && (!data.cartCreate.cart || data.cartCreate.userErrors.length)) data = await crear(false);
+      const data = await crear();
       const { cart, userErrors } = data.cartCreate;
       if (!cart || userErrors.length) {
         return { ok: false, reason: 'error', message: userErrors.map(e => e.message).join('; ') || 'No se pudo crear el carrito.' };
