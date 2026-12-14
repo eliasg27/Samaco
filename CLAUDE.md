@@ -110,7 +110,7 @@ Plantillas de Shopify (compra, retiro, envío, cancelación, reembolso, carrito 
 - **Fotos y descripciones: las carga Pinta en Shopify.** El connector nunca las pisa. Carga masiva posible por Admin API con `scripts/shopify-admin.mjs` (app "Sitio Samaco (Claude)", credenciales en `.env.local`).
 - **Categorías:** colecciones automáticas por tipo de producto (rubro de PalJet), enlazadas en el menú "Categorías sitio".
 - **Pagos: todo por Mobbex** (app de Shopify; recomendada "Mobbex Transparent"). Cuotas, promos y descuentos se configuran en la consola de Mobbex: lo que muestra `src/financiacion/data.ts` tiene que coincidir.
-- **CUIT/DNI:** el connector lo lee del pedido como note attribute `cuit` → en headless se manda como atributo del carrito (`cartCreate` attributes). Pendiente de confirmar en la reunión con Samaco antes de implementarlo.
+- **Datos de facturación (DNI / Factura A):** se piden en el carrito antes de "Ir a pagar" (`FormFacturacion` en `App.tsx`, validación en `src/lib/facturacion.ts`): consumidor final → DNI obligatorio; Factura A → CUIT (con dígito verificador), razón social y condición frente al IVA. Viajan como atributos del carrito (`cartCreate` attributes) y quedan en el pedido como note attributes: `tipo_factura`, `dni` o `cuit`, `razon_social`, `condicion_iva`. **Nombres pendientes de confirmar con el equipo del connector** (lee `cuit`); si piden otros, cambiar `aAtributos()`.
 
 ## Pendiente de definir
 

@@ -26,6 +26,10 @@ import { FinanciacionView } from './financiacion/FinanciacionView';
 import { CalculadoraCuotas, sinImpuestosNacionales } from './financiacion/simulador';
 import { conVigencia, descuentoTransferencia } from './financiacion/data';
 import { MARCAS } from './contenido/marcas';
+import {
+  CONDICIONES_IVA, FACTURACION_VACIA, aAtributos, formatoCuit, validarFacturacion,
+  type CondicionIva, type DatosFacturacion, type ErroresFacturacion,
+} from './lib/facturacion';
 import { useContenido, useLogoMarca, type BaldosaMosaico, type Vidriera } from './contenido';
 import { LogosPago } from './financiacion/logos';
 import { WHATSAPP, WHATSAPP_VISIBLE, waLink } from './contacto';
@@ -276,18 +280,83 @@ interface MiniCartProps {
   navigateTo: (v: View, p?: Product, c?: string) => void;
 }
 
+/** Datos de facturación en el carrito: DNI (consumidor final) o CUIT + razón social (Factura A). */
+const FormFacturacion = ({ datos, onChange, errores }: {
+  datos: DatosFacturacion; onChange: (d: DatosFacturacion) => void; errores: ErroresFacturacion;
+}) => {
+  const set = <K extends keyof DatosFacturacion>(k: K, v: DatosFacturacion[K]) => onChange({ ...datos, [k]: v });
+  const campo = 'w-full bg-white border-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-[#1B4F8C]';
+  const borde = (k: keyof ErroresFacturacion) => (errores[k] ? 'border-red-300' : 'border-slate-200');
+  return (
+    <section className="bg-slate-50 rounded-2xl p-4 space-y-3" aria-label="Datos de facturación">
+      <h3 className="font-black text-slate-800 text-sm flex items-center gap-2"><Building2 className="w-4 h-4 text-[#1B4F8C]" />Datos de facturación</h3>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de factura">
+        {([['consumidor', 'Consumidor final'], ['a', 'Factura A']] as const).map(([tipo, label]) => (
+          <button key={tipo} type="button" role="radio" aria-checked={datos.tipo === tipo} onClick={() => set('tipo', tipo)}
+            className={`py-2 rounded-xl border-2 text-xs font-black transition-colors
+              ${datos.tipo === tipo ? 'border-[#1B4F8C] bg-[#1B4F8C] text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-[#1B4F8C]'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {datos.tipo === 'consumidor' ? (
+        <label className="block">
+          <span className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">DNI *</span>
+          <input inputMode="numeric" autoComplete="off" placeholder="Sin puntos, ej: 30123456" value={datos.dni}
+            onChange={e => set('dni', e.target.value.replace(/\D/g, '').slice(0, 8))} className={`${campo} ${borde('dni')}`} />
+          {errores.dni && <span role="alert" className="block text-[11px] text-red-600 font-semibold mt-1">{errores.dni}</span>}
+        </label>
+      ) : (
+        <>
+          <label className="block">
+            <span className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">CUIT *</span>
+            <input inputMode="numeric" autoComplete="off" placeholder="20-12345678-9" value={formatoCuit(datos.cuit)}
+              onChange={e => set('cuit', e.target.value.replace(/\D/g, '').slice(0, 11))} className={`${campo} ${borde('cuit')}`} />
+            {errores.cuit && <span role="alert" className="block text-[11px] text-red-600 font-semibold mt-1">{errores.cuit}</span>}
+          </label>
+          <label className="block">
+            <span className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Razón social *</span>
+            <input autoComplete="organization" placeholder="Ej: Constructora Andes S.A." value={datos.razonSocial}
+              onChange={e => set('razonSocial', e.target.value.slice(0, 120))} className={`${campo} ${borde('razonSocial')}`} />
+            {errores.razonSocial && <span role="alert" className="block text-[11px] text-red-600 font-semibold mt-1">{errores.razonSocial}</span>}
+          </label>
+          <label className="block">
+            <span className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Condición frente al IVA *</span>
+            <select value={datos.condicionIva} onChange={e => set('condicionIva', e.target.value as CondicionIva)} className={`${campo} border-slate-200`}>
+              {Object.entries(CONDICIONES_IVA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+        </>
+      )}
+      <p className="text-[10px] text-slate-400">La factura se emite con estos datos. Quedan guardados en este navegador para tu próxima compra.</p>
+    </section>
+  );
+};
+
 const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartProps) => {
   const total = cartItems.reduce((acc, i) => acc + i.product.cashPrice * i.quantity, 0);
   const [checkingOut,   setCheckingOut]   = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [facturacion, setFacturacion] = useState<DatosFacturacion>(() => {
+    try { return { ...FACTURACION_VACIA, ...JSON.parse(localStorage.getItem('samaco_facturacion') ?? '{}') }; } catch { return FACTURACION_VACIA; }
+  });
+  // Los errores se muestran recién después del primer intento de pagar.
+  const [mostrarErrores, setMostrarErrores] = useState(false);
+  const erroresFacturacion = validarFacturacion(facturacion);
 
   useEffect(() => { setCheckoutError(null); }, [cartItems, isOpen]);
+  useEffect(() => { try { localStorage.setItem('samaco_facturacion', JSON.stringify(facturacion)); } catch { /* storage bloqueado */ } }, [facturacion]);
 
   // El pago lo resuelve el checkout de Shopify: armamos el carrito allá y redirigimos.
   const goToCheckout = async () => {
+    if (Object.keys(erroresFacturacion).length) {
+      setMostrarErrores(true);
+      document.querySelector('[aria-label="Datos de facturación"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     setCheckingOut(true);
     setCheckoutError(null);
-    const result = await commerce.createCheckout(cartItems);
+    const result = await commerce.createCheckout(cartItems, aAtributos(facturacion));
     if ('url' in result) { window.location.href = result.url; return; }
     setCheckoutError(result.message);
     setCheckingOut(false);
@@ -351,6 +420,9 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
                   </div>
                 </div>
               ))}
+              {cartItems.length > 0 && (
+                <FormFacturacion datos={facturacion} onChange={setFacturacion} errores={mostrarErrores ? erroresFacturacion : {}} />
+              )}
             </div>
 
             {cartItems.length > 0 && (

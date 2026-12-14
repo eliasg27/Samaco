@@ -32,6 +32,9 @@ export interface CommerceService {
   getProductsByIds(ids: string[]): Promise<Product[]>;
   getProductsBySkus(skus: string[]): Promise<Product[]>;
   searchProducts(query: string, limit?: number): Promise<Product[]>;
-  /** Crea el carrito en la plataforma y devuelve la URL del checkout (Shopify). */
-  createCheckout(lines: CheckoutLine[]): Promise<CheckoutResult>;
+  /**
+   * Crea el carrito en la plataforma y devuelve la URL del checkout (Shopify).
+   * `atributos`: datos que viajan al pedido (facturación: DNI/CUIT, razón social…).
+   */
+  createCheckout(lines: CheckoutLine[], atributos?: { key: string; value: string }[]): Promise<CheckoutResult>;
 }

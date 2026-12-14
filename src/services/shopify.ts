@@ -266,7 +266,7 @@ export const shopifyCommerce: CommerceService = {
     return productsQuery(q, limit);
   },
 
-  async createCheckout(lines) {
+  async createCheckout(lines, atributos = []) {
     const missing = lines.filter(l => !l.product.variantId);
     if (missing.length) {
       return {
@@ -280,13 +280,13 @@ export const shopifyCommerce: CommerceService = {
         cart: { checkoutUrl: string } | null;
         userErrors: { message: string }[];
       } }>(/* GraphQL */ `
-        mutation CartCreate($lines: [CartLineInput!]!) {
-          cartCreate(input: { lines: $lines }) {
+        mutation CartCreate($lines: [CartLineInput!]!, $attributes: [AttributeInput!]) {
+          cartCreate(input: { lines: $lines, attributes: $attributes }) {
             cart { checkoutUrl }
             userErrors { message }
           }
         }
-      `, { lines: lines.map(l => ({ merchandiseId: l.product.variantId, quantity: l.quantity })) });
+      `, { lines: lines.map(l => ({ merchandiseId: l.product.variantId, quantity: l.quantity })), attributes: atributos });
       const { cart, userErrors } = data.cartCreate;
       if (!cart || userErrors.length) {
         return { ok: false, reason: 'error', message: userErrors.map(e => e.message).join('; ') || 'No se pudo crear el carrito.' };
