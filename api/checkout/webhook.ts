@@ -3,6 +3,7 @@
 // GET /api/checkout/webhook?p=… — lo usa la página de vuelta para ver el estado (y crear el pedido si el webhook no llegó).
 import { respuesta } from '../_lib/shopify.js';
 import { abrir } from '../_lib/mobbex.js';
+import { sucursalPorId } from '../../src/lib/sucursales.js';
 import { crearPedidoSiPagado, type PedidoPendiente } from '../_lib/pedido.js';
 
 async function procesar(request: Request) {
@@ -10,8 +11,11 @@ async function procesar(request: Request) {
   if (!pendiente) return respuesta(400, { ok: false, error: 'Pedido inválido.' });
   try {
     const r = await crearPedidoSiPagado(pendiente);
+    // Al webhook se le contesta error si el pedido no quedó resuelto, para que Mobbex reintente.
+    if (request.method === 'POST' && (r.estado === 'procesando' || !r.pago)) return respuesta(503, { ok: false, error: 'Todavía sin resolver.' });
     return respuesta(200, {
       ok: true,
+      sucursal: sucursalPorId(pendiente.sucursal)?.name,
       estado: r.estado,
       ...('pedido' in r ? { pedido: r.pedido } : {}),
       ...(r.pago ? { total: r.pago.total, cuotas: r.pago.cuotasDescripcion || `${r.pago.cuotas} cuota(s)` } : {}),

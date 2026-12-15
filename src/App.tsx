@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { SUCURSALES } from './lib/sucursales';
 import { PagarView, ResultadoView } from './checkout/PagarView';
 import { CPS, parseRoute, paths, Route, VIEW_PATHS } from './routes';
 import { slugify } from './lib/slug';
@@ -47,48 +48,6 @@ const WHY_SAMACO = [
   { icon: Building2, title: '3 Sucursales',      description: 'Casa Central, Luján de Cuyo y Samaco Instalaciones. Siempre cerca tuyo en Mendoza.',  color: 'bg-purple-50',  iconColor: 'text-purple-600'  },
 ];
 
-
-const SUCURSALES = [
-  {
-    id: 'central',
-    name: 'Casa Central',
-    address: 'Ciudad de Mendoza',
-    phone: WHATSAPP_VISIBLE,
-    hours: 'Lun–Vie 8:00–18:00 / Sáb 8:00–13:00',
-    email: 'central@samacoonline.com.ar',
-    mapUrl: 'https://maps.app.goo.gl/67mCwa9A3cpLL5P7A',
-    icon: '🏢',
-    color: 'bg-[#1B4F8C]',
-    description: 'Sede principal con el mayor showroom y stock. Equipo de asesores técnicos especializados.',
-    features: ['Showroom 800m²', 'Estacionamiento propio', 'Asesoramiento técnico', 'Acopio de materiales'],
-  },
-  {
-    id: 'lujan',
-    name: 'Luján de Cuyo',
-    address: 'Acceso Sur (lateral este), Carrodilla, Luján de Cuyo',
-    phone: WHATSAPP_VISIBLE,
-    hours: 'Lun–Vie 8:00–18:00 / Sáb 8:00–13:00',
-    email: 'lujan@samacoonline.com.ar',
-    mapUrl: 'https://maps.app.goo.gl/MVVnYhWcSxibKigC9',
-    icon: '🏗️',
-    color: 'bg-emerald-600',
-    description: 'Especializada en obra gruesa y materiales pesados. Logística de entrega en zona sur.',
-    features: ['Grandes volúmenes', 'Entrega zona sur', 'Hormigón elaborado', 'Autoelevador'],
-  },
-  {
-    id: 'instalaciones',
-    name: 'Samaco Instalaciones',
-    address: 'Mayor Drummond, Luján de Cuyo',
-    phone: WHATSAPP_VISIBLE,
-    hours: 'Lun–Vie 8:00–18:00 / Sáb 9:00–13:00',
-    email: 'instalaciones@samacoonline.com.ar',
-    mapUrl: 'https://maps.app.goo.gl/U5KZ17fJMqZrybPK8',
-    icon: '🔧',
-    color: 'bg-[#E8593C]',
-    description: 'Todo en plomería, electricidad y calefacción. Instaladores matriculados disponibles.',
-    features: ['Plomería y sanitarios', 'Electricidad', 'Calefacción y AC', 'Instaladores matriculados'],
-  },
-];
 
 // ─────────────────────────────────────────────
 // UTILS
