@@ -125,8 +125,8 @@ export async function completarLogin(params: URLSearchParams): Promise<string | 
 export function cerrarSesion(volver: 'inicio' | 'circulo' = 'inicio'): void {
   const t = leerTokens();
   guardarTokens(null);
-  // Los favoritos quedan en la cuenta: no se dejan a la vista en este navegador.
-  try { localStorage.removeItem(KEY_FAVS); localStorage.removeItem(KEY_FAVS_DE_CUENTA); } catch { /* storage bloqueado */ }
+  // Los favoritos quedan en la cuenta: no se dejan (ni ellos ni los datos de compra) a la vista en este navegador.
+  try { localStorage.removeItem(KEY_FAVS); localStorage.removeItem(KEY_FAVS_DE_CUENTA); sessionStorage.removeItem('samaco_cliente'); } catch { /* storage bloqueado */ }
   if (!t?.idToken) { location.assign(volver === 'circulo' ? '/CPS' : '/'); return; }
   // Shopify vuelve a /CPS (dirección registrada); App lo manda al inicio con saliendo().
   if (volver === 'inicio') try { sessionStorage.setItem(KEY_SALIDA, '1'); } catch { /* storage bloqueado */ }

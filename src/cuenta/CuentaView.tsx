@@ -1,10 +1,11 @@
 // /cuenta — ingreso con código por email y "Mis compras" con el estado de cada pedido.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { motion } from 'motion/react';
-import { ChevronDown, LogOut, Mail, RefreshCw } from 'lucide-react';
-import { api, borrarDestino, cerrarSesion, completarLogin, cuentasDisponibles, haySesion, iniciarLogin, olvidarSesion } from '../lib/sesion';
-import type { Compra, Cuenta, TonoEstado } from './types';
+import { Check, ChevronDown, LogOut, Mail, RefreshCw } from 'lucide-react';
+import { borrarDestino, cerrarSesion, completarLogin, cuentasDisponibles, iniciarLogin } from '../lib/sesion';
+import { actualizarCompras, useCompras } from './compras';
+import type { Compra, Paso, TonoEstado } from './types';
 
 const fmt = (n: number) => '$' + n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -49,9 +50,36 @@ export function Ingreso({ aviso, volver = '/cuenta', titulo = 'Ingresá a tu cue
   );
 }
 
-function Tarjeta({ c }: { c: Compra }) {
+const fechaCorta = (iso: string) => new Date(iso).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+
+/** Recorrido del pedido: en fila en pantallas grandes, en columna en el celular. */
+function Pasos({ pasos }: { pasos: Paso[] }) {
+  const actual = pasos.findIndex(p => !p.hecho);
   return (
-    <li className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
+    <ol className="mt-4 flex flex-col sm:flex-row">
+      {pasos.map((p, i) => (
+        <li key={p.titulo} aria-current={i === actual ? 'step' : undefined} className="relative flex sm:flex-col gap-3 sm:gap-2 flex-1 pb-4 last:pb-0 sm:pb-0 sm:pr-2">
+          {i < pasos.length - 1 && (
+            <span aria-hidden className={`absolute left-[11px] top-6 bottom-0 w-0.5 sm:left-6 sm:right-0 sm:top-[11px] sm:bottom-auto sm:w-auto sm:h-0.5 ${pasos[i + 1].hecho ? 'bg-emerald-600' : 'bg-slate-200'}`} />
+          )}
+          <span className={`relative w-6 h-6 rounded-full shrink-0 flex items-center justify-center border-2 ${p.hecho ? 'bg-emerald-600 border-emerald-600 text-white' : i === actual ? 'bg-white border-[#1B4F8C]' : 'bg-white border-slate-200'}`}>
+            {p.hecho ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : i === actual && <span className="w-2 h-2 rounded-full bg-[#1B4F8C]" />}
+          </span>
+          <span className="text-sm leading-tight pt-0.5 sm:pt-0">
+            <span className={`block font-bold ${p.hecho || i === actual ? 'text-slate-800' : 'text-slate-500'}`}>{p.titulo}</span>
+            <span className="block text-xs text-slate-500 mt-0.5">{p.hecho ? p.fecha && fechaCorta(p.fecha) : 'Pendiente'}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Tarjeta({ c, destacada }: { c: Compra; destacada: boolean }) {
+  const li = useRef<HTMLLIElement>(null);
+  useEffect(() => { if (destacada) li.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [destacada]);
+  return (
+    <li ref={li} className={`bg-white rounded-2xl border p-4 sm:p-5 ${destacada ? 'border-[#1B4F8C] ring-2 ring-[#1B4F8C]/20' : 'border-slate-200'}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div>
           <h2 className="font-black text-slate-800">{c.numero ? `Pedido ${c.numero}` : 'Compra con tarjeta'}</h2>
@@ -62,6 +90,7 @@ function Tarjeta({ c }: { c: Compra }) {
       <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
         <span className={`rounded-full px-2.5 py-1 text-xs font-black ${TONO[c.tono]}`}>{c.estado}</span>{c.detalle}
       </p>
+      {c.pasos.length > 0 && <Pasos pasos={c.pasos} />}
       {c.instrucciones && <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-slate-700 whitespace-pre-line">{c.instrucciones}</p>}
       {c.seguimiento?.map(s => (
         <p key={s.numero} className="mt-2 text-sm text-slate-600">Seguimiento: {s.url
@@ -93,24 +122,12 @@ function Tarjeta({ c }: { c: Compra }) {
 
 export function CuentaView() {
   // Si llegó por tocar un corazón, después de ingresar vuelve a donde estaba.
-  const desde = useLocation().state as { favorito?: boolean; volver?: string } | null;
-  const [cuenta, setCuenta] = useState<Cuenta | null>(null);
-  const [estado, setEstado] = useState<'cargando' | 'ingreso' | 'lista' | 'error'>(haySesion() ? 'cargando' : 'ingreso');
-  const [aviso, setAviso] = useState<string | null>(null);
+  const { state, hash } = useLocation();
+  const desde = state as { favorito?: boolean; volver?: string } | null;
+  const { cuenta, estado, vencida } = useCompras();
+  const aviso = vencida ? 'Tu sesión venció. Ingresá de nuevo.' : null;
 
-  const cargar = useCallback(async () => {
-    setEstado('cargando');
-    try {
-      const r = await api<Cuenta>('/api/cuenta/pedidos');
-      if (r.status === 401) { olvidarSesion(); setAviso('Tu sesión venció. Ingresá de nuevo.'); setEstado('ingreso'); return; }
-      if (r.status !== 200) throw new Error();
-      setCuenta(r.body);
-      setEstado('lista');
-    } catch { setEstado('error'); }
-  }, []);
-  useEffect(() => { if (haySesion()) cargar(); }, [cargar]);
-
-  if (estado === 'ingreso') return (
+  if (estado === 'sin-sesion') return (
     <Marco>
       {desde?.favorito
         ? <Ingreso aviso={aviso} volver={desde.volver} titulo="Guardá tus favoritos" texto="Ingresá y el producto queda guardado en tu cuenta, para verlo desde cualquier dispositivo." />
@@ -125,14 +142,14 @@ export function CuentaView() {
           {cuenta && <p className="text-sm text-slate-500 break-all">{cuenta.email}</p>}
         </div>
         <div className="flex gap-4 text-sm font-bold text-slate-600">
-          <button onClick={cargar} disabled={estado === 'cargando'} className="flex items-center gap-1.5 hover:text-[#1B4F8C] disabled:opacity-50"><RefreshCw className="w-4 h-4" />Actualizar</button>
+          <button onClick={() => { void actualizarCompras(); }} disabled={estado === 'cargando'} className="flex items-center gap-1.5 hover:text-[#1B4F8C] disabled:opacity-50"><RefreshCw className="w-4 h-4" />Actualizar</button>
           <button onClick={() => cerrarSesion()} className="flex items-center gap-1.5 hover:text-[#1B4F8C]"><LogOut className="w-4 h-4" />Salir</button>
         </div>
       </div>
       {estado === 'error' ? (
         <p role="alert" className="text-slate-700">No pudimos cargar tus compras. Tocá “Actualizar” para probar de nuevo.</p>
       ) : !cuenta ? <p className="text-slate-600 font-semibold">Cargando tus compras…</p>
-        : cuenta.compras.length ? <ul className="space-y-4">{cuenta.compras.map((c, i) => <Tarjeta key={c.numero ?? `pago-${i}`} c={c} />)}</ul>
+        : cuenta.compras.length ? <ul className="space-y-4">{cuenta.compras.map(c => <Tarjeta key={c.id} c={c} destacada={hash === `#${c.id}`} />)}</ul>
         : <p className="text-slate-700">Todavía no hay compras con este email. Si compraste con otro, salí e ingresá con ese.</p>}
     </Marco>
   );

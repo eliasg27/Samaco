@@ -40,8 +40,9 @@ export async function pagosSinPedido(email: string, refsConPedido: Set<string>):
     const pago = await consultarPago(ref).catch(() => null);
     const rechazado = pago ? Number(pago.codigo) >= 400 : false;
     if (rechazado && Date.now() - a.t > RECHAZADO_MS) { borrar.push(ref); return null; }
-    return {
-      numero: null, fecha: new Date(a.t).toISOString(), total: a.total, envio: 0, entrega: '',
+    const fecha = new Date(a.t).toISOString();
+    const compra = {
+      id: ref, numero: null, fecha, total: a.total, envio: 0, entrega: '', pasos: [],
       medio: pago ? `${pago.medio} · ${pago.cuotasDescripcion}` : 'Tarjeta',
       productos: [{ titulo: a.cantidad === 1 ? '1 producto' : `${a.cantidad} productos`, cantidad: 1, total: a.total }],
       ...(rechazado
@@ -50,6 +51,7 @@ export async function pagosSinPedido(email: string, refsConPedido: Set<string>):
           ? { estado: 'Pago aprobado', tono: 'ok' as const, detalle: 'Estamos registrando tu pedido. En unos minutos te aparece el número.' }
           : { estado: 'Pago en revisión', tono: 'espera' as const, detalle: 'Estamos verificando tu pago. No hace falta que vuelvas a pagar.' }),
     };
+    return { ...compra, novedades: [{ fecha, titulo: compra.estado, detalle: compra.detalle }] };
   }));
   if (borrar.length) {
     await admin(`mutation($m: [MetafieldIdentifierInput!]!) { metafieldsDelete(metafields: $m) { userErrors { message } } }`,

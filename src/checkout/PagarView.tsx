@@ -10,7 +10,7 @@ import { cotizable, DIRECCION_VACIA, errorDireccion, type Direccion, type MedioC
 import { useContenido } from '../contenido';
 import { LogosPago } from '../financiacion/logos';
 import { simular } from '../financiacion/simulador';
-import { api, haySesion } from '../lib/sesion';
+import { api, cuentasDisponibles, haySesion, iniciarLogin } from '../lib/sesion';
 import { abrirMobbex } from './mobbex';
 
 const fmt = (n: number) => '$' + n.toLocaleString('es-AR');
@@ -106,13 +106,16 @@ export function PagarView({ items }: { items: CartItem[] }) {
   const intento = useMemo(() => crypto.randomUUID(), [items, medio, tipoEntrega, sucursal, opcion]);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  /** Email de la cuenta con la que ingresó: la compra queda siempre ahí (el servidor también lo exige). */
+  const [cuenta, setCuenta] = useState<string | null>(null);
 
-  // Con sesión iniciada, completa lo que falte con los datos de la cuenta.
+  // Con sesión iniciada, el email es el de la cuenta y el resto se completa con lo que falte.
   useEffect(() => {
     if (!haySesion()) return;
     api<Partial<typeof CLIENTE_VACIO>>('/api/cuenta/pedidos?datos=1').then(({ status, body }) => {
       if (status !== 200) return;
-      setCliente(c => ({ nombre: c.nombre || body.nombre || '', apellido: c.apellido || body.apellido || '', email: c.email || body.email || '', telefono: c.telefono || body.telefono || '' }));
+      if (body.email) setCuenta(body.email);
+      setCliente(c => ({ nombre: c.nombre || body.nombre || '', apellido: c.apellido || body.apellido || '', email: body.email || c.email, telefono: c.telefono || body.telefono || '' }));
     }).catch(() => { /* se completa a mano */ });
   }, []);
 
@@ -174,15 +177,13 @@ export function PagarView({ items }: { items: CartItem[] }) {
     if (e || enviando) return;
     setEnviando(true);
     try {
-      const res = await fetch('/api/checkout/crear', {
+      const { body: json } = await api<{ ok: boolean; id?: string; url?: string; resultado?: string; pedido?: string; error?: string }>('/api/checkout/crear', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           medio, lineas, cliente, facturacion: fact, intento,
           entrega: tipoEntrega === 'retiro' ? { tipo: 'retiro', sucursal } : { tipo: 'envio', direccion: dir, opcion },
         }),
       });
-      const json = await res.json() as { ok: boolean; id?: string; url?: string; resultado?: string; pedido?: string; error?: string };
       if (!json.ok) throw new Error(json.error ?? 'No pudimos iniciar el pago.');
       try { localStorage.setItem('samaco_facturacion', JSON.stringify(fact)); } catch { /* storage bloqueado */ }
       if (json.pedido) {
@@ -220,11 +221,18 @@ export function PagarView({ items }: { items: CartItem[] }) {
       <div className="grid lg:grid-cols-[1fr_340px] gap-8 items-start">
         <div className="space-y-8 min-w-0">
           <Seccion n={1} titulo="Tus datos">
+            {cuenta
+              ? <p className="text-sm text-slate-600">Esta compra queda en tu cuenta <strong className="break-all">{cuenta}</strong>.</p>
+              : !haySesion() && cuentasDisponibles && (
+                <p className="text-sm text-slate-600">¿Tenés cuenta?{' '}
+                  <button type="button" onClick={() => { void iniciarLogin('', '/pagar'); }} className="font-bold text-[#1B4F8C] underline underline-offset-2">Ingresá</button>
+                  {' '}y seguí tu pedido desde "Mis compras".</p>
+              )}
             <div className="grid grid-cols-2 gap-3">
               <input className={campo} placeholder="Nombre" aria-label="Nombre" autoComplete="given-name" value={cliente.nombre} onChange={set('nombre')} />
               <input className={campo} placeholder="Apellido" aria-label="Apellido" autoComplete="family-name" value={cliente.apellido} onChange={set('apellido')} />
-              <input className={`${campo} col-span-2 sm:col-span-1`} type="email" placeholder="Email" aria-label="Email" autoComplete="email" value={cliente.email} onChange={set('email')} />
-              <input className={`${campo} col-span-2 sm:col-span-1`} type="tel" placeholder="Teléfono" aria-label="Teléfono" autoComplete="tel" value={cliente.telefono} onChange={set('telefono')} />
+              {!cuenta && <input className={`${campo} col-span-2 sm:col-span-1`} type="email" placeholder="Email" aria-label="Email" autoComplete="email" value={cliente.email} onChange={set('email')} />}
+              <input className={`${campo} col-span-2 ${cuenta ? '' : 'sm:col-span-1'}`} type="tel" placeholder="Teléfono" aria-label="Teléfono" autoComplete="tel" value={cliente.telefono} onChange={set('telefono')} />
             </div>
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de factura">
               {([['consumidor', 'Consumidor final'], ['a', 'Factura A']] as const).map(([tipo, label]) => (
@@ -309,7 +317,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
           </Seccion>
         </div>
 
-        <aside className="bg-white border border-slate-200 rounded-2xl p-5 lg:sticky lg:top-40" aria-label="Resumen del pedido">
+        <aside className="bg-white border border-slate-200 rounded-2xl p-5 lg:sticky lg:top-6" aria-label="Resumen del pedido">
           <h2 className="font-black text-slate-800 mb-3">Tu pedido</h2>
           <ul className="space-y-2 text-sm max-h-64 overflow-y-auto">
             {items.map(i => (
@@ -341,6 +349,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
 /** Vuelta de Mobbex: confirma el pago y crea el pedido (si el webhook todavía no llegó). */
 export function ResultadoView({ onPagado }: { onPagado: () => void }) {
   const [r, setR] = useState<{ estado: string; pedido?: string; total?: number; cuotas?: string; sucursal?: string; medio?: string } | 'error' | null>(null);
+  const emailCompra = guardado(sessionStorage, 'samaco_cliente', CLIENTE_VACIO).email;
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -400,7 +409,12 @@ export function ResultadoView({ onPagado }: { onPagado: () => void }) {
         )
         : <p className="text-slate-700">Todavía no vemos el pago acreditado. Si ya lo hiciste, se actualiza en unos minutos.</p>}
       {r !== null && r !== 'error' && r.estado !== 'rechazado' && (
-        <a href="/cuenta" className="inline-block mt-6 bg-[#1B4F8C] hover:bg-[#163f70] text-white font-black text-sm rounded-xl px-5 py-3">Ver el estado de mi compra</a>
+        <>
+          {/* Sin sesión, el ingreso abre con el email de la compra ya escrito: así encuentra este pedido. */}
+          <a href="/cuenta" onClick={e => { if (haySesion() || !cuentasDisponibles) return; e.preventDefault(); void iniciarLogin(emailCompra, '/cuenta'); }}
+            className="inline-block mt-6 bg-[#1B4F8C] hover:bg-[#163f70] text-white font-black text-sm rounded-xl px-5 py-3">Seguir mi pedido</a>
+          {!haySesion() && emailCompra && <p className="text-xs text-slate-500 mt-2">Entrás con <strong>{emailCompra}</strong>, el mail de esta compra.</p>}
+        </>
       )}
     </motion.div>
   );

@@ -2,7 +2,7 @@
 // El navegador manda QUÉ compra (variante + cantidad) y sus datos; los precios se leen acá de Shopify,
 // nunca se confía en el precio que manda el navegador.
 import { randomBytes } from 'node:crypto';
-import { admin, respuesta } from '../_lib/shopify.js';
+import { admin, clienteLogueado, respuesta } from '../_lib/shopify.js';
 import { crearCheckout, sellar } from '../_lib/mobbex.js';
 import { excedido, ipDe } from '../_lib/limite.js';
 import { aAtributos, dniValido, validarFacturacion, type DatosFacturacion } from '../../src/lib/facturacion.js';
@@ -33,6 +33,10 @@ export async function POST(request: Request) {
   try { input = await request.json(); } catch { return respuesta(400, { ok: false, error: 'Datos inválidos.' }); }
 
   const c = input.cliente ?? {};
+  // Con la sesión iniciada la compra queda en esa cuenta, aunque el formulario traiga otro email.
+  const autorizacion = request.headers.get('authorization');
+  const sesion = autorizacion ? await clienteLogueado(autorizacion).catch(() => null) : null;
+  if (sesion?.email) c.email = sesion.email;
   const f = input.facturacion;
   const lineasIn = (input.lineas ?? []).filter((l) => l.variantId?.startsWith('gid://shopify/ProductVariant/') && Number.isInteger(l.cantidad) && l.cantidad! > 0 && l.cantidad! <= 999);
   // Una línea por variante: el stock se controla sobre el total pedido.

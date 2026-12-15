@@ -12,6 +12,7 @@ import { SUCURSALES } from './lib/sucursales';
 import { PagarView, ResultadoView } from './checkout/PagarView';
 import { CuentaView, Ingreso, VueltaCuenta } from './cuenta/CuentaView';
 import { useFavoritos } from './cuenta/favoritos';
+import { Campanita } from './cuenta/Campanita';
 import { cerrarSesion, cuentasDisponibles, destinoLogin, haySesion, iniciarLogin, saliendo } from './lib/sesion';
 import { CPS, parseRoute, paths, Route, VIEW_PATHS } from './routes';
 import { slugify } from './lib/slug';
@@ -105,6 +106,23 @@ function Enlace({ ir, despues, children, ...resto }: Omit<React.AnchorHTMLAttrib
     }}>
       {children}
     </a>
+  );
+}
+
+/** Encabezado del pago: logo, compra segura y la salida. */
+function HeaderCheckout({ terminado }: { terminado: boolean }) {
+  return (
+    <header className="bg-white border-b border-slate-200">
+      <div className="container mx-auto px-4 max-w-5xl h-16 flex items-center justify-between gap-4">
+        <Enlace ir={['home']} aria-label="Samaco — Inicio" className="shrink-0"><img src="/logo-samaco.png" alt="Samaco" width={791} height={217} className="h-8 w-auto" /></Enlace>
+        <div className="flex items-center gap-5 text-sm font-bold">
+          {!terminado && <span className="hidden sm:flex items-center gap-1.5 text-slate-600"><Shield className="w-4 h-4 text-emerald-600" />Compra segura</span>}
+          {terminado
+            ? <Enlace ir={['home']} className="text-[#1B4F8C] hover:underline">Seguir comprando</Enlace>
+            : <a href="/?carrito" className="flex items-center gap-1 text-[#1B4F8C] hover:underline"><ChevronLeft className="w-4 h-4" />Volver al carrito</a>}
+        </div>
+      </div>
+    </header>
   );
 }
 
@@ -488,7 +506,8 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
           {/* Icons */}
           <div className="flex items-center gap-1 ml-auto md:ml-0">
             {/* Círculo de Profesionales: landing si no entró, panel si ya es miembro */}
-            <div className="relative group">
+            {/* En el celular, con sesión, deja lugar a la campanita: el Círculo sigue en el menú. */}
+            <div className={`relative group ${conSesion ? 'hidden sm:block' : ''}`}>
               <button onClick={() => navigateTo(profesional ? 'panel' : 'profesionales')}
                 aria-label={profesional
                   ? `Círculo de Profesionales: ${profesional.estado === 'aprobado' ? 'membresía activa' : 'solicitud en revisión'}`
@@ -509,6 +528,8 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
                 Círculo de Profesionales
               </span>
             </div>
+
+            {conSesion && <Campanita verCompra={id => navigate(`${paths.cuenta()}#${id}`)} />}
 
             {/* Cuenta del cliente: compras y favoritos. El Círculo tiene su propio botón (logo CPS). */}
             <div className="relative hidden sm:block">
@@ -2327,12 +2348,16 @@ export default function App() {
     setShowSugg(e.target.value.length >= 2);
   };
 
+  // En el pago no hay menú, buscador, carrito ni pie: solo lo necesario para terminar la compra.
+  const enCheckout = route.view === 'pagar' || route.view === 'pagar-resultado';
+  useEffect(() => { if (enCheckout) setCartOpen(false); }, [enCheckout]);
+
   const ctx: AppCtx = { navigateTo, addToCart, favorites, toggleFavorite, compareList, toggleCompare };
 
   return (
     <NavCtx.Provider value={{ hrefTo, navigateTo }}>
     <div className="min-h-screen flex flex-col selection:bg-[#E8593C] selection:text-white">
-      <Header
+      {enCheckout ? <HeaderCheckout terminado={route.view === 'pagar-resultado'} /> : <><Header
         navigateTo={navigateTo}
         searchQuery={searchQuery}
         handleSearch={handleSearch}
@@ -2349,7 +2374,7 @@ export default function App() {
         onUpdate={updateCartQty}
         onRemove={id => setCartItems(prev => prev.filter(i => i.product.id !== id))}
         navigateTo={navigateTo}
-      />
+      /></>}
       <main className="flex-1">
         <AnimatePresence mode="wait">
           {route.view === 'home'        && <HomeView        key="home"          ctx={ctx} />}
@@ -2390,7 +2415,7 @@ export default function App() {
           )}
         </AnimatePresence>
       </main>
-      <Footer navigateTo={navigateTo} />
+      {!enCheckout && <Footer navigateTo={navigateTo} />}
 
       {/* Comparador modal */}
       <ComparadorModal
@@ -2402,7 +2427,7 @@ export default function App() {
 
       {/* Barra flotante del comparador */}
       <AnimatePresence>
-        {compareList.length > 0 && (
+        {compareList.length > 0 && !enCheckout && (
           <motion.div initial={{ y: 100 }} animate={{ y: 0 }} exit={{ y: 100 }}
             transition={{ type: 'spring', damping: 28, stiffness: 300 }}
             className="fixed bottom-0 left-0 right-0 z-[150] bg-white border-t-2 border-[#1B4F8C] shadow-2xl px-4 py-3">

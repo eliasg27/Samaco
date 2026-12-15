@@ -1,13 +1,23 @@
 // Lo que devuelve GET /api/cuenta/pedidos.
 export type TonoEstado = 'espera' | 'ok' | 'mal';
 
+/** Paso del seguimiento (recibido, pago, listo, entregado). */
+export interface Paso { titulo: string; hecho: boolean; fecha?: string }
+/** Cambio de estado que se avisa en la campanita. */
+export interface Novedad { fecha: string; titulo: string; detalle: string }
+
 export interface Compra {
+  /** Identificador para enlazar (/cuenta#1021). */
+  id: string;
   /** "#1021", o null si el pago todavía no generó el pedido (en revisión o rechazado). */
   numero: string | null;
   fecha: string;
   estado: string;
   detalle: string;
   tono: TonoEstado;
+  /** Vacío si se canceló o el pago todavía no generó el pedido. */
+  pasos: Paso[];
+  novedades: Novedad[];
   total: number;
   medio: string;
   entrega: string;
