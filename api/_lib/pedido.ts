@@ -4,6 +4,7 @@ import { admin } from './shopify.js';
 import { ResultadoIncierto, unaSolaVez } from './candado.js';
 import { codigoProvincia, direccionEnTexto, type Direccion, type MedioCheckout, type OpcionEnvio } from '../../src/lib/entrega.js';
 import { sucursalPorId } from '../../src/lib/sucursales.js';
+import { anotarPagoEnRevision } from './revision.js';
 import { aprobado, consultarPago, modoTest, type PagoMobbex } from './mobbex.js';
 
 export interface PedidoPendiente {
@@ -108,7 +109,12 @@ const costoEnvio = (p: PedidoPendiente) => (p.entrega.tipo === 'envio' ? p.entre
 export async function crearPedidoSiPagado(p: PedidoPendiente): Promise<ResultadoPedido> {
   const pago = await consultarPago(p.ref);
   if (!pago) return { estado: 'pendiente', pago: null };
-  if (!aprobado(pago.codigo)) return { estado: Number(pago.codigo) >= 400 ? 'rechazado' : 'pendiente', pago };
+  if (!aprobado(pago.codigo)) {
+    if (Number(pago.codigo) >= 400) return { estado: 'rechazado', pago };
+    // En revisión: se anota para que el cliente lo vea en "Mis compras" aunque todavía no haya pedido.
+    await anotarPagoEnRevision(p.cliente.email, p.ref, pago.total, p.lineas.reduce((a, l) => a + l.cantidad, 0));
+    return { estado: 'pendiente', pago };
+  }
 
   return crearOrden(p, pago);
 }

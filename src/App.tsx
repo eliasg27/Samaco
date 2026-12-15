@@ -10,6 +10,9 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { SUCURSALES } from './lib/sucursales';
 import { PagarView, ResultadoView } from './checkout/PagarView';
+import { CuentaView, Ingreso, VueltaCuenta } from './cuenta/CuentaView';
+import { useFavoritos } from './cuenta/favoritos';
+import { cerrarSesion, cuentasDisponibles, destinoLogin, haySesion, saliendo } from './lib/sesion';
 import { CPS, parseRoute, paths, Route, VIEW_PATHS } from './routes';
 import { slugify } from './lib/slug';
 import { aplanarCategorias } from './lib/categorias';
@@ -377,7 +380,8 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
   const closeMega = () => { megaTimer.current = setTimeout(() => setMegaMenu(null), 120); };
 
   const navigate = useNavigate();
-  const { profesional, salir } = useProfesional();
+  const { profesional } = useProfesional();
+  const conSesion = haySesion();
   const { data: categories }  = useCategories();
   const { data: sugProducts } = useProductSearch(searchQuery, 4);
   const q             = searchQuery.trim().toLowerCase();
@@ -501,45 +505,30 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
               </span>
             </div>
 
-            {/* Account dropdown */}
+            {/* Cuenta del cliente: compras y favoritos. El Círculo tiene su propio botón (logo CPS). */}
             <div className="relative hidden sm:block">
-              <button onClick={() => setAccountOpen(v => !v)} aria-label="Mi cuenta"
+              <button onClick={() => (conSesion ? setAccountOpen(v => !v) : navigateTo('cuenta'))}
+                aria-label={conSesion ? 'Mi cuenta' : 'Ingresar a mi cuenta'} aria-expanded={conSesion ? accountOpen : undefined}
                 className="p-2.5 hover:bg-slate-50 rounded-xl transition-colors flex items-center gap-1 text-slate-600">
-                <User className="w-5 h-5" /><ChevronDown className="w-3 h-3" />
+                <User className="w-5 h-5" />{conSesion && <ChevronDown className="w-3 h-3" />}
               </button>
               <AnimatePresence>
-                {accountOpen && (
+                {accountOpen && conSesion && (
                   <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }}
-                    className="absolute right-0 top-full mt-2 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden w-60 z-50"
+                    className="absolute right-0 top-full mt-2 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden w-52 z-50"
                     onMouseLeave={() => setAccountOpen(false)}>
-                    {profesional ? (
-                      <>
-                        <div className="px-4 py-3 border-b border-slate-100">
-                          <p className="text-sm font-black text-slate-800 truncate">{profesional.nombre} {profesional.apellido}</p>
-                          <p className="text-[11px] text-slate-400">{profesional.estado === 'aprobado' ? 'Miembro del Círculo' : 'Matrícula en revisión'}</p>
-                        </div>
-                        <button onClick={() => { navigateTo('panel'); setAccountOpen(false); }}
-                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 transition-colors text-sm font-medium text-slate-700">
-                          <BadgeCheck className="w-4 h-4 text-[#1B4F8C]" />Mi panel profesional
-                        </button>
-                        <button onClick={async () => { await salir(); setAccountOpen(false); navigateTo('home'); }}
-                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 border-t border-slate-100 transition-colors text-sm font-medium text-slate-500">
-                          <LogOut className="w-4 h-4 text-slate-400" />Cerrar sesión
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button onClick={() => { navigateTo('pro-ingresar'); setAccountOpen(false); }}
-                          className="w-full px-4 py-3 hover:bg-slate-50 text-sm font-bold text-[#E8593C] text-left transition-colors">
-                          Ingresar / Registrarse
-                        </button>
-                        <button onClick={() => { navigateTo('profesionales'); setAccountOpen(false); }}
-                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 border-t border-slate-100 transition-colors text-sm font-medium text-slate-700 text-left">
-                          <img src={CPS_LOGO.isotipo.src} alt="" aria-hidden className="w-7 h-7 shrink-0" />
-                          <span>Círculo de Profesionales<span className="block text-[11px] text-slate-400 font-normal">Para profesionales de la construcción</span></span>
-                        </button>
-                      </>
-                    )}
+                    <Enlace ir={['cuenta']} despues={() => setAccountOpen(false)}
+                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 transition-colors text-sm font-medium text-slate-700">
+                      <Package className="w-4 h-4 text-[#1B4F8C]" />Mis compras
+                    </Enlace>
+                    <Enlace ir={['favoritos']} despues={() => setAccountOpen(false)}
+                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 transition-colors text-sm font-medium text-slate-700">
+                      <Heart className="w-4 h-4 text-[#1B4F8C]" />Mis favoritos
+                    </Enlace>
+                    <button onClick={() => cerrarSesion()}
+                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 border-t border-slate-100 transition-colors text-sm font-medium text-slate-500">
+                      <LogOut className="w-4 h-4 text-slate-400" />Cerrar sesión
+                    </button>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -640,6 +629,11 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
                   className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors text-left">
                   <MapPin className="w-5 h-5 text-[#1B4F8C]" />
                   <span className="font-semibold text-sm text-slate-700">Nuestras sucursales</span>
+                </Enlace>
+                <Enlace ir={['cuenta']} despues={() => setMobileOpen(false)}
+                  className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors text-left">
+                  <User className="w-5 h-5 text-[#1B4F8C]" />
+                  <span className="font-semibold text-sm text-slate-700">{conSesion ? 'Mis compras' : 'Ingresar a mi cuenta'}</span>
                 </Enlace>
                 <button onClick={() => { navigateTo(profesional ? 'panel' : 'profesionales'); setMobileOpen(false); }}
                   className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors text-left">
@@ -2059,8 +2053,10 @@ function FavoritosView({ ctx }: { ctx: AppCtx }) {
       <h1 className="text-2xl md:text-3xl font-black text-slate-800 mb-2 flex items-center gap-2">
         <Heart className="w-7 h-7 fill-[#E8593C] text-[#E8593C]" />Mis favoritos
       </h1>
-      <p className="text-sm text-slate-500 mb-8">Quedan guardados en este navegador para que los encuentres la próxima vez.</p>
-      {loading && visibles.length === 0 && ids.length > 0 ? (
+      {haySesion() || !cuentasDisponibles
+        ? <p className="text-sm text-slate-500 mb-8">Quedan guardados en tu cuenta para que los veas desde cualquier dispositivo.</p>
+        : <div className="my-6"><Ingreso volver="/favoritos" titulo="Guardá tus favoritos" texto={ids.length ? 'Ingresá para pasar estos productos a tu cuenta y verlos desde cualquier dispositivo.' : 'Ingresá para guardar productos y verlos desde cualquier dispositivo.'} /></div>}
+      {!haySesion() && cuentasDisponibles && !ids.length ? null : loading && visibles.length === 0 && ids.length > 0 ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"><ProductGridSkeleton count={Math.min(ids.length, 8)} /></div>
       ) : visibles.length === 0 ? (
         <div className="text-center py-20 bg-white rounded-2xl border border-slate-100">
@@ -2234,9 +2230,6 @@ export default function App() {
     url.searchParams.delete('carrito');
     window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
   }, []);
-  const [favorites,       setFavorites]       = useState<Set<string>>(() => {
-    try { return new Set(JSON.parse(localStorage.getItem('samaco_favs') ?? '[]')); } catch { return new Set(); }
-  });
   const [quantity,        setQuantity]        = useState(1);
   const [activeTab,       setActiveTab]       = useState('detalles');
   const [compareList,     setCompareList]     = useState<string[]>([]);
@@ -2245,7 +2238,6 @@ export default function App() {
 
   // Persistencia localStorage
   useEffect(() => { localStorage.setItem('samaco_cart', JSON.stringify(cartItems)); }, [cartItems]);
-  useEffect(() => { localStorage.setItem('samaco_favs', JSON.stringify([...favorites])); }, [favorites]);
 
   const cartCount = cartItems.reduce((a, i) => a + i.quantity, 0);
 
@@ -2273,6 +2265,11 @@ export default function App() {
     setShowSugg(false);
   }, [location.pathname]);
 
+  // Vuelta del login de Shopify (/CPS/acceso) cuando no se ingresó desde el Círculo.
+  const vueltaA = /\/acceso\/?$/i.test(location.pathname) ? destinoLogin() : null;
+  // Al cerrar sesión Shopify vuelve a /CPS: se sigue al inicio.
+  useEffect(() => { if (saliendo()) navigateTo('home'); }, []);
+
   // Título de la pestaña por página (también lo usan Analytics y el Pixel).
   useEffect(() => {
     const titles: Partial<Record<Route['view'], string>> = {
@@ -2285,6 +2282,7 @@ export default function App() {
       'favoritos':     'Mis favoritos',
       'pagar':         'Pagar',
       'pagar-resultado': 'Resultado del pago',
+      'cuenta':        'Mi cuenta',
       'profesionales': 'Círculo de Profesionales',
       'pro-ingresar':  'Ingresar · Círculo de Profesionales',
       'pro-registro':  'Alta · Círculo de Profesionales',
@@ -2310,11 +2308,8 @@ export default function App() {
     setCartItems(prev => prev.map(i => i.product.id === id ? { ...i, quantity: qty } : i));
   };
 
-  const toggleFavorite = (id: string) => setFavorites(prev => {
-    const next = new Set(prev);
-    next.has(id) ? next.delete(id) : next.add(id);
-    return next;
-  });
+  const { favoritos: favorites, alternar: toggleFavorite } = useFavoritos(() =>
+    navigate(paths.cuenta(), { state: { favorito: true, volver: location.pathname + location.search } }));
 
   const toggleCompare = (id: string) => setCompareList(prev =>
     prev.includes(id) ? prev.filter(x => x !== id) : prev.length >= 3 ? prev : [...prev, id]
@@ -2367,7 +2362,9 @@ export default function App() {
           {route.view === 'pagar'           && <PagarView key="pagar" items={cartItems} />}
           {route.view === 'pagar-resultado' && <ResultadoView key="pagar-res" onPagado={() => setCartItems([])} />}
           {route.view === 'profesionales' && <CirculoView key="circulo" ir={v => navigateTo(v)} />}
-          {route.view === 'pro-ingresar'  && <AccesoView  key="acceso"  modo="ingresar" ir={v => navigateTo(v)} />}
+          {route.view === 'cuenta'        && <CuentaView key="cuenta" />}
+          {vueltaA && <VueltaCuenta key="vuelta" destino={vueltaA} />}
+          {route.view === 'pro-ingresar' && !vueltaA && <AccesoView  key="acceso"  modo="ingresar" ir={v => navigateTo(v)} />}
           {route.view === 'pro-registro'  && <AccesoView  key="acceso"  modo="registro" ir={v => navigateTo(v)} />}
           {route.view === 'panel'         && <PanelView   key="panel"   tab={route.tab} ir={v => navigateTo(v)} />}
           {route.view === 'evento'        && <EventoView  key={`ev-${route.id}`} id={route.id} ir={v => navigateTo(v)} />}

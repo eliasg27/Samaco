@@ -10,6 +10,7 @@ import { cotizable, DIRECCION_VACIA, errorDireccion, type Direccion, type MedioC
 import { useContenido } from '../contenido';
 import { LogosPago } from '../financiacion/logos';
 import { simular } from '../financiacion/simulador';
+import { api, haySesion } from '../lib/sesion';
 import { abrirMobbex } from './mobbex';
 
 const fmt = (n: number) => '$' + n.toLocaleString('es-AR');
@@ -105,6 +106,15 @@ export function PagarView({ items }: { items: CartItem[] }) {
   const intento = useMemo(() => crypto.randomUUID(), [items, medio, tipoEntrega, sucursal, opcion]);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  // Con sesión iniciada, completa lo que falte con los datos de la cuenta.
+  useEffect(() => {
+    if (!haySesion()) return;
+    api<Partial<typeof CLIENTE_VACIO>>('/api/cuenta/pedidos?datos=1').then(({ status, body }) => {
+      if (status !== 200) return;
+      setCliente(c => ({ nombre: c.nombre || body.nombre || '', apellido: c.apellido || body.apellido || '', email: c.email || body.email || '', telefono: c.telefono || body.telefono || '' }));
+    }).catch(() => { /* se completa a mano */ });
+  }, []);
 
   useEffect(() => { try { sessionStorage.setItem('samaco_cliente', JSON.stringify(cliente)); sessionStorage.setItem('samaco_direccion', JSON.stringify(dir)); } catch { /* storage bloqueado */ } }, [cliente, dir]);
 
@@ -389,6 +399,9 @@ export function ResultadoView({ onPagado }: { onPagado: () => void }) {
           </>
         )
         : <p className="text-slate-700">Todavía no vemos el pago acreditado. Si ya lo hiciste, se actualiza en unos minutos.</p>}
+      {r !== null && r !== 'error' && r.estado !== 'rechazado' && (
+        <a href="/cuenta" className="inline-block mt-6 bg-[#1B4F8C] hover:bg-[#163f70] text-white font-black text-sm rounded-xl px-5 py-3">Ver el estado de mi compra</a>
+      )}
     </motion.div>
   );
 }

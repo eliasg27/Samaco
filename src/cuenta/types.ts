@@ -1,0 +1,27 @@
+// Lo que devuelve GET /api/cuenta/pedidos.
+export type TonoEstado = 'espera' | 'ok' | 'mal';
+
+export interface Compra {
+  /** "#1021", o null si el pago todavía no generó el pedido (en revisión o rechazado). */
+  numero: string | null;
+  fecha: string;
+  estado: string;
+  detalle: string;
+  tono: TonoEstado;
+  total: number;
+  medio: string;
+  entrega: string;
+  productos: { titulo: string; cantidad: number; total: number; imagen?: string }[];
+  envio: number;
+  /** Datos para transferir (solo si falta pagar). */
+  instrucciones?: string;
+  seguimiento?: { numero: string; url?: string }[];
+}
+
+export interface Cuenta {
+  email: string;
+  nombre: string;
+  apellido: string;
+  telefono: string;
+  compras: Compra[];
+}

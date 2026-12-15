@@ -32,7 +32,7 @@ export interface Product {
 export type View =
   | 'home' | 'category' | 'product' | 'calculadora' | 'sucursales' | 'financiacion' | 'favoritos'
   // Círculo de Profesionales
-  | 'pagar' | 'pagar-resultado'
+  | 'pagar' | 'pagar-resultado' | 'cuenta'
   | 'profesionales' | 'pro-ingresar' | 'pro-registro' | 'panel';
 
 export interface Category {

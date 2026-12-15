@@ -49,7 +49,8 @@ React Router (`BrowserRouter`) + `vercel.json` con rewrite a `index.html`. Todas
 | Búsqueda | `/buscar?q=` |
 | Calculadora · Sucursales | `/calculadora` · `/sucursales` |
 | Financiación | `/financiacion` (con `#id` del medio de pago, p. ej. `#visa-mastercard`) |
-| Favoritos | `/favoritos` (los productos marcados con el corazón, guardados en el navegador; `noindex`) |
+| Favoritos | `/favoritos` (los productos marcados con el corazón, guardados en la cuenta del cliente; `noindex`) |
+| Mi cuenta | `/cuenta` (ingreso con código por mail y "Mis compras"; `noindex`) |
 | Círculo de Profesionales | `/CPS` · `/CPS/ingresar` · `/CPS/registro` · `/CPS/panel[/eventos|descuentos|red|perfil]` · `/CPS/eventos/:id` |
 
 - **SEO:** `vercel.json` manda toda URL que no sea archivo ni `/api` a `api/html.ts`, que devuelve el `index.html` del build con título, descripción, canonical, Open Graph y JSON-LD (Product, Organization/WebSite) según la ruta, leyendo Shopify o el mock con el mismo criterio que el front. Rutas inexistentes → 404; búsqueda, ingreso y panel → `noindex`. Si se agrega una ruta en `routes.ts`, sumarla en `metaDe()`.
@@ -58,6 +59,13 @@ React Router (`BrowserRouter`) + `vercel.json` con rewrite a `index.html`. Todas
 - Los handles son los de Shopify (en el mock se derivan del nombre con `lib/slug.ts`).
 - `/cps` en cualquier combinación de mayúsculas redirige a `/CPS`.
 - Cada vista dentro de `<AnimatePresence>` tiene que tener como raíz un `motion.div`, incluso en estados de carga o vacíos; si no, la transición queda colgada.
+
+## Cuenta del cliente (`src/cuenta/`, `src/lib/sesion.ts`)
+
+- **Dos entradas separadas en el header:** la personita es la cuenta del cliente (`/cuenta`); el logo CPS es el Círculo. Comparten el mismo login de Shopify (código por mail, sin contraseña, `src/lib/sesion.ts`) y la misma sesión.
+- Shopify vuelve siempre a `/CPS/acceso` (única dirección registrada): `samaco_login_destino` en `sessionStorage` dice si seguir en `/cuenta`, `/favoritos`, etc. (`VueltaCuenta`) o en el Círculo (`AccesoView`). El login real solo funciona en el dominio registrado, no en localhost ni en previews.
+- **Mis compras:** `GET /api/cuenta/pedidos` valida el token contra Shopify y lee los pedidos de ese cliente (los del checkout se asocian por email). Los pagos de Mobbex **en revisión** todavía no tienen pedido: `api/_lib/revision.ts` los anota en metafields de la app (por email hasheado) y consulta su estado a Mobbex.
+- **Favoritos:** para guardar hay que ingresar (al volver, el producto queda guardado). Viven en el metafield `samaco.favoritos` del cliente (`/api/cuenta/favoritos`); `localStorage` es solo una copia. Comprar no exige ingresar.
 
 ## Contenido editable (`src/contenido/`, `api/contenido.ts`)
 
