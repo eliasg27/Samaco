@@ -29,6 +29,8 @@ export interface DatosCheckout {
   cliente: { nombre: string; email: string; dni: string; telefono?: string };
   urlRetorno: string;
   urlWebhook: string;
+  /** Dominio de la página donde se abre la ventana de Mobbex (modo embebido). */
+  dominio: string;
 }
 
 /** Crea la ventana de pago de Mobbex. Ahí el cliente elige tarjeta y cuotas y ve el total final. */
@@ -46,6 +48,9 @@ export async function crearCheckout(d: DatosCheckout): Promise<{ id: string; url
       webhook: d.urlWebhook,
       // El tiempo para pagar: pasada la hora, el link deja de servir (el pedido todavía no existe en Shopify).
       timeout: 60,
+      // Embebido: la ventana se abre sobre /pagar, sin salir del sitio (https://mobbex.dev/integracion-embebida).
+      // El modo "transparente" (formulario propio) exige certificación PCI DSS y habilitación de Mobbex.
+      options: { embed: true, embedVersion: '1.2.0', domain: d.dominio, theme: { colors: { primary: '#1B4F8C' } } },
       customer: {
         email: d.cliente.email,
         name: d.cliente.nombre,

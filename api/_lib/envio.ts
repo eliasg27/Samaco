@@ -1,0 +1,40 @@
+// Costo de envío: se le pregunta a Shopify armando un carrito con la dirección (Storefront API). Así valen las mismas
+// zonas y tarifas que se cargan en Shopify → Configuración → Envío y entrega, sin repetirlas en el código.
+import { codigoProvincia, type Direccion, type OpcionEnvio } from '../../src/lib/entrega.js';
+
+/** Nombres que Shopify trae en inglés si no se cambian en la configuración. */
+const TITULOS: Record<string, string> = { 'Local Delivery': 'Entrega a domicilio de Samaco', 'Standard': 'Envío estándar', 'Estándar': 'Envío estándar' };
+
+interface Opcion { code: string | null; title: string | null; deliveryMethodType: string; estimatedCost: { amount: string } }
+
+/** Opciones para esa dirección, de menor a mayor costo. Vacío = Shopify no tiene tarifa para ese destino o ese monto. */
+export async function cotizarEnvio(lineas: { variantId: string; cantidad: number }[], d: Direccion): Promise<OpcionEnvio[]> {
+  const dominio = process.env.SHOPIFY_STORE_DOMAIN ?? process.env.VITE_SHOPIFY_STORE_DOMAIN;
+  const token = process.env.VITE_SHOPIFY_STOREFRONT_TOKEN;
+  if (!dominio || !token) throw new Error('Faltan las variables de la Storefront API');
+  const res = await fetch(`https://${dominio}/api/2026-10/graphql.json`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Shopify-Storefront-Access-Token': token },
+    body: JSON.stringify({
+      query: `mutation($i: CartInput!) { cartCreate(input: $i) { userErrors { message }
+        cart { deliveryGroups(first: 10) { nodes { deliveryOptions { code title deliveryMethodType estimatedCost { amount } } } } } } }`,
+      variables: { i: {
+        lines: lineas.map((l) => ({ merchandiseId: l.variantId, quantity: l.cantidad })),
+        buyerIdentity: { countryCode: 'AR' },
+        delivery: { addresses: [{ selected: true, address: { deliveryAddress: {
+          address1: d.calle.trim() || 'A confirmar', city: d.localidad.trim(), provinceCode: codigoProvincia(d.provincia), countryCode: 'AR', zip: d.codigoPostal.trim(),
+        } } }] },
+      } },
+    }),
+  });
+  const json = await res.json().catch(() => ({})) as { errors?: unknown; data?: { cartCreate: { userErrors: { message: string }[]; cart: { deliveryGroups: { nodes: { deliveryOptions: Opcion[] }[] } } | null } } };
+  const r = json.data?.cartCreate;
+  if (!res.ok || json.errors || !r?.cart) throw new Error(`Cotización de envío: ${JSON.stringify(json.errors ?? r?.userErrors ?? res.status).slice(0, 300)}`);
+  const grupos = r.cart.deliveryGroups.nodes;
+  // Con más de un grupo (productos que salen de lugares distintos) habría que sumar un costo por grupo: no se ofrece solo.
+  if (grupos.length !== 1) return [];
+  return grupos[0].deliveryOptions
+    .filter((o) => o.deliveryMethodType === 'SHIPPING' || o.deliveryMethodType === 'LOCAL')
+    .map((o) => ({ codigo: `${o.deliveryMethodType}:${o.code ?? o.title ?? ''}`, titulo: TITULOS[o.title ?? ''] ?? o.title ?? 'Envío', costo: Number(o.estimatedCost.amount) }))
+    .sort((a, b) => a.costo - b.costo);
+}

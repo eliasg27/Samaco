@@ -1,4 +1,4 @@
-// POST /api/checkout/crear — arma el pago en Mobbex (prueba del checkout propio, solo tarjeta).
+// POST /api/checkout/crear — con tarjeta, arma el pago en Mobbex; con transferencia o efectivo, crea el pedido pendiente de pago.
 // El navegador manda QUÉ compra (variante + cantidad) y sus datos; los precios se leen acá de Shopify,
 // nunca se confía en el precio que manda el navegador.
 import { randomBytes } from 'node:crypto';
@@ -6,16 +6,18 @@ import { admin, respuesta } from '../_lib/shopify.js';
 import { crearCheckout, sellar } from '../_lib/mobbex.js';
 import { excedido, ipDe } from '../_lib/limite.js';
 import { aAtributos, dniValido, validarFacturacion, type DatosFacturacion } from '../../src/lib/facturacion.js';
+import { DIRECCION_VACIA, errorDireccion, type Direccion, type MedioCheckout } from '../../src/lib/entrega.js';
+import { cotizarEnvio } from '../_lib/envio.js';
 import { sucursalPorId } from '../../src/lib/sucursales.js';
-import { crearOrdenTransferencia, SinStock, type PedidoPendiente } from '../_lib/pedido.js';
+import { crearOrdenTransferencia, SinStock, type Entrega, type PedidoPendiente } from '../_lib/pedido.js';
 
 interface Entrada {
-  medio?: 'tarjeta' | 'transferencia';
+  medio?: MedioCheckout;
   lineas?: { variantId?: string; cantidad?: number }[];
   cliente?: { nombre?: string; apellido?: string; email?: string; telefono?: string };
   facturacion?: DatosFacturacion;
-  /** Dónde retira. */
-  sucursal?: string;
+  /** Retiro (sucursal) o envío (dirección + código de la opción elegida; el costo se vuelve a cotizar acá). */
+  entrega?: { tipo?: 'retiro' | 'envio'; sucursal?: string; direccion?: Partial<Direccion>; opcion?: string };
   /** Id del intento (uuid del navegador): si se reenvía el mismo pedido por transferencia, no se duplica. */
   intento?: string;
 }
@@ -41,8 +43,16 @@ export async function POST(request: Request) {
     return respuesta(400, { ok: false, error: 'Completá nombre, apellido, email y teléfono.' });
   }
   if (!f || Object.keys(validarFacturacion(f)).length) return respuesta(400, { ok: false, error: 'Revisá los datos de facturación.' });
-  const sucursal = sucursalPorId(input.sucursal);
-  if (!sucursal) return respuesta(400, { ok: false, error: 'Elegí en qué sucursal retirás.' });
+  const medio = input.medio;
+  if (medio !== 'tarjeta' && medio !== 'transferencia' && medio !== 'efectivo') return respuesta(400, { ok: false, error: 'Elegí cómo querés pagar.' });
+  const ent = input.entrega ?? {};
+  const esEnvio = ent.tipo === 'envio';
+  const sucursal = esEnvio ? undefined : sucursalPorId(ent.sucursal);
+  if (!esEnvio && !sucursal) return respuesta(400, { ok: false, error: 'Elegí en qué sucursal retirás.' });
+  if (esEnvio && medio === 'efectivo') return respuesta(400, { ok: false, error: 'El pago en efectivo es solo con retiro en sucursal.' });
+  const direccion = Object.fromEntries(Object.keys(DIRECCION_VACIA).map((k) => [k, String(ent.direccion?.[k as keyof Direccion] ?? '').trim().slice(0, 120)])) as unknown as Direccion;
+  const errorDir = esEnvio ? errorDireccion(direccion) : null;
+  if (errorDir) return respuesta(400, { ok: false, error: errorDir });
   const dni = f.tipo === 'consumidor' ? f.dni.replace(/\D/g, '') : f.cuit.replace(/\D/g, '');
   if (f.tipo === 'consumidor' && !dniValido(dni)) return respuesta(400, { ok: false, error: 'DNI inválido.' });
 
@@ -65,37 +75,48 @@ export async function POST(request: Request) {
       // Tarjeta: precio de lista (Mobbex aplica sus descuentos). Transferencia/efectivo: precio de contado (15% OFF).
       const lista = Number(v.price);
       const contado = v.product.contado ? Math.round(Number(v.product.contado.value)) : Math.round(lista * 0.85);
-      lineas.push({ variantId: v.id, cantidad, precio: input.medio === 'transferencia' ? contado : lista });
+      lineas.push({ variantId: v.id, cantidad, precio: medio === 'tarjeta' ? lista : contado });
     }
     if (faltantes.length) return respuesta(409, { ok: false, error: `No hay stock suficiente. ${faltantes.join(' · ')}. Corregilo en el carrito para seguir.` });
-    const total = lineas.reduce((a, l) => a + l.precio * l.cantidad, 0);
+    let entrega: Entrega;
+    if (esEnvio) {
+      const opcion = (await cotizarEnvio(lineas, direccion)).find((o) => o.codigo === ent.opcion);
+      if (!opcion) return respuesta(409, { ok: false, error: 'El envío elegido ya no está disponible para esa dirección. Elegilo de nuevo.' });
+      entrega = { tipo: 'envio', direccion, opcion };
+    } else entrega = { tipo: 'retiro', sucursal: sucursal!.id };
+    const total = lineas.reduce((a, l) => a + l.precio * l.cantidad, 0) + (entrega.tipo === 'envio' ? entrega.opcion.costo : 0);
 
-    const ref = input.medio === 'transferencia' && /^[0-9a-f-]{36}$/.test(input.intento ?? '')
+    const ref = medio !== 'tarjeta' && /^[0-9a-f-]{36}$/.test(input.intento ?? '')
       ? `SAM-${input.intento!.replace(/-/g, '')}` // sin guiones: los tags de Shopify admiten 40 caracteres
       : `SAM-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
     const pendiente: PedidoPendiente = {
       ref, lineas,
       cliente: { nombre: c.nombre.trim(), apellido: c.apellido.trim(), email: c.email!.trim().toLowerCase(), telefono: c.telefono!.trim(), dni },
       atributos: aAtributos(f),
-      sucursal: sucursal.id,
+      medio,
+      entrega,
     };
-    if (input.medio === 'transferencia') {
+    if (medio !== 'tarjeta') {
       const pedido = await crearOrdenTransferencia(pendiente);
       if (!pedido) return respuesta(503, { ok: false, error: 'Tu pedido se está procesando. Esperá unos segundos y volvé a confirmar.' });
-      return respuesta(200, { ok: true, pedido, total, sucursal: sucursal.name, instrucciones: process.env.TRANSFERENCIA_DATOS ?? '' });
+      return respuesta(200, { ok: true, pedido, total, medio, sucursal: sucursal?.name, instrucciones: medio === 'transferencia' ? process.env.TRANSFERENCIA_DATOS ?? '' : '' });
     }
     const sello = sellar(pendiente);
     // Mobbex exige URLs públicas: en local se fuerza con CHECKOUT_ORIGEN (ej. el dominio de la tienda).
     const origen = process.env.CHECKOUT_ORIGEN ?? new URL(request.url).origin;
+    const resultado = `/pagar/resultado?p=${encodeURIComponent(sello)}`;
+    let dominio = new URL(origen).host;
+    try { dominio = new URL(request.headers.get('origin') ?? origen).host; } catch { /* origin inválido: queda el del sitio */ }
     const mobbex = await crearCheckout({
       total,
       descripcion: `Samaco · ${lineas.reduce((a, l) => a + l.cantidad, 0)} producto(s)`,
       referencia: ref,
       cliente: { nombre: `${pendiente.cliente.nombre} ${pendiente.cliente.apellido}`, email: pendiente.cliente.email, dni, telefono: pendiente.cliente.telefono },
-      urlRetorno: `${origen}/pagar/resultado?p=${encodeURIComponent(sello)}`,
+      dominio,
+      urlRetorno: `${origen}${resultado}`,
       urlWebhook: `${origen}/api/checkout/webhook?p=${encodeURIComponent(sello)}`,
     });
-    return respuesta(200, { ok: true, url: mobbex.url, total });
+    return respuesta(200, { ok: true, id: mobbex.id, url: mobbex.url, resultado, total });
   } catch (e) {
     if (e instanceof SinStock) return respuesta(409, { ok: false, error: 'Se acaba de agotar un producto de tu carrito. Revisalo para seguir.' });
     console.error('[checkout/crear]', (e as Error).message);

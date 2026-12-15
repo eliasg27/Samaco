@@ -1,108 +1,221 @@
-// Checkout propio: /pagar (datos, sucursal de retiro y resumen) → con tarjeta, ventana de pago de Mobbex (cuotas y
-// total final); con transferencia/efectivo, pedido pendiente de pago → /pagar/resultado.
-import { useEffect, useMemo, useState } from 'react';
+// Checkout propio: /pagar (datos, entrega, medio de pago) → con tarjeta se abre la ventana de Mobbex sobre la página
+// (tarjeta, cuotas y total final); con transferencia o efectivo se crea el pedido pendiente → /pagar/resultado.
+import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
 import { motion } from 'motion/react';
+import { Banknote, CreditCard, Landmark, MapPin, Truck } from 'lucide-react';
 import type { CartItem } from '../types';
 import { SUCURSALES } from '../lib/sucursales';
 import { FACTURACION_VACIA, formatoCuit, PROVINCIAS, validarFacturacion, type DatosFacturacion } from '../lib/facturacion';
+import { cotizable, DIRECCION_VACIA, errorDireccion, type Direccion, type MedioCheckout, type OpcionEnvio } from '../lib/entrega';
+import { useContenido } from '../contenido';
+import { LogosPago } from '../financiacion/logos';
+import { simular } from '../financiacion/simulador';
+import { abrirMobbex } from './mobbex';
 
 const fmt = (n: number) => '$' + n.toLocaleString('es-AR');
 const campo = 'w-full bg-white border-2 border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-[#1B4F8C]';
 
-function facturacionGuardada(): DatosFacturacion {
-  try { return { ...FACTURACION_VACIA, ...JSON.parse(localStorage.getItem('samaco_facturacion') ?? '{}') }; } catch { return FACTURACION_VACIA; }
+function guardado<T extends object>(donde: Storage, clave: string, vacio: T): T {
+  try { return { ...vacio, ...JSON.parse(donde.getItem(clave) ?? '{}') }; } catch { return vacio; }
+}
+
+const CLIENTE_VACIO = { nombre: '', apellido: '', email: '', telefono: '' };
+
+const Seccion = ({ n, titulo, children }: { n: number; titulo: string; children: ReactNode }) => (
+  <section aria-labelledby={`paso-${n}`} className="space-y-3">
+    <h2 id={`paso-${n}`} className="flex items-center gap-2 font-black text-slate-800">
+      <span className="w-6 h-6 rounded-full bg-[#1B4F8C] text-white text-xs flex items-center justify-center">{n}</span>{titulo}
+    </h2>
+    {children}
+  </section>
+);
+
+const Opcion = ({ nombre, valor, elegido, onElegir, deshabilitado, icono, titulo, detalle, derecha, children }: {
+  nombre: string; valor: string; elegido: boolean; onElegir: () => void; deshabilitado?: boolean;
+  icono?: ReactNode; titulo: string; detalle?: ReactNode; derecha?: ReactNode; children?: ReactNode;
+}) => (
+  <div className={`rounded-xl border-2 ${elegido ? 'border-[#1B4F8C] bg-blue-50/50' : 'border-slate-200 bg-white'} ${deshabilitado ? 'opacity-50' : ''}`}>
+    <label className={`flex items-start gap-3 px-3 py-3 rounded-xl focus-within:ring-2 focus-within:ring-[#1B4F8C]/40 ${deshabilitado ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
+      <input type="radio" name={nombre} value={valor} checked={elegido} disabled={deshabilitado} onChange={onElegir} className="mt-1 accent-[#1B4F8C]" />
+      {icono && <span className="text-[#1B4F8C] mt-0.5 shrink-0">{icono}</span>}
+      <span className="flex-1 min-w-0">
+        <span className="block text-sm font-black text-slate-800">{titulo}</span>
+        {detalle && <span className="block text-xs text-slate-500">{detalle}</span>}
+      </span>
+      {derecha && <span className="text-right shrink-0 text-sm font-black text-slate-800">{derecha}</span>}
+    </label>
+    {elegido && children && <div className="px-3 pb-3">{children}</div>}
+  </div>
+);
+
+/** Planes de cuotas de cada tarjeta (los mismos de /financiacion). El plan definitivo se elige en la ventana de Mobbex. */
+function PlanesTarjeta({ monto }: { monto: number }) {
+  const { medios } = useContenido();
+  const online = medios.filter(m => m.canal !== 'sucursal')
+    .map(m => ({ ...m, planes: m.planes.filter(p => !/transferencia|efectivo/i.test(p.etiqueta)), tarjetas: m.tarjetas.filter(t => !/transferencia|efectivo/i.test(t)) }))
+    .filter(m => m.planes.length);
+  return (
+    <div className="space-y-2 border-t border-blue-100 pt-3">
+      <p className="text-xs text-slate-600">Al continuar se abre la ventana segura de Mobbex: cargás la tarjeta, elegís el plan y ves el total final antes de pagar.</p>
+      {online.map(m => (
+        <details key={m.id} className="bg-white rounded-lg border border-slate-200">
+          <summary className="cursor-pointer px-3 py-2 text-xs font-bold text-slate-700">{m.planes.every(p => p.tipo === 'contado') ? 'Débito y crédito en 1 pago' : m.nombre}</summary>
+          <div className="px-3 pb-2">
+            <LogosPago tarjetas={m.tarjetas} max={5} />
+            <ul className="divide-y divide-slate-100 mt-1">
+              {m.planes.map(p => {
+                const r = simular(p, monto);
+                return (
+                  <li key={p.etiqueta} className="py-1.5 flex justify-between gap-3 text-xs">
+                    <span className="text-slate-600">{p.etiqueta}</span>
+                    <span className="text-right"><strong className="block text-slate-800">{r.valor}</strong><span className="text-slate-500">{r.detalle}</span></span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+/** pagado = aprobado o en espera. Si no se puede averiguar, 'pagado': la página de resultado sigue consultando. */
+async function estadoPago(resultado: string): Promise<'pagado' | 'rechazado' | 'sin-pago'> {
+  try {
+    const res = await fetch(`/api/checkout/webhook${resultado.slice(resultado.indexOf('?'))}`);
+    const j = await res.json() as { ok: boolean; estado?: string; total?: number };
+    if (!j.ok) return 'pagado';
+    if (j.estado === 'rechazado') return 'rechazado';
+    // pendiente sin total = en Mobbex no hay ninguna operación: cerró la ventana sin pagar.
+    return j.estado === 'pendiente' && j.total === undefined ? 'sin-pago' : 'pagado';
+  } catch { return 'pagado'; }
 }
 
 export function PagarView({ items }: { items: CartItem[] }) {
-  const [cliente, setCliente] = useState({ nombre: '', apellido: '', email: '', telefono: '' });
-  const [fact, setFact] = useState<DatosFacturacion>(facturacionGuardada);
+  const [cliente, setCliente] = useState(() => guardado(sessionStorage, 'samaco_cliente', CLIENTE_VACIO));
+  const [fact, setFact] = useState<DatosFacturacion>(() => guardado(localStorage, 'samaco_facturacion', FACTURACION_VACIA));
+  const [tipoEntrega, setTipoEntrega] = useState<'retiro' | 'envio' | ''>('');
   const [sucursal, setSucursal] = useState('');
-  // Mismo intento = mismo pedido: si la red falla y se reenvía, el servidor no lo duplica. Cambia si cambia el carrito.
-  const intento = useMemo(() => crypto.randomUUID(), [items]);
+  const [dir, setDir] = useState<Direccion>(() => guardado(sessionStorage, 'samaco_direccion', DIRECCION_VACIA));
+  const [envio, setEnvio] = useState<{ estado: 'falta' | 'cargando' | 'listo' | 'error'; opciones: OpcionEnvio[] }>({ estado: 'falta', opciones: [] });
+  const [opcion, setOpcion] = useState('');
+  const [medio, setMedio] = useState<MedioCheckout | ''>('');
+  // Mismo intento = mismo pedido: si la red falla y se reenvía, el servidor no lo duplica. Cambia si cambia el pedido.
+  const intento = useMemo(() => crypto.randomUUID(), [items, medio, tipoEntrega, sucursal, opcion]);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const transferencia = new URLSearchParams(window.location.search).get('medio') === 'transferencia';
-  const subtotal = useMemo(() => items.reduce((a, i) => a + (transferencia ? i.product.cashPrice : i.product.price) * i.quantity, 0), [items, transferencia]);
-  const errFact = validarFacturacion(fact);
+
+  useEffect(() => { try { sessionStorage.setItem('samaco_cliente', JSON.stringify(cliente)); sessionStorage.setItem('samaco_direccion', JSON.stringify(dir)); } catch { /* storage bloqueado */ } }, [cliente, dir]);
+
+  const lineas = useMemo(() => items.map(i => ({ variantId: i.product.variantId, cantidad: i.quantity })), [items]);
+
+  // Cotiza cuando la dirección alcanza; espera a que se deje de escribir y descarta respuestas viejas.
+  useEffect(() => {
+    if (tipoEntrega !== 'envio') return;
+    setOpcion('');
+    if (!cotizable(dir) || !lineas.length) { setEnvio({ estado: 'falta', opciones: [] }); return; }
+    setEnvio({ estado: 'cargando', opciones: [] });
+    let vigente = true;
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch('/api/checkout/envio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lineas, direccion: dir }) });
+        const json = await res.json() as { ok: boolean; opciones?: OpcionEnvio[] };
+        if (!json.ok || !json.opciones) throw new Error();
+        if (!vigente) return;
+        setEnvio({ estado: 'listo', opciones: json.opciones });
+        if (json.opciones[0]) setOpcion(json.opciones[0].codigo);
+      } catch { if (vigente) setEnvio({ estado: 'error', opciones: [] }); }
+    }, 600);
+    return () => { vigente = false; clearTimeout(t); };
+  }, [tipoEntrega, dir.localidad, dir.provincia, dir.codigoPostal, lineas]);
+
+  const lista = items.reduce((a, i) => a + i.product.price * i.quantity, 0);
+  const contado = items.reduce((a, i) => a + i.product.cashPrice * i.quantity, 0);
+  const conDescuento = medio === 'transferencia' || medio === 'efectivo';
+  const elegida = tipoEntrega === 'envio' ? envio.opciones.find(o => o.codigo === opcion) : undefined;
+  const costoEnvio = elegida?.costo ?? 0;
+  const total = (conDescuento ? contado : lista) + costoEnvio;
+
+  const elegirEntrega = (t: 'retiro' | 'envio') => {
+    setTipoEntrega(t);
+    if (t === 'envio' && medio === 'efectivo') setMedio('');
+  };
+
+  const validar = (): string | null => {
+    if (!cliente.nombre.trim() || !cliente.apellido.trim() || !/^\S+@\S+\.\S+$/.test(cliente.email) || cliente.telefono.replace(/\D/g, '').length < 8) return 'Completá nombre, apellido, email y teléfono.';
+    const errFact = Object.values(validarFacturacion(fact));
+    if (errFact.length) return errFact[0] ?? 'Revisá los datos de facturación.';
+    if (!tipoEntrega) return 'Elegí si retirás en sucursal o querés envío.';
+    if (tipoEntrega === 'retiro' && !sucursal) return 'Elegí en qué sucursal retirás.';
+    if (tipoEntrega === 'envio') {
+      const e = errorDireccion(dir);
+      if (e) return e;
+      if (envio.estado === 'cargando') return 'Esperá un segundo: estamos calculando el envío.';
+      if (!elegida) return 'No hay un envío disponible para esa dirección. Elegí retiro en sucursal o consultanos por WhatsApp.';
+    }
+    if (!medio) return 'Elegí cómo querés pagar.';
+    return null;
+  };
 
   const pagar = async () => {
-    setError(null);
-    if (!cliente.nombre.trim() || !cliente.apellido.trim() || !/^\S+@\S+\.\S+$/.test(cliente.email) || cliente.telefono.replace(/\D/g, '').length < 8) {
-      return setError('Completá nombre, apellido, email y teléfono.');
-    }
-    if (!sucursal) return setError('Elegí en qué sucursal retirás.');
-    if (Object.keys(errFact).length) return setError(Object.values(errFact)[0] ?? 'Revisá los datos de facturación.');
+    const e = validar();
+    setError(e);
+    if (e || enviando) return;
     setEnviando(true);
     try {
       const res = await fetch('/api/checkout/crear', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          medio: transferencia ? 'transferencia' : 'tarjeta',
-          lineas: items.map(i => ({ variantId: i.product.variantId, cantidad: i.quantity })),
-          cliente, facturacion: fact, sucursal, intento,
+          medio, lineas, cliente, facturacion: fact, intento,
+          entrega: tipoEntrega === 'retiro' ? { tipo: 'retiro', sucursal } : { tipo: 'envio', direccion: dir, opcion },
         }),
       });
-      const json = await res.json() as { ok: boolean; url?: string; pedido?: string; total?: number; sucursal?: string; instrucciones?: string; error?: string };
-      if (!json.ok || !(json.url || json.pedido)) throw new Error(json.error ?? 'No pudimos iniciar el pago.');
-      localStorage.setItem('samaco_facturacion', JSON.stringify(fact));
+      const json = await res.json() as { ok: boolean; id?: string; url?: string; resultado?: string; pedido?: string; error?: string };
+      if (!json.ok) throw new Error(json.error ?? 'No pudimos iniciar el pago.');
+      try { localStorage.setItem('samaco_facturacion', JSON.stringify(fact)); } catch { /* storage bloqueado */ }
       if (json.pedido) {
         // Transferencia o efectivo: el pedido ya está creado, queda pendiente de pago.
-        sessionStorage.setItem('samaco_transferencia', JSON.stringify({ pedido: json.pedido, total: json.total, sucursal: json.sucursal, instrucciones: json.instrucciones }));
+        sessionStorage.setItem('samaco_transferencia', JSON.stringify(json));
         window.location.href = '/pagar/resultado?transferencia=1';
-      } else window.location.href = json.url!;
-    } catch (e) {
-      setError((e as Error).message);
+        return;
+      }
+      await abrirMobbex(json.id!, json.url!);
+      // La ventana se cerró: el servidor le pregunta a Mobbex si se pagó (y crea el pedido). Así nadie paga dos veces
+      // por volver al formulario después de un pago aprobado.
+      const estado = await estadoPago(json.resultado!);
+      if (estado === 'pagado') { window.location.href = json.resultado!; return; }
+      if (estado === 'rechazado') setError('El pago fue rechazado y no se te cobró. Probá con otra tarjeta u otro medio de pago.');
+      setEnviando(false);
+    } catch (err) {
+      setError((err as Error).message);
       setEnviando(false);
     }
   };
 
-  const set = (k: keyof typeof cliente) => (e: React.ChangeEvent<HTMLInputElement>) => setCliente({ ...cliente, [k]: e.target.value });
+  const set = (k: keyof typeof cliente) => (e: ChangeEvent<HTMLInputElement>) => setCliente({ ...cliente, [k]: e.target.value });
+  const setD = (k: keyof Direccion) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setDir({ ...dir, [k]: e.target.value.slice(0, 120) });
+
+  if (!items.length) return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="container mx-auto px-4 max-w-2xl py-16 text-center">
+      <h1 className="text-2xl font-black text-slate-800 mb-2">Finalizar compra</h1>
+      <p className="text-slate-600">Tu carrito está vacío.</p>
+    </motion.div>
+  );
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="container mx-auto px-4 max-w-2xl py-10">
-      <h1 className="text-2xl font-black text-slate-800 mb-1">{transferencia ? 'Pagar con transferencia o efectivo' : 'Pagar con tarjeta'}</h1>
-      <p className="text-sm text-slate-500 mb-6">{transferencia ? '15% OFF. Confirmás el pedido y te pasamos los datos para pagar.' : 'En el próximo paso elegís tarjeta y cuotas, y ves el total final antes de confirmar.'}</p>
-
-      {items.length === 0 ? (
-        <p className="text-slate-600">Tu carrito está vacío.</p>
-      ) : (
-        <div className="space-y-6">
-          <section className="bg-slate-50 rounded-2xl p-4 space-y-1 text-sm">
-            {items.map(i => (
-              <div key={i.product.id} className="flex justify-between gap-3">
-                <span className="text-slate-700">{i.product.name} <span className="text-slate-400">×{i.quantity}</span></span>
-                <span className="font-bold shrink-0">{fmt((transferencia ? i.product.cashPrice : i.product.price) * i.quantity)}</span>
-              </div>
-            ))}
-            <div className="flex justify-between border-t border-slate-200 pt-2 mt-2 font-black"><span>{transferencia ? 'Total con 15% OFF' : 'Precio de lista'}</span><span>{fmt(subtotal)}</span></div>
-            <p className="text-[11px] text-slate-500">Retiro en sucursal. Los descuentos o cuotas se ven en el paso de pago.</p>
-          </section>
-
-          <section className="grid grid-cols-2 gap-3">
-            <input className={campo} placeholder="Nombre" autoComplete="given-name" value={cliente.nombre} onChange={set('nombre')} />
-            <input className={campo} placeholder="Apellido" autoComplete="family-name" value={cliente.apellido} onChange={set('apellido')} />
-            <input className={`${campo} col-span-2`} type="email" placeholder="Email" autoComplete="email" value={cliente.email} onChange={set('email')} />
-            <input className={`${campo} col-span-2`} type="tel" placeholder="Teléfono" autoComplete="tel" value={cliente.telefono} onChange={set('telefono')} />
-          </section>
-
-          <section className="space-y-2">
-            <h2 id="retiro" className="text-sm font-black text-slate-800">¿En qué sucursal retirás?</h2>
-            <div className="grid gap-2" role="radiogroup" aria-labelledby="retiro">
-              {SUCURSALES.map(s => (
-                <label key={s.id} className={`flex items-start gap-3 rounded-xl border-2 px-3 py-2.5 cursor-pointer focus-within:ring-2 focus-within:ring-[#1B4F8C]/40 ${sucursal === s.id ? 'border-[#1B4F8C] bg-blue-50/50' : 'border-slate-200 bg-white'}`}>
-                  <input type="radio" name="sucursal" value={s.id} checked={sucursal === s.id} onChange={() => setSucursal(s.id)} className="mt-1 accent-[#1B4F8C]" />
-                  <span>
-                    <span className="block text-sm font-black text-slate-800">{s.name}</span>
-                    <span className="block text-xs text-slate-500">{s.address}</span>
-                    <span className="block text-xs text-slate-500">{s.hours}</span>
-                  </span>
-                </label>
-              ))}
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="container mx-auto px-4 max-w-5xl py-8">
+      <h1 className="text-2xl font-black text-slate-800 mb-6">Finalizar compra</h1>
+      <div className="grid lg:grid-cols-[1fr_340px] gap-8 items-start">
+        <div className="space-y-8 min-w-0">
+          <Seccion n={1} titulo="Tus datos">
+            <div className="grid grid-cols-2 gap-3">
+              <input className={campo} placeholder="Nombre" aria-label="Nombre" autoComplete="given-name" value={cliente.nombre} onChange={set('nombre')} />
+              <input className={campo} placeholder="Apellido" aria-label="Apellido" autoComplete="family-name" value={cliente.apellido} onChange={set('apellido')} />
+              <input className={`${campo} col-span-2 sm:col-span-1`} type="email" placeholder="Email" aria-label="Email" autoComplete="email" value={cliente.email} onChange={set('email')} />
+              <input className={`${campo} col-span-2 sm:col-span-1`} type="tel" placeholder="Teléfono" aria-label="Teléfono" autoComplete="tel" value={cliente.telefono} onChange={set('telefono')} />
             </div>
-          </section>
-
-          <section className="space-y-3">
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de factura">
               {([['consumidor', 'Consumidor final'], ['a', 'Factura A']] as const).map(([tipo, label]) => (
                 <button key={tipo} type="button" role="radio" aria-checked={fact.tipo === tipo} onClick={() => setFact({ ...fact, tipo })}
@@ -110,39 +223,114 @@ export function PagarView({ items }: { items: CartItem[] }) {
               ))}
             </div>
             {fact.tipo === 'consumidor' ? (
-              <input className={campo} inputMode="numeric" placeholder="DNI (sin puntos)" value={fact.dni}
+              <input className={campo} inputMode="numeric" placeholder="DNI (sin puntos)" aria-label="DNI" value={fact.dni}
                 onChange={e => setFact({ ...fact, dni: e.target.value.replace(/\D/g, '').slice(0, 8) })} />
             ) : (
-              <>
-                <input className={campo} inputMode="numeric" placeholder="CUIT" value={formatoCuit(fact.cuit)}
+              <div className="space-y-3">
+                <input className={campo} inputMode="numeric" placeholder="CUIT" aria-label="CUIT" value={formatoCuit(fact.cuit)}
                   onChange={e => setFact({ ...fact, cuit: e.target.value.replace(/\D/g, '').slice(0, 11) })} />
-                <input className={campo} placeholder="Razón social" value={fact.razonSocial} onChange={e => setFact({ ...fact, razonSocial: e.target.value.slice(0, 120) })} />
-                <input className={campo} placeholder="Domicilio fiscal (calle y número)" value={fact.domicilio} onChange={e => setFact({ ...fact, domicilio: e.target.value.slice(0, 120) })} />
+                <input className={campo} placeholder="Razón social" aria-label="Razón social" value={fact.razonSocial} onChange={e => setFact({ ...fact, razonSocial: e.target.value.slice(0, 120) })} />
+                <input className={campo} placeholder="Domicilio fiscal (calle y número)" aria-label="Domicilio fiscal" value={fact.domicilio} onChange={e => setFact({ ...fact, domicilio: e.target.value.slice(0, 120) })} />
                 <div className="grid grid-cols-[1fr_96px] gap-2">
-                  <input className={campo} placeholder="Localidad" value={fact.localidad} onChange={e => setFact({ ...fact, localidad: e.target.value.slice(0, 80) })} />
-                  <input className={campo} placeholder="C. P." value={fact.codigoPostal} onChange={e => setFact({ ...fact, codigoPostal: e.target.value.slice(0, 8) })} />
+                  <input className={campo} placeholder="Localidad fiscal" aria-label="Localidad fiscal" value={fact.localidad} onChange={e => setFact({ ...fact, localidad: e.target.value.slice(0, 80) })} />
+                  <input className={campo} placeholder="C. P." aria-label="Código postal fiscal" value={fact.codigoPostal} onChange={e => setFact({ ...fact, codigoPostal: e.target.value.slice(0, 8) })} />
                 </div>
-                <select className={campo} value={fact.provincia} onChange={e => setFact({ ...fact, provincia: e.target.value })}>
+                <select className={campo} aria-label="Provincia fiscal" value={fact.provincia} onChange={e => setFact({ ...fact, provincia: e.target.value })}>
                   {PROVINCIAS.map(p => <option key={p}>{p}</option>)}
                 </select>
-              </>
+              </div>
             )}
-          </section>
+          </Seccion>
 
-          {error && <p role="alert" className="text-sm text-red-600 font-semibold">{error}</p>}
-          <button onClick={pagar} disabled={enviando}
-            className="w-full py-3.5 bg-[#E8593C] hover:bg-[#d14a2f] disabled:bg-slate-300 text-white font-black rounded-2xl transition-colors">
-            {enviando ? 'Procesando…' : transferencia ? 'Confirmar pedido' : 'Continuar al pago'}
-          </button>
+          <Seccion n={2} titulo="Entrega">
+            <div className="space-y-2" role="radiogroup" aria-label="Entrega">
+              <Opcion nombre="entrega" valor="retiro" elegido={tipoEntrega === 'retiro'} onElegir={() => elegirEntrega('retiro')}
+                icono={<MapPin className="w-5 h-5" />} titulo="Retiro en sucursal" derecha="Gratis">
+                <div className="space-y-2 border-t border-blue-100 pt-3" role="radiogroup" aria-label="Sucursal de retiro">
+                  {SUCURSALES.map(s => (
+                    <Opcion key={s.id} nombre="sucursal" valor={s.id} elegido={sucursal === s.id} onElegir={() => setSucursal(s.id)}
+                      titulo={s.name} detalle={<>{s.address}<br />{s.hours}</>} />
+                  ))}
+                </div>
+              </Opcion>
+              <Opcion nombre="entrega" valor="envio" elegido={tipoEntrega === 'envio'} onElegir={() => elegirEntrega('envio')}
+                icono={<Truck className="w-5 h-5" />} titulo="Envío a domicilio" detalle="El costo depende de la dirección">
+                <div className="space-y-3 border-t border-blue-100 pt-3">
+                  <input className={campo} placeholder="Calle y número" aria-label="Calle y número" autoComplete="address-line1" value={dir.calle} onChange={setD('calle')} />
+                  <input className={campo} placeholder="Piso, depto o referencias (opcional)" aria-label="Piso, depto o referencias" autoComplete="address-line2" value={dir.detalle} onChange={setD('detalle')} />
+                  <div className="grid grid-cols-[1fr_96px] gap-2">
+                    <input className={campo} placeholder="Localidad" aria-label="Localidad" autoComplete="address-level2" value={dir.localidad} onChange={setD('localidad')} />
+                    <input className={campo} placeholder="C. P." aria-label="Código postal" autoComplete="postal-code" value={dir.codigoPostal} onChange={setD('codigoPostal')} />
+                  </div>
+                  <select className={campo} aria-label="Provincia" autoComplete="address-level1" value={dir.provincia} onChange={setD('provincia')}>
+                    {PROVINCIAS.map(p => <option key={p}>{p}</option>)}
+                  </select>
+                  <div aria-live="polite" className="space-y-2">
+                    {envio.estado === 'falta' && <p className="text-xs text-slate-500">Completá localidad y código postal para ver el costo.</p>}
+                    {envio.estado === 'cargando' && <p className="text-xs text-slate-500">Calculando el envío…</p>}
+                    {envio.estado === 'error' && <p className="text-xs text-red-600 font-semibold">No pudimos calcular el envío. Revisá la dirección o probá de nuevo.</p>}
+                    {envio.estado === 'listo' && !envio.opciones.length && (
+                      <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">No tenemos una tarifa automática para este envío. Podés retirar en sucursal o consultarnos por WhatsApp.</p>
+                    )}
+                    {envio.opciones.map(o => (
+                      <Opcion key={o.codigo} nombre="opcion-envio" valor={o.codigo} elegido={opcion === o.codigo} onElegir={() => setOpcion(o.codigo)}
+                        titulo={o.titulo} derecha={o.costo ? fmt(o.costo) : 'Gratis'} />
+                    ))}
+                  </div>
+                </div>
+              </Opcion>
+            </div>
+          </Seccion>
+
+          <Seccion n={3} titulo="¿Cómo querés pagar?">
+            <div className="space-y-2" role="radiogroup" aria-label="Medio de pago">
+              <Opcion nombre="medio" valor="transferencia" elegido={medio === 'transferencia'} onElegir={() => setMedio('transferencia')}
+                icono={<Landmark className="w-5 h-5" />} titulo="Transferencia bancaria" detalle="Confirmás el pedido y te mostramos los datos de la cuenta"
+                derecha={<>{fmt(contado + costoEnvio)}<span className="block text-[10px] text-emerald-700">15% OFF</span></>} />
+              <Opcion nombre="medio" valor="tarjeta" elegido={medio === 'tarjeta'} onElegir={() => setMedio('tarjeta')}
+                icono={<CreditCard className="w-5 h-5" />} titulo="Tarjeta de débito o crédito" detalle="En 1 pago o en cuotas"
+                derecha={fmt(lista + costoEnvio)}>
+                <PlanesTarjeta monto={lista + costoEnvio} />
+              </Opcion>
+              <Opcion nombre="medio" valor="efectivo" elegido={medio === 'efectivo'} onElegir={() => setMedio('efectivo')} deshabilitado={tipoEntrega === 'envio'}
+                icono={<Banknote className="w-5 h-5" />} titulo="Efectivo en sucursal" detalle={tipoEntrega === 'envio' ? 'Solo con retiro en sucursal' : 'Pagás cuando retirás'}
+                derecha={<>{fmt(contado)}<span className="block text-[10px] text-emerald-700">15% OFF</span></>} />
+            </div>
+          </Seccion>
         </div>
-      )}
+
+        <aside className="bg-white border border-slate-200 rounded-2xl p-5 lg:sticky lg:top-40" aria-label="Resumen del pedido">
+          <h2 className="font-black text-slate-800 mb-3">Tu pedido</h2>
+          <ul className="space-y-2 text-sm max-h-64 overflow-y-auto">
+            {items.map(i => (
+              <li key={i.product.id} className="flex justify-between gap-3">
+                <span className="text-slate-700">{i.product.name} <span className="text-slate-500">×{i.quantity}</span></span>
+                <span className="font-bold shrink-0">{fmt(i.product.price * i.quantity)}</span>
+              </li>
+            ))}
+          </ul>
+          <dl className="text-sm border-t border-slate-200 mt-3 pt-3 space-y-1.5">
+            <div className="flex justify-between"><dt className="text-slate-600">Subtotal</dt><dd>{fmt(lista)}</dd></div>
+            {conDescuento && <div className="flex justify-between text-emerald-700 font-bold"><dt>15% OFF {medio === 'efectivo' ? 'efectivo' : 'transferencia'}</dt><dd>−{fmt(lista - contado)}</dd></div>}
+            <div className="flex justify-between"><dt className="text-slate-600">Entrega</dt>
+              <dd>{tipoEntrega === 'retiro' ? 'Retiro gratis' : elegida ? (costoEnvio ? fmt(costoEnvio) : 'Gratis') : 'A definir'}</dd></div>
+            <div className="flex justify-between items-baseline border-t border-slate-200 pt-2 text-slate-800"><dt className="font-black">Total</dt><dd className="font-black text-2xl">{fmt(total)}</dd></div>
+          </dl>
+          {medio === 'tarjeta' && <p className="text-xs text-slate-500 mt-1">El total final depende del plan: los descuentos e intereses se aplican al elegir las cuotas.</p>}
+          {error && <p role="alert" className="text-sm text-red-600 font-semibold mt-3">{error}</p>}
+          <button onClick={pagar} disabled={enviando}
+            className="w-full mt-4 py-3.5 bg-[#E8593C] hover:bg-[#d14a2f] disabled:bg-slate-300 text-white font-black rounded-2xl transition-colors">
+            {enviando ? 'Procesando…' : medio === 'tarjeta' ? 'Cargar tarjeta y elegir cuotas' : medio ? 'Confirmar pedido' : 'Pagar'}
+          </button>
+        </aside>
+      </div>
     </motion.div>
   );
 }
 
 /** Vuelta de Mobbex: confirma el pago y crea el pedido (si el webhook todavía no llegó). */
 export function ResultadoView({ onPagado }: { onPagado: () => void }) {
-  const [r, setR] = useState<{ estado: string; pedido?: string; total?: number; cuotas?: string; sucursal?: string } | 'error' | null>(null);
+  const [r, setR] = useState<{ estado: string; pedido?: string; total?: number; cuotas?: string; sucursal?: string; medio?: string } | 'error' | null>(null);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -151,7 +339,7 @@ export function ResultadoView({ onPagado }: { onPagado: () => void }) {
         const t = JSON.parse(sessionStorage.getItem('samaco_transferencia') ?? 'null');
         if (!t?.pedido) throw new Error();
         onPagado();
-        setR({ estado: 'transferencia', pedido: t.pedido, total: t.total, sucursal: t.sucursal, cuotas: t.instrucciones ?? '' });
+        setR({ estado: 'transferencia', pedido: t.pedido, total: t.total, sucursal: t.sucursal, cuotas: t.instrucciones ?? '', medio: t.medio });
       } catch { setR('error'); }
       return;
     }
@@ -180,7 +368,7 @@ export function ResultadoView({ onPagado }: { onPagado: () => void }) {
             <h1 className="text-2xl font-black text-slate-800 mb-2">¡Pedido {r.pedido} confirmado!</h1>
             <p className="text-slate-600">Total a pagar: <strong>{fmt(r.total ?? 0)}</strong> (con 15% OFF)</p>
             {r.sucursal && <p className="text-slate-600">Retirás en <strong>{r.sucursal}</strong></p>}
-            <p className="text-sm text-slate-600 mt-4 whitespace-pre-line">{r.cuotas || 'Te enviamos por mail los datos para transferir. Cuando acreditemos el pago, preparamos tu pedido para retirar.'}</p>
+            <p className="text-sm text-slate-600 mt-4 whitespace-pre-line">{r.medio === 'efectivo' ? 'Pagás en efectivo en la sucursal cuando retirás.' : r.cuotas || 'Te enviamos por mail los datos para transferir. Cuando acreditemos el pago, preparamos tu pedido.'}</p>
           </>
         )
         : r.estado === 'creado' || r.estado === 'existente' ? (

@@ -15,7 +15,7 @@ async function procesar(request: Request) {
     if (request.method === 'POST' && (r.estado === 'procesando' || !r.pago)) return respuesta(503, { ok: false, error: 'Todavía sin resolver.' });
     return respuesta(200, {
       ok: true,
-      sucursal: sucursalPorId(pendiente.sucursal)?.name,
+      sucursal: pendiente.entrega.tipo === 'retiro' ? sucursalPorId(pendiente.entrega.sucursal)?.name : undefined,
       estado: r.estado,
       ...('pedido' in r ? { pedido: r.pedido } : {}),
       ...(r.pago ? { total: r.pago.total, cuotas: r.pago.cuotasDescripcion || `${r.pago.cuotas} cuota(s)` } : {}),

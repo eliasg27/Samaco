@@ -2,6 +2,7 @@
 // en cualquier orden, más de una vez): por eso se crea con candado (ver candado.ts) y se marca con el tag `mbx-<referencia>`.
 import { admin } from './shopify.js';
 import { ResultadoIncierto, unaSolaVez } from './candado.js';
+import { codigoProvincia, direccionEnTexto, type Direccion, type MedioCheckout, type OpcionEnvio } from '../../src/lib/entrega.js';
 import { sucursalPorId } from '../../src/lib/sucursales.js';
 import { consultarPago, modoTest, type PagoMobbex } from './mobbex.js';
 
@@ -12,9 +13,14 @@ export interface PedidoPendiente {
   cliente: { nombre: string; apellido: string; email: string; telefono: string; dni: string };
   /** Atributos de facturación (los mismos del carrito: tipo_factura, dni/cuit, razón social…). */
   atributos: { key: string; value: string }[];
-  /** Id de la sucursal donde retira (src/lib/sucursales.ts). */
-  sucursal: string;
+  medio: MedioCheckout;
+  entrega: Entrega;
 }
+
+export type Entrega =
+  /** sucursal = id de src/lib/sucursales.ts */
+  | { tipo: 'retiro'; sucursal: string }
+  | { tipo: 'envio'; direccion: Direccion; opcion: OpcionEnvio };
 
 export type ResultadoPedido =
   | { estado: 'creado' | 'existente'; pedido: string; pago: PagoMobbex }
@@ -58,6 +64,10 @@ async function ordenar(entrada: Record<string, unknown> & { tags: string[] }, ya
     if (!yaPagado) throw new SinStock();
     r = await enviar({ ...order, tags: [...order.tags, 'sin-stock'] }, 'DECREMENT_IGNORING_POLICY');
   }
+  if (!r.order && yaPagado && r.userErrors.some((e) => /address|province|zip|city/i.test(e.message))) {
+    order = { ...order, shippingAddress: undefined, tags: [...order.tags, 'revisar-contacto'] };
+    r = await enviar(order, 'DECREMENT_OBEYING_POLICY');
+  }
   if (!r.order) throw new Error(`orderCreate: ${err(r.userErrors) || 'sin pedido'}`);
   if (r.userErrors.length) console.error('[pedido]', r.order.name, err(r.userErrors));
   return r.order.name;
@@ -70,9 +80,30 @@ const atributosEntrega = (p: PedidoPendiente) => [
   { key: 'contacto', value: `${p.cliente.nombre} ${p.cliente.apellido}` },
   { key: 'email', value: p.cliente.email },
   { key: 'telefono', value: p.cliente.telefono },
-  { key: 'retiro', value: 'Retiro en sucursal' },
-  { key: 'sucursal_retiro', value: sucursalPorId(p.sucursal)?.name ?? p.sucursal },
+  ...(p.entrega.tipo === 'retiro'
+    ? [
+        { key: 'entrega', value: 'Retiro en sucursal' },
+        { key: 'sucursal_retiro', value: sucursalPorId(p.entrega.sucursal)?.name ?? p.entrega.sucursal },
+      ]
+    : [
+        { key: 'entrega', value: `Envío a domicilio (${p.entrega.opcion.titulo})` },
+        { key: 'direccion_entrega', value: direccionEnTexto(p.entrega.direccion) },
+      ]),
 ];
+
+/** Dirección y costo de envío como los espera Shopify. Nada si retira en sucursal. */
+function camposEnvio(p: PedidoPendiente) {
+  if (p.entrega.tipo !== 'envio') return {};
+  const { direccion: d, opcion } = p.entrega;
+  return {
+    shippingAddress: {
+      firstName: p.cliente.nombre, lastName: p.cliente.apellido, address1: d.calle.trim(), address2: d.detalle.trim() || undefined,
+      city: d.localidad.trim(), provinceCode: codigoProvincia(d.provincia), countryCode: 'AR', zip: d.codigoPostal.trim().toUpperCase(),
+    },
+    shippingLines: [{ title: opcion.titulo, code: opcion.codigo, priceSet: { shopMoney: { amount: opcion.costo.toFixed(2), currencyCode: 'ARS' } } }],
+  };
+}
+const costoEnvio = (p: PedidoPendiente) => (p.entrega.tipo === 'envio' ? p.entrega.opcion.costo : 0);
 
 export async function crearPedidoSiPagado(p: PedidoPendiente): Promise<ResultadoPedido> {
   const pago = await consultarPago(p.ref);
@@ -90,8 +121,8 @@ export async function crearOrden(p: PedidoPendiente, pago: PagoMobbex): Promise<
 }
 
 function ordenPagada(p: PedidoPendiente, pago: PagoMobbex, tag: string) {
-  const subtotal = p.lineas.reduce((a, l) => a + l.precio * l.cantidad, 0);
-  // Lo que cobró Mobbex puede ser menor (descuento por 1 pago) o mayor (interés de cuotas) que la suma de precios.
+  const subtotal = p.lineas.reduce((a, l) => a + l.precio * l.cantidad, 0) + costoEnvio(p);
+  // Lo que cobró Mobbex puede ser menor (descuento por 1 pago) o mayor (interés de cuotas) que productos + envío.
   const diferencia = Math.round((pago.total - subtotal) * 100) / 100;
   const money = (n: number) => ({ shopMoney: { amount: n.toFixed(2), currencyCode: 'ARS' } });
 
@@ -122,6 +153,7 @@ function ordenPagada(p: PedidoPendiente, pago: PagoMobbex, tag: string) {
       ...atributosEntrega(p),
     ],
     lineItems,
+    ...camposEnvio(p),
     ...(diferencia < -0.009
       ? { discountCode: { itemFixedDiscountCode: { code: `Descuento ${pago.cuotasDescripcion || 'Mobbex'}`, amountSet: money(-diferencia) } } }
       : {}),
@@ -136,6 +168,7 @@ function ordenPagada(p: PedidoPendiente, pago: PagoMobbex, tag: string) {
 export async function crearOrdenTransferencia(p: PedidoPendiente): Promise<string | null> {
   const money = (n: number) => ({ shopMoney: { amount: n.toFixed(2), currencyCode: 'ARS' } });
   const tag = `ref-${p.ref}`;
+  const medio = p.medio === 'efectivo' ? 'Efectivo en sucursal (15% OFF)' : 'Transferencia (15% OFF)';
   const r = await unaSolaVez(p.ref, () => buscarPorTag(tag), () => ordenar({
       email: p.cliente.email,
       phone: p.cliente.telefono || undefined,
@@ -145,15 +178,16 @@ export async function crearOrdenTransferencia(p: PedidoPendiente): Promise<strin
       test: modoTest(),
       sourceName: 'checkout-propio',
       sourceIdentifier: p.ref,
-      tags: ['transferencia', 'checkout-propio', tag],
-      note: 'Transferencia o efectivo (15% OFF). Pendiente de pago.',
+      tags: [p.medio, 'checkout-propio', tag],
+      note: `${medio}. Pendiente de pago.`,
       customer: { toUpsert: { email: p.cliente.email, firstName: p.cliente.nombre, lastName: p.cliente.apellido } },
       customAttributes: [
         ...p.atributos,
-        { key: 'medio_pago', value: 'Transferencia o efectivo (15% OFF)' },
+        { key: 'medio_pago', value: medio },
         ...atributosEntrega(p),
       ],
       lineItems: p.lineas.map((l) => ({ variantId: l.variantId, quantity: l.cantidad, priceSet: money(l.precio) })),
+      ...camposEnvio(p),
     }, false));
   return r?.pedido ?? null;
 }

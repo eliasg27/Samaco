@@ -15,7 +15,6 @@ import { slugify } from './lib/slug';
 import { aplanarCategorias } from './lib/categorias';
 import { limpiarHtml } from './lib/html';
 import { View, Product, CartItem, Category } from './types';
-import { commerce } from './services';
 import { useCategories, useProductByHandle, useProducts, useProductsByIds, useProductSearch } from './services/hooks';
 import { useProfesional } from './profesionales/context';
 import { CirculoView } from './profesionales/CirculoView';
@@ -28,10 +27,6 @@ import { FinanciacionView } from './financiacion/FinanciacionView';
 import { CalculadoraCuotas, sinImpuestosNacionales } from './financiacion/simulador';
 import { conVigencia, descuentoTransferencia } from './financiacion/data';
 import { MARCAS } from './contenido/marcas';
-import {
-  ATRIBUTO_DESCUENTO_SCALA, FACTURACION_VACIA, MEDIOS_PAGO, PROVINCIAS, type MedioPago, aAtributos, formatoCuit, validarFacturacion,
-  type CampoFacturacion, type DatosFacturacion, type ErroresFacturacion,
-} from './lib/facturacion';
 import { useContenido, useLogoMarca, type BaldosaMosaico, type Vidriera } from './contenido';
 import { LogosPago } from './financiacion/logos';
 import { WHATSAPP, WHATSAPP_VISIBLE, waLink } from './contacto';
@@ -240,99 +235,10 @@ interface MiniCartProps {
   navigateTo: (v: View, p?: Product, c?: string) => void;
 }
 
-/** Datos de facturación en el carrito (solo lo que el checkout no pide): DNI (consumidor final) o CUIT + razón social + domicilio fiscal (Factura A). */
-const FormFacturacion = ({ datos, onChange, errores, completo, abierto, onAbrir }: {
-  datos: DatosFacturacion; onChange: (d: DatosFacturacion) => void; errores: ErroresFacturacion;
-  completo: boolean; abierto: boolean; onAbrir: (abrir: boolean) => void;
-}) => {
-  const set = <K extends keyof DatosFacturacion>(k: K, v: DatosFacturacion[K]) => onChange({ ...datos, [k]: v });
-  const esA = datos.tipo === 'a';
-  const control = (k?: CampoFacturacion) =>
-    `w-full bg-white border-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-[#1B4F8C] ${k && errores[k] ? 'border-red-300' : 'border-slate-200'}`;
-  const Campo = ({ k, label, children }: { k?: CampoFacturacion; label: string; children: React.ReactNode }) => (
-    <label className="block">
-      <span className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{label}</span>
-      {children}
-      {k && errores[k] && <span role="alert" className="block text-[11px] text-red-600 font-semibold mt-1">{errores[k]}</span>}
-    </label>
-  );
-  const subtitulo = 'text-[11px] font-black text-[#1B4F8C] uppercase tracking-widest pt-1';
-  return (
-    <section className="bg-slate-50 rounded-2xl" aria-label="Datos de facturación">
-      {/* Plegado por defecto para no tapar el carrito: una línea con el resumen. */}
-      <button type="button" onClick={() => onAbrir(!abierto)} aria-expanded={abierto}
-        className="w-full flex items-center gap-3 p-4 text-left">
-        <Building2 className="w-4 h-4 text-[#1B4F8C] shrink-0" />
-        <span className="flex-1 min-w-0">
-          <span className="block font-black text-slate-800 text-sm">Datos de facturación</span>
-          <span className={`block text-[11px] font-semibold truncate ${completo ? 'text-slate-500' : Object.keys(errores).length ? 'text-red-600' : 'text-[#E8593C]'}`}>
-            {completo
-              ? (esA ? `Factura A · ${datos.razonSocial.trim()}` : `Consumidor final · DNI ${datos.dni}`)
-              : Object.keys(errores).length ? 'Faltan datos para continuar' : 'Completalos para pagar'}
-          </span>
-        </span>
-        {completo && !abierto && <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
-        <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${abierto ? 'rotate-180' : ''}`} />
-      </button>
-      {abierto && (
-      <div className="px-4 pb-4 space-y-3">
-
-      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de factura">
-        {([['consumidor', 'Consumidor final'], ['a', 'Factura A']] as const).map(([tipo, label]) => (
-          <button key={tipo} type="button" role="radio" aria-checked={datos.tipo === tipo} onClick={() => set('tipo', tipo)}
-            className={`py-2 rounded-xl border-2 text-xs font-black transition-colors
-              ${datos.tipo === tipo ? 'border-[#1B4F8C] bg-[#1B4F8C] text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-[#1B4F8C]'}`}>
-            {label}
-          </button>
-        ))}
-      </div>
-      {!esA ? (
-        Campo({ k: 'dni', label: 'DNI *', children:
-          <input inputMode="numeric" autoComplete="off" placeholder="Sin puntos, ej: 30123456" value={datos.dni}
-            onChange={e => set('dni', e.target.value.replace(/\D/g, '').slice(0, 8))} className={control('dni')} /> })
-      ) : (
-        <>
-          {Campo({ k: 'cuit', label: 'CUIT *', children:
-            <input inputMode="numeric" autoComplete="off" placeholder="20-12345678-9" value={formatoCuit(datos.cuit)}
-              onChange={e => set('cuit', e.target.value.replace(/\D/g, '').slice(0, 11))} className={control('cuit')} /> })}
-          {Campo({ k: 'razonSocial', label: 'Razón social *', children:
-            <input autoComplete="organization" placeholder="Ej: Constructora Andes S.A." value={datos.razonSocial}
-              onChange={e => set('razonSocial', e.target.value.slice(0, 120))} className={control('razonSocial')} /> })}
-          <p className={subtitulo}>Domicilio fiscal</p>
-          {Campo({ k: 'domicilio', label: `Calle y número *`, children:
-            <input autoComplete="street-address" placeholder="Ej: Av. San Martín 1234, piso 2" value={datos.domicilio}
-              onChange={e => set('domicilio', e.target.value.slice(0, 120))} className={control('domicilio')} /> })}
-          <div className="grid grid-cols-[1fr_96px] gap-2">
-            {Campo({ k: 'localidad', label: `Localidad *`, children:
-              <input autoComplete="address-level2" placeholder="Ej: Godoy Cruz" value={datos.localidad}
-                onChange={e => set('localidad', e.target.value.slice(0, 80))} className={control('localidad')} /> })}
-            {Campo({ k: 'codigoPostal', label: `C. P. *`, children:
-              <input autoComplete="postal-code" placeholder="5500" value={datos.codigoPostal}
-                onChange={e => set('codigoPostal', e.target.value.slice(0, 8))} className={control('codigoPostal')} /> })}
-          </div>
-          {Campo({ label: `Provincia *`, children:
-            <select value={datos.provincia} onChange={e => set('provincia', e.target.value)} className={control()}>
-              {PROVINCIAS.map(p => <option key={p} value={p}>{p}</option>)}
-            </select> })}
-        </>
-      )}
-
-
-      <p className="text-[10px] text-slate-400">La factura se emite con estos datos. Quedan guardados en este navegador para tu próxima compra.</p>
-      <button type="button" onClick={() => onAbrir(false)}
-        className="w-full py-2.5 rounded-xl border-2 border-[#1B4F8C] text-[#1B4F8C] text-xs font-black hover:bg-[#1B4F8C] hover:text-white transition-colors">
-        Listo
-      </button>
-      </div>
-      )}
-    </section>
-  );
-};
-
 const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartProps) => {
   const total = cartItems.reduce((acc, i) => acc + i.product.cashPrice * i.quantity, 0);
   const totalLista = cartItems.reduce((acc, i) => acc + i.product.price * i.quantity, 0);
-  // El pago es el checkout propio (/pagar): ahí se piden los datos y se paga. Acá solo se elige el medio.
+  // El pago es el checkout propio (/pagar): ahí se eligen entrega y medio de pago.
   return (
     <AnimatePresence>
       {isOpen && (
@@ -378,7 +284,7 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
                   <div className="flex-1 min-w-0">
                     <p className="text-[10px] text-slate-400 font-bold uppercase">{item.product.brand}</p>
                     <p className="text-xs font-semibold text-slate-800 leading-tight line-clamp-2">{item.product.name}</p>
-                    <p className="text-sm font-black text-[#1B4F8C] mt-1">{fmt(item.product.cashPrice)}</p>
+                    <p className="text-sm font-black text-[#1B4F8C] mt-1">{fmt(item.product.price)}</p>
                   </div>
                   <div className="flex flex-col items-end justify-between">
                     <button onClick={() => onRemove(item.product.id)} aria-label="Eliminar" className="text-slate-300 hover:text-red-400 transition-colors">
@@ -396,26 +302,21 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
 
             {cartItems.length > 0 && (
               <div className="border-t border-slate-100 px-6 py-5 space-y-3">
-                {/* Un botón por medio de pago: el 15% lo aplica Scala con el atributo _scaladiscount (ver lib/facturacion.ts). */}
-                <a href="/pagar?medio=transferencia"
-                  className="w-full py-3 px-4 bg-[#E8593C] hover:bg-[#d14a2f] text-white rounded-2xl transition-colors shadow-lg text-left flex items-center justify-between gap-3">
-                  <span>
-                    <span className="block font-black text-sm">Pagar con transferencia o efectivo</span>
-                    <span className="block text-[11px] font-semibold text-white/85">Depósito bancario o efectivo en sucursal</span>
-                  </span>
-                  <span className="text-right shrink-0">
-                    <span className="block font-black text-base">{fmt(total)}</span>
-                    <span className="inline-block text-[10px] font-black bg-white text-[#E8593C] rounded px-1.5">15% OFF</span>
-                  </span>
-                </a>
-                <a href="/pagar?medio=tarjeta"
-                  className="w-full py-3 px-4 border-2 border-slate-200 hover:border-[#1B4F8C] text-slate-700 rounded-2xl transition-colors text-left flex items-center justify-between gap-3">
-                  <span>
-                    <span className="block font-black text-sm">Pagar con tarjeta</span>
-                    <span className="block text-[11px] font-semibold text-slate-500">Débito o crédito: 1 pago con descuento o en cuotas</span>
-                  </span>
-                  <span className="block font-black text-base text-[#1B4F8C] shrink-0">{fmt(totalLista)}</span>
-                </a>
+                <div>
+                  <p className="flex items-baseline justify-between text-slate-800">
+                    <span className="text-sm font-bold">Total</span>
+                    <span className="text-xl font-black">{fmt(totalLista)}</span>
+                  </p>
+                  <p className="flex items-baseline justify-between text-emerald-700 text-xs font-bold">
+                    <span>Con transferencia o efectivo</span>
+                    <span>{fmt(total)}</span>
+                  </p>
+                </div>
+                {/* El medio de pago y la entrega se eligen en /pagar. */}
+                <Enlace ir={['pagar']} despues={onClose}
+                  className="w-full py-3.5 bg-[#E8593C] hover:bg-[#d14a2f] text-white font-black rounded-2xl transition-colors shadow-lg flex items-center justify-center">
+                  Pagar
+                </Enlace>
                 <a
                   href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
                     'Hola Samaco! Quiero consultar disponibilidad y coordinar entrega:\n\n' +
