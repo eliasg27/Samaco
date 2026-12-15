@@ -25,6 +25,10 @@ export interface Compra {
   envio: number;
   /** Datos para transferir (solo si falta pagar). */
   instrucciones?: string;
+  /** Solo en transferencias sin acreditar: si ya subió el comprobante. */
+  comprobante?: 'falta' | 'enviado';
+  /** Entregado, cancelado o reembolsado: se muestra cerrado. */
+  terminado?: boolean;
   seguimiento?: { numero: string; url?: string }[];
 }
 

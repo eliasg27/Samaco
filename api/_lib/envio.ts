@@ -1,5 +1,6 @@
 // Costo de envío: se le pregunta a Shopify armando un carrito con la dirección (Storefront API). Así valen las mismas
 // zonas y tarifas que se cargan en Shopify → Configuración → Envío y entrega, sin repetirlas en el código.
+import { m2DeVariantes } from './cajas.js';
 import { codigoProvincia, type Direccion, type OpcionEnvio } from '../../src/lib/entrega.js';
 
 /** Nombres que Shopify trae en inglés si no se cambian en la configuración. */
@@ -8,10 +9,13 @@ const TITULOS: Record<string, string> = { 'Local Delivery': 'Entrega a domicilio
 interface Opcion { code: string | null; title: string | null; deliveryMethodType: string; estimatedCost: { amount: string } }
 
 /** Opciones para esa dirección, de menor a mayor costo. Vacío = Shopify no tiene tarifa para ese destino o ese monto. */
-export async function cotizarEnvio(lineas: { variantId: string; cantidad: number }[], d: Direccion): Promise<OpcionEnvio[]> {
+export async function cotizarEnvio(pedidas: { variantId: string; cantidad: number }[], d: Direccion): Promise<OpcionEnvio[]> {
   const dominio = process.env.SHOPIFY_STORE_DOMAIN ?? process.env.VITE_SHOPIFY_STORE_DOMAIN;
   const token = process.env.VITE_SHOPIFY_STOREFRONT_TOKEN;
   if (!dominio || !token) throw new Error('Faltan las variables de la Storefront API');
+  // Los cerámicos tienen el precio por m²: se cotizan los m² (no las cajas) para que el monto del pedido sea el real.
+  const m2 = await m2DeVariantes(pedidas.map((l) => l.variantId));
+  const lineas = pedidas.map((l) => ({ ...l, cantidad: Math.max(1, Math.floor(l.cantidad * (m2.get(l.variantId) ?? 1))) }));
   const res = await fetch(`https://${dominio}/api/2026-10/graphql.json`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Shopify-Storefront-Access-Token': token },

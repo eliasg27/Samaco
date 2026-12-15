@@ -13,6 +13,8 @@ import { PagarView, ResultadoView } from './checkout/PagarView';
 import { CuentaView, Ingreso, VueltaCuenta } from './cuenta/CuentaView';
 import { useFavoritos } from './cuenta/favoritos';
 import { Campanita } from './cuenta/Campanita';
+import { cajas, MetrosACajas, ResultadoPisos, usePisos } from './catalogo/Cajas';
+import { fmtM2 } from './lib/caja';
 import { cerrarSesion, cuentasDisponibles, destinoLogin, haySesion, iniciarLogin, saliendo } from './lib/sesion';
 import { CPS, parseRoute, paths, Route, VIEW_PATHS } from './routes';
 import { slugify } from './lib/slug';
@@ -53,6 +55,8 @@ const WHY_SAMACO = [
 // ─────────────────────────────────────────────
 
 const fmt = (n: number) => '$' + n.toLocaleString('es-AR');
+/** Cerámicos: el precio se muestra por m² (se venden por caja entera). */
+const porM2 = (p: Product, precio: number) => (p.m2PorCaja ? `${fmt(Math.round(precio / p.m2PorCaja))}/m²` : fmt(precio));
 
 // ─────────────────────────────────────────────
 // STAR RATING
@@ -194,15 +198,16 @@ const ProductCard = ({ product, onClick, onAddToCart, isFavorite, onToggleFavori
       <h3 className="text-sm font-semibold text-slate-800 leading-snug line-clamp-2 mb-3 flex-1"><Enlace ir={['product', product]}>{product.name}</Enlace></h3>
       <div className="mb-4 space-y-0.5">
         <div className="text-emerald-600 font-black text-lg leading-none">
-          {fmt(product.cashPrice)}
+          {porM2(product, product.cashPrice)}
           <span className="text-xs font-normal text-slate-400 ml-1">con transferencia</span>
           <span className="ml-1 text-[10px] text-emerald-600 font-bold">−15%</span>
         </div>
+        {product.m2PorCaja && <p className="text-[11px] font-semibold text-slate-600">Caja de {fmtM2(product.m2PorCaja)}: {fmt(product.cashPrice)}</p>}
         <p className="text-[11px] text-slate-500">
           o {product.installments} cuotas de <span className="font-semibold text-[#E8593C]">{fmt(product.installmentPrice ?? 0)}</span>
         </p>
-        <p className="text-[10px] text-slate-400">Precio de lista: {fmt(product.listPrice)}</p>
-        <p className="text-[9px] text-slate-400">Sin imp. nacionales: {fmt(sinImpuestosNacionales(product.price))}</p>
+        <p className="text-[10px] text-slate-400">Precio de lista: {porM2(product, product.listPrice)}</p>
+        <p className="text-[9px] text-slate-400">Sin imp. nacionales: {porM2(product, sinImpuestosNacionales(product.price))}</p>
       </div>
       <div className="flex gap-2">
         <button
@@ -211,7 +216,7 @@ const ProductCard = ({ product, onClick, onAddToCart, isFavorite, onToggleFavori
           className="flex-1 py-2.5 bg-[#1B4F8C] hover:bg-[#163f70] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-bold rounded-xl transition-colors flex items-center justify-center gap-2"
         >
           <ShoppingCart className="w-3.5 h-3.5" />
-          {product.stockStatus === 'out_of_stock' ? 'Sin stock' : 'Agregar'}
+          {product.stockStatus === 'out_of_stock' ? 'Sin stock' : product.m2PorCaja ? 'Agregar caja' : 'Agregar'}
         </button>
         {onToggleCompare && (
           <button
@@ -305,7 +310,8 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
                   <div className="flex-1 min-w-0">
                     <p className="text-[10px] text-slate-400 font-bold uppercase">{item.product.brand}</p>
                     <p className="text-xs font-semibold text-slate-800 leading-tight line-clamp-2">{item.product.name}</p>
-                    <p className="text-sm font-black text-[#1B4F8C] mt-1">{fmt(item.product.price)}</p>
+                    <p className="text-sm font-black text-[#1B4F8C] mt-1">{fmt(item.product.price)}{item.product.m2PorCaja && <span className="text-xs font-semibold text-slate-500"> / caja</span>}</p>
+                    {item.product.m2PorCaja && <p className="text-[11px] text-slate-600">{cajas(item.quantity)} · {fmtM2(item.quantity * item.product.m2PorCaja)}</p>}
                   </div>
                   <div className="flex flex-col items-end justify-between">
                     <button onClick={() => onRemove(item.product.id)} aria-label="Eliminar" className="text-slate-300 hover:text-red-400 transition-colors">
@@ -341,7 +347,7 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
                 <a
                   href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
                     'Hola Samaco! Quiero consultar disponibilidad y coordinar entrega:\n\n' +
-                    cartItems.map(i => `• ${i.product.name} (x${i.quantity}) — ${fmt(i.product.cashPrice * i.quantity)}`).join('\n') +
+                    cartItems.map(i => `• ${i.product.name} (${i.product.m2PorCaja ? `${cajas(i.quantity)}, ${fmtM2(i.quantity * i.product.m2PorCaja)}` : `x${i.quantity}`}) — ${fmt(i.product.cashPrice * i.quantity)}`).join('\n') +
                     `\n\nTotal estimado: ${fmt(total)}\n\n¿Pueden confirmar stock?`
                   )}`}
                   target="_blank" rel="noreferrer"
@@ -473,7 +479,6 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
                       {sugCategories.map(c => (
                         <button key={c.id} type="button" onMouseDown={() => navigateTo('category', undefined, c.name)}
                           className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 transition-colors text-left">
-                          <span className="text-xl">{c.icon}</span>
                           <span className="text-sm font-semibold text-slate-700">{c.name}</span>
                         </button>
                       ))}
@@ -488,7 +493,7 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
                           <img src={p.image} alt="" referrerPolicy="no-referrer" className="w-10 h-10 object-contain bg-slate-100 rounded-lg p-1 shrink-0" />
                           <div className="min-w-0">
                             <p className="text-xs font-semibold text-slate-800 truncate">{p.name}</p>
-                            <p className="text-[10px] text-slate-400">{p.brand} · {fmt(p.cashPrice)}</p>
+                            <p className="text-[10px] text-slate-400">{p.brand} · {porM2(p, p.cashPrice)}</p>
                           </div>
                         </button>
                       ))}
@@ -629,17 +634,16 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
             <motion.nav initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
               aria-label="Menú móvil"
-              className="fixed top-0 left-0 h-full w-4/5 max-w-xs bg-white z-[151] flex flex-col shadow-2xl">
-              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+              className="fixed top-0 left-0 h-dvh w-4/5 max-w-xs bg-white z-[151] overflow-y-auto overscroll-contain shadow-2xl">
+              <div className="sticky top-0 bg-white flex items-center justify-between px-5 py-4 border-b border-slate-100">
                 <img src="/logo-samaco.png" alt="Samaco" width={791} height={217} className="h-7 w-auto" />
                 <button onClick={() => setMobileOpen(false)} aria-label="Cerrar menú"><X className="w-5 h-5 text-slate-500" /></button>
               </div>
-              <div className="overflow-y-auto flex-1 py-4">
+              <div className="py-4">
                 <p className="px-5 text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Categorías</p>
                 {categories.map(cat => (
                   <Enlace key={cat.id} ir={['category', undefined, cat.name]} despues={() => setMobileOpen(false)}
                     className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50 transition-colors text-left">
-                    <span className="text-xl">{cat.icon}</span>
                     <span className={`font-semibold text-sm ${cat.name === 'Ofertas' ? 'text-[#E8593C]' : 'text-slate-700'}`}>{cat.name}</span>
                   </Enlace>
                 ))}
@@ -808,7 +812,7 @@ function CategoriasDestacadas({ categories, navigateTo }: { categories: Category
       <span className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-slate-100 overflow-hidden flex items-center justify-center ring-0 group-hover:ring-4 ring-[#1B4F8C]/15 transition-all">
         {cat.image
           ? <img src={cat.image} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" />
-          : <span aria-hidden className="text-3xl">{cat.icon}</span>}
+          : <span aria-hidden className="text-3xl font-black text-[#1B4F8C]">{cat.name[0]}</span>}
       </span>
       <span className={`text-xs md:text-sm font-semibold leading-tight ${cat.name === 'Ofertas' ? 'text-[#E8593C]' : 'text-slate-600 group-hover:text-[#1B4F8C]'}`}>{cat.name}</span>
     </Enlace>
@@ -1581,9 +1585,10 @@ function ProductDetailView({ product, ctx, quantity, setQuantity, activeTab, set
                   <div>
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Transferencia bancaria</p>
                     <p className="flex items-center gap-2 leading-none">
-                      <span className="text-3xl font-black text-emerald-600">{fmt(product.cashPrice)}</span>
+                      <span className="text-3xl font-black text-emerald-600">{porM2(product, product.cashPrice)}</span>
                       <span className="text-[10px] bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-full">−15%</span>
                     </p>
+                    {product.m2PorCaja && <p className="text-sm font-bold text-slate-700 mt-2">Caja de {fmtM2(product.m2PorCaja)}: {fmt(product.cashPrice)}</p>}
                   </div>
                   {/* CSS tooltip */}
                   <div className="price-tooltip">
@@ -1601,21 +1606,23 @@ function ProductDetailView({ product, ctx, quantity, setQuantity, activeTab, set
                 </div>
                 <div className="space-y-2.5 border-t border-slate-200 pt-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-slate-600 font-medium">{product.installments} cuotas sin interés</span>
+                    <span className="text-sm text-slate-600 font-medium">{product.installments} cuotas sin interés{product.m2PorCaja ? ' (por caja)' : ''}</span>
                     <span className="text-lg font-black text-[#E8593C]">
-                      {fmt(product.installmentPrice ?? 0)}<span className="text-xs font-normal text-slate-400 ml-1">/ cuota</span>
+                      <span className="whitespace-nowrap">{fmt(product.installmentPrice ?? 0)}<span className="text-xs font-normal text-slate-400 ml-1">/ cuota</span></span>
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-slate-400">Precio de lista</span>
-                    <span className="text-sm text-slate-400">{fmt(product.listPrice)}</span>
+                    <span className="text-sm text-slate-400">{porM2(product, product.listPrice)}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-xs text-slate-400">Precio sin impuestos nacionales</span>
-                    <span className="text-xs text-slate-400">{fmt(sinImpuestosNacionales(product.price))}</span>
+                    <span className="text-xs text-slate-400">{porM2(product, sinImpuestosNacionales(product.price))}</span>
                   </div>
                 </div>
               </div>
+
+              {product.m2PorCaja && <MetrosACajas key={product.id} m2={product.m2PorCaja} cantidad={quantity} onCantidad={setQuantity} />}
 
               {/* Quantity + cart */}
               <div className="flex gap-3 mb-4">
@@ -1752,8 +1759,21 @@ function ProductDetailView({ product, ctx, quantity, setQuantity, activeTab, set
 // CALCULADORA VIEW
 // ─────────────────────────────────────────────
 
+const Slider = ({ label, val, set, unit, min, max, step }: { label: string; val: number; set: (n:number)=>void; unit: string; min: number; max: number; step: number }) => (
+  <div>
+    <div className="flex justify-between mb-1.5">
+      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{label}</label>
+      <span className="text-sm font-black text-[#1B4F8C]">{val} {unit}</span>
+    </div>
+    <input type="range" min={min} max={max} step={step} value={val}
+      onChange={e => set(+e.target.value)} className="w-full accent-[#1B4F8C]" />
+    <div className="flex justify-between text-[10px] text-slate-300 mt-0.5"><span>{min}{unit}</span><span>{max}{unit}</span></div>
+  </div>
+);
+
 function CalculadoraView({ ctx }: { ctx: AppCtx }) {
-  const { navigateTo } = ctx;
+  const { navigateTo, addToCart } = ctx;
+  const { categoria: categoriaPisos, pisos } = usePisos();
   type CalcId = 'hormigon' | 'revoque' | 'pintura' | 'pisos' | 'hierro';
   const [activeCalc, setActiveCalc] = useState<CalcId>('hormigon');
   const [hLargo,   setHLargo]   = useState(5);
@@ -1777,7 +1797,6 @@ function CalculadoraView({ ctx }: { ctx: AppCtx }) {
     const litros = (pSuperficie * pManos) / 4;
     return { baldes: Math.ceil(litros / 20), litros: litros.toFixed(1), fijador: Math.ceil(pSuperficie / 50) };
   })();
-  const resPisos  = { m2Total: (pisoM2 * (1 + pisoDesperc / 100)).toFixed(2) };
   const resHierro = (() => {
     const kgPorMetro = (hierroDiametro ** 2) * 0.00617;
     return { barras: Math.ceil(hierroMetros / 12), kgTotal: (hierroMetros * kgPorMetro).toFixed(1), kgPorMetro: kgPorMetro.toFixed(3) };
@@ -1791,19 +1810,7 @@ function CalculadoraView({ ctx }: { ctx: AppCtx }) {
     { id: 'hierro'   as CalcId, label: 'Hierro',   icon: '🔩' },
   ];
 
-  const Slider = ({ label, val, set, unit, min, max, step }: { label: string; val: number; set: (n:number)=>void; unit: string; min: number; max: number; step: number }) => (
-    <div>
-      <div className="flex justify-between mb-1.5">
-        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{label}</label>
-        <span className="text-sm font-black text-[#1B4F8C]">{val} {unit}</span>
-      </div>
-      <input type="range" min={min} max={max} step={step} value={val}
-        onChange={e => set(+e.target.value)} className="w-full accent-[#1B4F8C]" />
-      <div className="flex justify-between text-[10px] text-slate-300 mt-0.5"><span>{min}{unit}</span><span>{max}{unit}</span></div>
-    </div>
-  );
-
-  const categoryForCalc = activeCalc === 'hierro' || activeCalc === 'hormigon' || activeCalc === 'revoque' ? 'Obra Gruesa' : activeCalc === 'pintura' ? 'Pinturas' : 'Pisos y Revestimientos';
+  const categoryForCalc = activeCalc === 'hierro' || activeCalc === 'hormigon' || activeCalc === 'revoque' ? 'Obra Gruesa' : activeCalc === 'pintura' ? 'Pinturas' : categoriaPisos;
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -1840,7 +1847,7 @@ function CalculadoraView({ ctx }: { ctx: AppCtx }) {
                 hormigon: 'Para hormigón H-21 (losas, contrapisos, columnas)',
                 revoque:  'Basado en Weber Pro 30kg · Incluye 15% de desperdicio',
                 pintura:  'Basado en Látex Tersuave 20L · 80m²/balde por mano',
-                pisos:    'Incluye desperdicio por cortes y roturas',
+                pisos:    'Incluye desperdicio por cortes y roturas · Se vende por caja cerrada',
                 hierro:   'Fórmula estándar IRAM · Barras de 12m',
               }[activeCalc]}
             </p>
@@ -1915,12 +1922,7 @@ function CalculadoraView({ ctx }: { ctx: AppCtx }) {
                   ))}
                   <p className="text-xs text-blue-200 opacity-70">Total: {resPintura.litros} litros de pintura</p>
                 </>}
-                {activeCalc === 'pisos' && (
-                  <div className="flex justify-between items-center p-4 rounded-xl bg-white/20">
-                    <span className="text-sm">m² a comprar (con {pisoDesperc}% desperdicio)</span>
-                    <span className="font-black text-3xl text-[#E8593C]">{resPisos.m2Total} <span className="text-base">m²</span></span>
-                  </div>
-                )}
+                {activeCalc === 'pisos' && <ResultadoPisos superficie={pisoM2} desperdicio={pisoDesperc} pisos={pisos} onAgregar={addToCart} />}
                 {activeCalc === 'hierro' && <>
                   {[
                     { label:`Barras Ø${hierroDiametro}mm x12m`, value:`${resHierro.barras} barras`, hi: true  },
@@ -2169,9 +2171,9 @@ function ComparadorModal({ isOpen, onClose, products, onAddToCart }: {
   isOpen: boolean; onClose: () => void; products: Product[]; onAddToCart: (p: Product) => void;
 }) {
   const specs: { label: string; getValue: (p: Product) => string }[] = [
-    { label: 'Precio con transferencia', getValue: p => fmt(p.cashPrice) },
-    { label: 'Precio en cuotas',       getValue: p => `${p.installments}x ${fmt(p.installmentPrice ?? 0)}` },
-    { label: 'Precio de lista',        getValue: p => fmt(p.listPrice) },
+    { label: 'Precio con transferencia', getValue: p => porM2(p, p.cashPrice) },
+    { label: 'Precio en cuotas',       getValue: p => `${p.installments}x ${fmt(p.installmentPrice ?? 0)}${p.m2PorCaja ? ' por caja' : ''}` },
+    { label: 'Precio de lista',        getValue: p => porM2(p, p.listPrice) },
     { label: 'Marca',                  getValue: p => p.brand },
     { label: 'Categoría',              getValue: p => p.category },
     { label: 'SKU',                    getValue: p => p.sku },
@@ -2261,6 +2263,12 @@ export default function App() {
   const [compareList,     setCompareList]     = useState<string[]>([]);
   const [comparadorOpen,  setComparadorOpen]  = useState(false);
   const { data: compareProducts } = useProductsByIds(compareList);
+  // El carrito guardado puede tener precios viejos: al entrar se actualiza con los de hoy.
+  const [idsGuardados] = useState(() => cartItems.map(i => i.product.id));
+  const { data: alDia } = useProductsByIds(idsGuardados);
+  useEffect(() => {
+    if (alDia.length) setCartItems(prev => prev.map(i => ({ ...i, product: alDia.find(p => p.id === i.product.id) ?? i.product })));
+  }, [alDia]);
 
   // Persistencia localStorage
   useEffect(() => { localStorage.setItem('samaco_cart', JSON.stringify(cartItems)); }, [cartItems]);

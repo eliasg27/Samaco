@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { Check, ChevronDown, LogOut, Mail, RefreshCw } from 'lucide-react';
 import { borrarDestino, cerrarSesion, completarLogin, cuentasDisponibles, iniciarLogin } from '../lib/sesion';
 import { actualizarCompras, useCompras } from './compras';
+import { Comprobante } from './Comprobante';
 import type { Compra, Paso, TonoEstado } from './types';
 
 const fmt = (n: number) => '$' + n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
@@ -78,6 +79,17 @@ function Pasos({ pasos }: { pasos: Paso[] }) {
 function Tarjeta({ c, destacada }: { c: Compra; destacada: boolean }) {
   const li = useRef<HTMLLIElement>(null);
   useEffect(() => { if (destacada) li.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [destacada]);
+  // Pedido en curso: a la vista. Terminado: adentro de "Ver detalle".
+  const recorrido = (
+    <>
+      {c.pasos.length > 0 && <Pasos pasos={c.pasos} />}
+      {c.seguimiento?.map(s => (
+        <p key={s.numero} className="mt-2 text-sm text-slate-600">Seguimiento: {s.url
+          ? <a href={s.url} target="_blank" rel="noreferrer" className="font-bold text-[#1B4F8C] underline">{s.numero}</a>
+          : <strong>{s.numero}</strong>}</p>
+      ))}
+    </>
+  );
   return (
     <li ref={li} className={`bg-white rounded-2xl border p-4 sm:p-5 ${destacada ? 'border-[#1B4F8C] ring-2 ring-[#1B4F8C]/20' : 'border-slate-200'}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -90,17 +102,14 @@ function Tarjeta({ c, destacada }: { c: Compra; destacada: boolean }) {
       <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
         <span className={`rounded-full px-2.5 py-1 text-xs font-black ${TONO[c.tono]}`}>{c.estado}</span>{c.detalle}
       </p>
-      {c.pasos.length > 0 && <Pasos pasos={c.pasos} />}
+      {!c.terminado && recorrido}
       {c.instrucciones && <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-slate-700 whitespace-pre-line">{c.instrucciones}</p>}
-      {c.seguimiento?.map(s => (
-        <p key={s.numero} className="mt-2 text-sm text-slate-600">Seguimiento: {s.url
-          ? <a href={s.url} target="_blank" rel="noreferrer" className="font-bold text-[#1B4F8C] underline">{s.numero}</a>
-          : <strong>{s.numero}</strong>}</p>
-      ))}
+      {c.comprobante && <Comprobante compra={c} />}
       <details className="group mt-3 border-t border-slate-100 pt-3">
         <summary className="cursor-pointer list-none flex items-center gap-1 text-sm font-bold text-[#1B4F8C]">
           Ver detalle<ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
         </summary>
+        {c.terminado && recorrido}
         <ul className="mt-3 space-y-2">
           {c.productos.map((p, i) => (
             <li key={i} className="flex items-center gap-3 text-sm text-slate-700">

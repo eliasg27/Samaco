@@ -8,7 +8,10 @@ export interface Product {
   brand: string;
   category: string;
   subcategory?: string;
+  /** Precio de la unidad que se agrega al carrito (en cerámicos, la caja entera). */
   price: number;
+  /** Cerámicos y porcelanatos: se muestran por m² y se venden por caja de estos m². */
+  m2PorCaja?: number;
   listPrice: number;
   cashPrice: number;
   installments?: number;

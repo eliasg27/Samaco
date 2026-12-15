@@ -1,6 +1,7 @@
 import { Category, Product } from '../types';
 import { CommerceService, ProductFilter } from './commerce';
 import { aplanarCategorias } from '../lib/categorias';
+import { m2PorCaja, precioCaja, sinCaja } from '../lib/caja';
 
 /**
  * Provider Shopify (Storefront API, headless).
@@ -15,6 +16,7 @@ import { aplanarCategorias } from '../lib/categorias';
  *  - Metafields de producto (namespace `samaco`):
  *      precio_contado  (number_decimal)          precio débito/transferencia; si falta, precio −15 %.
  *      cuotas          (number_integer)          cuotas sin interés; si falta, 9.
+ *      m2_por_caja     (number_decimal)          cerámicos: m² de cada caja; si falta, sale del nombre "(CJ2.16)" (lib/caja.ts).
  *      caracteristicas (list.single_line_text_field)
  *      especificaciones (json)                   {"Medida": "60x60", "Uso": "Interior", …} → tabla de la ficha
  *  - Tags: `destacado` (home) y `nuevo` (badge).
@@ -56,6 +58,7 @@ const PRODUCT_FIELDS = /* GraphQL */ `
       nodes { id sku availableForSale price { amount } compareAtPrice { amount } }
     }
     cashPrice:    metafield(namespace: "samaco", key: "precio_contado")  { value }
+    boxM2:        metafield(namespace: "samaco", key: "m2_por_caja")     { value }
     installments: metafield(namespace: "samaco", key: "cuotas")          { value }
     features:     metafield(namespace: "samaco", key: "caracteristicas") { value }
     specs:        metafield(namespace: "samaco", key: "especificaciones") { value }
@@ -72,6 +75,7 @@ interface ShopifyProduct {
     price: { amount: string }; compareAtPrice: { amount: string } | null;
   }[] };
   cashPrice: { value: string } | null;
+  boxM2: { value: string } | null;
   installments: { value: string } | null;
   features: { value: string } | null;
   specs: { value: string } | null;
@@ -95,11 +99,14 @@ function parseSpecs(value: string | undefined): Product['specs'] {
 
 function toProduct(p: ShopifyProduct): Product {
   const variant      = p.variants.nodes[0];
-  const price        = Math.round(Number(variant?.price.amount ?? 0));
-  const compareAt    = variant?.compareAtPrice ? Math.round(Number(variant.compareAtPrice.amount)) : 0;
+  // Cerámicos: Shopify trae el precio por m²; acá todos los precios pasan a ser los de la caja.
+  const m2           = m2PorCaja(p.title, p.boxM2?.value);
+  const pesos        = (v: string) => precioCaja(Number(v), m2 ?? 1);
+  const price        = pesos(variant?.price.amount ?? '0');
+  const compareAt    = variant?.compareAtPrice ? pesos(variant.compareAtPrice.amount) : 0;
   const listPrice    = compareAt > price ? compareAt : price;
   const installments = Number(p.installments?.value) || DEFAULT_INSTALLMENTS;
-  const cashPrice    = p.cashPrice ? Math.round(Number(p.cashPrice.value)) : Math.round(price * (1 - CASH_DISCOUNT));
+  const cashPrice    = p.cashPrice ? pesos(p.cashPrice.value) : Math.round(price * (1 - CASH_DISCOUNT));
   const available    = variant?.availableForSale ?? p.availableForSale;
   const images       = p.images.nodes.map(i => i.url);
 
@@ -107,7 +114,8 @@ function toProduct(p: ShopifyProduct): Product {
     id: p.id,
     handle: p.handle,
     variantId: variant?.id,
-    name: p.title,
+    name: m2 ? sinCaja(p.title) : p.title,
+    m2PorCaja: m2,
     brand: p.vendor,
     category: p.productType,
     price,
@@ -175,7 +183,7 @@ function toCategory(item: MenuItem, parentId?: string): Category | null {
   const cat: Category = {
     id: r.handle,
     name: item.title,
-    icon: r.icon?.value ?? '📦',
+    icon: r.icon?.value ?? '',
     image: r.image?.url ?? '',
     description: r.description ?? '',
     parentId,

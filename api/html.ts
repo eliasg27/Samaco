@@ -9,6 +9,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseRoute } from '../src/routes.js';
+import { m2PorCaja, precioCaja } from '../src/lib/caja.js';
 import { slugify } from '../src/lib/slug.js';
 import { CATEGORIES, PRODUCTS } from '../src/services/mock-data.js';
 import { EVENTOS } from '../src/profesionales/mock-data.js';
@@ -61,13 +62,15 @@ async function producto(handle: string): Promise<DatosProducto | null> {
     seo: { title: string | null; description: string | null };
     featuredImage: { url: string } | null;
     variants: { nodes: { sku: string | null; price: { amount: string } }[] };
+    caja: { value: string } | null;
   } | null }>(`query($h: String!) { product(handle: $h) {
       title description vendor availableForSale seo { title description } featuredImage { url }
+      caja: metafield(namespace: "samaco", key: "m2_por_caja") { value }
       variants(first: 1) { nodes { sku price { amount } } } } }`, { h: handle });
   if (!p) return null;
   return {
     nombre: p.seo.title || p.title, descripcion: p.seo.description || p.description, imagen: p.featuredImage?.url,
-    marca: p.vendor, sku: p.variants.nodes[0]?.sku ?? '', precio: Math.round(Number(p.variants.nodes[0]?.price.amount ?? 0)),
+    marca: p.vendor, sku: p.variants.nodes[0]?.sku ?? '', precio: precioCaja(Number(p.variants.nodes[0]?.price.amount ?? 0), m2PorCaja(p.title, p.caja?.value) ?? 1),
     disponible: p.availableForSale,
   };
 }

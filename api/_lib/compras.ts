@@ -17,12 +17,13 @@ export interface Orden {
   shippingAddress: { address1: string | null; city: string | null } | null;
   lineItems: { nodes: { title: string; quantity: number; image: { url: string } | null; originalTotalSet: Dinero }[] };
   transactions: { kind: string; status: string; processedAt: string | null }[];
+  comprobante?: { value: string } | null;
   refunds: { createdAt: string | null }[];
   fulfillments: { status: string; displayStatus: string | null; createdAt: string; updatedAt: string; deliveredAt: string | null; trackingInfo: { number: string | null; url: string | null }[] }[];
 }
 const n = (d: Dinero) => Number(d.shopMoney.amount);
 
-type Seguimiento = Pick<Compra, 'estado' | 'detalle' | 'tono' | 'pasos' | 'novedades'>;
+type Seguimiento = Pick<Compra, 'estado' | 'detalle' | 'tono' | 'pasos' | 'novedades' | 'terminado'>;
 
 export function seguimientoDe(o: Orden, retiro: boolean, sucursal: string | undefined, efectivo: boolean): Seguimiento {
   const lugar = sucursal ?? 'la sucursal';
@@ -43,6 +44,7 @@ export function seguimientoDe(o: Orden, retiro: boolean, sucursal: string | unde
   }];
   // Con tarjeta el pedido nace pago: una sola novedad alcanza.
   if (fechaPago && fechaPago > o.createdAt) novedades.push({ fecha: fechaPago, titulo: 'Pago aprobado', detalle: 'Acreditamos el pago de tu compra.' });
+  if (o.comprobante) novedades.push({ fecha: o.comprobante.value, titulo: 'Recibimos tu comprobante', detalle: 'Lo estamos revisando. Te avisamos acá cuando acreditemos el pago.' });
   if (listo && fechaListo) novedades.push(retiro
     ? { fecha: fechaListo, titulo: 'Tu pedido está listo para retirar', detalle: `Te esperamos en ${lugar}.` }
     : { fecha: fechaListo, titulo: 'Tu pedido está en camino', detalle: 'Ya salió para tu domicilio.' });
@@ -51,8 +53,8 @@ export function seguimientoDe(o: Orden, retiro: boolean, sucursal: string | unde
   if (reembolso) novedades.push({ fecha: reembolso, titulo: 'Te devolvimos el dinero', detalle: 'Reembolsamos el importe de tu compra.' });
   if (o.cancelledAt) novedades.push({ fecha: o.cancelledAt, titulo: 'Pedido cancelado', detalle: 'Si tenés dudas, escribinos por WhatsApp.' });
 
-  if (o.cancelledAt) return { estado: 'Cancelado', tono: 'mal', detalle: 'Este pedido se canceló. Si tenés dudas, escribinos por WhatsApp.', pasos: [], novedades };
-  if (pago === 'REFUNDED') return { estado: 'Reembolsado', tono: 'mal', detalle: 'Te devolvimos el importe de esta compra.', pasos: [], novedades };
+  if (o.cancelledAt) return { terminado: true, estado: 'Cancelado', tono: 'mal', detalle: 'Este pedido se canceló. Si tenés dudas, escribinos por WhatsApp.', pasos: [], novedades };
+  if (pago === 'REFUNDED') return { terminado: true, estado: 'Reembolsado', tono: 'mal', detalle: 'Te devolvimos el importe de esta compra.', pasos: [], novedades };
 
   const pasos: Paso[] = [
     { titulo: 'Pedido recibido', hecho: true, fecha: o.createdAt },
@@ -61,7 +63,7 @@ export function seguimientoDe(o: Orden, retiro: boolean, sucursal: string | unde
     { titulo: retiro ? 'Listo para retirar' : 'En camino', hecho: listo, fecha: listo ? fechaListo : undefined },
     { titulo: 'Entregado', hecho: entregado, fecha: entregado ? fechaEntregado : undefined },
   ];
-  const con = (e: Pick<Compra, 'estado' | 'detalle' | 'tono'>): Seguimiento => ({ ...e, pasos, novedades });
+  const con = (e: Pick<Compra, 'estado' | 'detalle' | 'tono'>): Seguimiento => ({ ...e, pasos, novedades, terminado: entregado });
 
   if (entregado) return con({ estado: 'Entregado', tono: 'ok', detalle: retiro ? `Retirado en ${lugar}.` : 'Tu pedido ya fue entregado.' });
   if (listo && retiro) return con({ estado: 'Listo para retirar', tono: 'ok', detalle: `Te esperamos en ${lugar}.${pagado ? ' Ya está pago.' : efectivo ? ' Pagás en efectivo al retirar.' : ''}` });
@@ -69,6 +71,7 @@ export function seguimientoDe(o: Orden, retiro: boolean, sucursal: string | unde
   if (o.displayFulfillmentStatus === 'PARTIALLY_FULFILLED') return con({ estado: 'Entrega parcial', tono: 'ok', detalle: 'Una parte de tu pedido ya está lista. Seguimos con el resto.' });
   if (pagado) return con({ estado: 'En preparación', tono: 'ok', detalle: retiro ? `Tu pago está aprobado. Te avisamos acá cuando puedas retirarlo en ${lugar}.` : 'Tu pago está aprobado. Te avisamos acá cuando salga.' });
   if (efectivo) return con({ estado: 'En preparación', tono: 'espera', detalle: `Te avisamos acá cuando puedas retirarlo en ${lugar}. Pagás en efectivo al retirar.` });
+  if (o.comprobante) return con({ estado: 'Revisando tu pago', tono: 'espera', detalle: 'Recibimos tu comprobante. Te avisamos acá cuando acreditemos el pago.' });
   return con({ estado: 'Esperando tu pago', tono: 'espera', detalle: 'Cuando acreditemos el pago, preparamos tu pedido.' });
 }
 
@@ -87,7 +90,7 @@ function aCompra(o: Orden): Compra {
       : o.shippingAddress ? `Envío a ${[o.shippingAddress.address1, o.shippingAddress.city].filter(Boolean).join(', ')}` : '',
     productos: o.lineItems.nodes.map((l) => ({ titulo: l.title, cantidad: l.quantity, total: n(l.originalTotalSet), imagen: l.image?.url })),
     ...(o.tags.includes('transferencia') && !o.cancelledAt && o.displayFinancialStatus === 'PENDING'
-      ? { instrucciones: (process.env.TRANSFERENCIA_DATOS ?? '').replace(/\\n/g, '\n') } : {}),
+      ? { instrucciones: (process.env.TRANSFERENCIA_DATOS ?? '').replace(/\\n/g, '\n'), comprobante: o.comprobante ? 'enviado' as const : 'falta' as const } : {}),
     seguimiento: o.fulfillments.flatMap((f) => f.trackingInfo).filter((t) => t.number).map((t) => ({ numero: t.number!, url: t.url ?? undefined })),
   };
 }
@@ -98,6 +101,7 @@ const ORDENES = `orders(first: 25, reverse: true, sortKey: CREATED_AT) { nodes {
   currentTotalPriceSet ${MONTO} totalPriceSet ${MONTO} totalShippingPriceSet ${MONTO}
   customAttributes { key value } shippingAddress { address1 city }
   lineItems(first: 30) { nodes { title quantity image { url(transform: { maxWidth: 120 }) } originalTotalSet ${MONTO} } }
+  comprobante: metafield(namespace: "samaco", key: "comprobante_fecha") { value }
   transactions(first: 10) { kind status processedAt } refunds(first: 5) { createdAt }
   fulfillments(first: 5) { status displayStatus createdAt updatedAt deliveredAt trackingInfo { number url } }
 } }`;

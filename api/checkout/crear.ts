@@ -7,12 +7,15 @@ import { crearCheckout, sellar } from '../_lib/mobbex.js';
 import { excedido, ipDe } from '../_lib/limite.js';
 import { aAtributos, dniValido, validarFacturacion, type DatosFacturacion } from '../../src/lib/facturacion.js';
 import { DIRECCION_VACIA, errorDireccion, type Direccion, type MedioCheckout } from '../../src/lib/entrega.js';
+import { m2PorCaja, precioCaja } from '../../src/lib/caja.js';
 import { cotizarEnvio } from '../_lib/envio.js';
 import { sucursalPorId } from '../../src/lib/sucursales.js';
 import { crearOrdenTransferencia, SinStock, type Entrega, type PedidoPendiente } from '../_lib/pedido.js';
 
 interface Entrada {
   medio?: MedioCheckout;
+  /** Productos sin envío, como los vio el cliente: si el precio cambió, se le avisa antes de cobrar. */
+  subtotal?: number;
   lineas?: { variantId?: string; cantidad?: number }[];
   cliente?: { nombre?: string; apellido?: string; email?: string; telefono?: string };
   facturacion?: DatosFacturacion;
@@ -24,7 +27,7 @@ interface Entrada {
 
 interface Variante {
   id: string; price: string; inventoryQuantity: number | null; inventoryPolicy: 'DENY' | 'CONTINUE'; inventoryItem: { tracked: boolean };
-  product: { title: string; status: string; contado: { value: string } | null };
+  product: { title: string; status: string; contado: { value: string } | null; caja: { value: string } | null };
 }
 
 export async function POST(request: Request) {
@@ -63,7 +66,7 @@ export async function POST(request: Request) {
   try {
     // Precio de lista vigente en Shopify (pago con tarjeta = precio de lista; los descuentos de plan los aplica Mobbex).
     const { nodes } = await admin<{ nodes: (Variante | null)[] }>(
-      `query($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id price inventoryQuantity inventoryPolicy inventoryItem { tracked } product { title status contado: metafield(namespace: "samaco", key: "precio_contado") { value } } } } }`,
+      `query($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id price inventoryQuantity inventoryPolicy inventoryItem { tracked } product { title status contado: metafield(namespace: "samaco", key: "precio_contado") { value } caja: metafield(namespace: "samaco", key: "m2_por_caja") { value } } } } }`,
       { ids: [...cantidades.keys()] });
     const lineas: PedidoPendiente['lineas'] = [];
     const faltantes: string[] = [];
@@ -71,24 +74,31 @@ export async function POST(request: Request) {
       const v = nodes.find((n) => n?.id === variantId);
       if (!v) return respuesta(409, { ok: false, error: 'Un producto del carrito ya no está disponible. Sacalo del carrito para seguir.' });
       if (v.product.status !== 'ACTIVE') { faltantes.push(`${v.product.title}: ya no está disponible`); continue; }
-      const stock = Math.max(0, v.inventoryQuantity ?? 0);
+      // Cerámicos: precio y stock vienen por m²; la cantidad del carrito son cajas enteras.
+      const m2 = m2PorCaja(v.product.title, v.product.caja?.value);
+      const stock = Math.max(0, Math.floor((v.inventoryQuantity ?? 0) / (m2 ?? 1)));
       if (v.inventoryItem.tracked && v.inventoryPolicy === 'DENY' && stock < cantidad) {
-        faltantes.push(stock ? `${v.product.title}: ${stock === 1 ? 'queda 1 unidad' : `quedan ${stock} unidades`}` : `${v.product.title}: sin stock`);
+        faltantes.push(stock ? `${v.product.title}: ${stock === 1 ? `queda 1 ${m2 ? 'caja' : 'unidad'}` : `quedan ${stock} ${m2 ? 'cajas' : 'unidades'}`}` : `${v.product.title}: sin stock`);
         continue;
       }
       // Tarjeta: precio de lista (Mobbex aplica sus descuentos). Transferencia/efectivo: precio de contado (15% OFF).
-      const lista = Number(v.price);
-      const contado = v.product.contado ? Math.round(Number(v.product.contado.value)) : Math.round(lista * 0.85);
-      lineas.push({ variantId: v.id, cantidad, precio: medio === 'tarjeta' ? lista : contado });
+      const lista = m2 ? precioCaja(Number(v.price), m2) : Number(v.price);
+      const contado = v.product.contado ? precioCaja(Number(v.product.contado.value), m2 ?? 1) : Math.round(lista * 0.85);
+      lineas.push({ variantId: v.id, cantidad, precio: medio === 'tarjeta' ? lista : contado, ...(m2 ? { m2 } : {}) });
     }
     if (faltantes.length) return respuesta(409, { ok: false, error: `No hay stock suficiente. ${faltantes.join(' · ')}. Corregilo en el carrito para seguir.` });
+    const subtotal = lineas.reduce((a, l) => a + l.precio * l.cantidad, 0);
+    const redondeo = 2 * lineas.reduce((a, l) => a + l.cantidad, 0);
+    if (typeof input.subtotal === 'number' && Math.abs(subtotal - input.subtotal) > redondeo) {
+      return respuesta(409, { ok: false, error: 'Cambió el precio de un producto del carrito. Recargá la página para ver el total actualizado.' });
+    }
     let entrega: Entrega;
     if (esEnvio) {
       const opcion = (await cotizarEnvio(lineas, direccion)).find((o) => o.codigo === ent.opcion);
       if (!opcion) return respuesta(409, { ok: false, error: 'El envío elegido ya no está disponible para esa dirección. Elegilo de nuevo.' });
       entrega = { tipo: 'envio', direccion, opcion };
     } else entrega = { tipo: 'retiro', sucursal: sucursal!.id };
-    const total = lineas.reduce((a, l) => a + l.precio * l.cantidad, 0) + (entrega.tipo === 'envio' ? entrega.opcion.costo : 0);
+    const total = subtotal + (entrega.tipo === 'envio' ? entrega.opcion.costo : 0);
 
     const ref = medio !== 'tarjeta' && /^[0-9a-f-]{36}$/.test(input.intento ?? '')
       ? `SAM-${input.intento!.replace(/-/g, '')}` // sin guiones: los tags de Shopify admiten 40 caracteres

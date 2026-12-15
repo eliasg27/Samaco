@@ -10,7 +10,8 @@ import { aprobado, consultarPago, modoTest, type PagoMobbex } from './mobbex.js'
 export interface PedidoPendiente {
   /** Referencia enviada a Mobbex (única por intento de pago). */
   ref: string;
-  lineas: { variantId: string; cantidad: number; precio: number }[];
+  /** m2 = m² por caja: en esos productos la cantidad son cajas y el precio es el de la caja. */
+  lineas: { variantId: string; cantidad: number; precio: number; m2?: number }[];
   cliente: { nombre: string; apellido: string; email: string; telefono: string; dni: string };
   /** Atributos de facturación (los mismos del carrito: tipo_factura, dni/cuit, razón social…). */
   atributos: { key: string; value: string }[];
@@ -77,6 +78,13 @@ async function ordenar(entrada: Record<string, unknown> & { tags: string[] }, ya
 /** No hay stock y el cliente todavía no pagó. */
 export class SinStock extends Error {}
 
+/** En los cerámicos, el renglón del pedido aclara cajas y m² (PalJet los maneja por m²). */
+const detalleCajas = (l: PedidoPendiente['lineas'][number]) => (l.m2 ? { properties: [
+  { name: 'Cajas', value: String(l.cantidad) },
+  { name: 'm2_por_caja', value: String(l.m2) },
+  { name: 'm2_total', value: (l.cantidad * l.m2).toFixed(2) },
+] } : {});
+
 const atributosEntrega = (p: PedidoPendiente) => [
   { key: 'contacto', value: `${p.cliente.nombre} ${p.cliente.apellido}` },
   { key: 'email', value: p.cliente.email },
@@ -133,7 +141,7 @@ function ordenPagada(p: PedidoPendiente, pago: PagoMobbex, tag: string) {
   const money = (n: number) => ({ shopMoney: { amount: n.toFixed(2), currencyCode: 'ARS' } });
 
   const lineItems = [
-    ...p.lineas.map((l) => ({ variantId: l.variantId, quantity: l.cantidad, priceSet: money(l.precio) })),
+    ...p.lineas.map((l) => ({ variantId: l.variantId, quantity: l.cantidad, priceSet: money(l.precio), ...detalleCajas(l) })),
     ...(diferencia > 0.009
       ? [{ title: `Financiación ${pago.cuotasDescripcion || `${pago.cuotas} cuotas`}`, quantity: 1, priceSet: money(diferencia), requiresShipping: false, taxable: false }]
       : []),
@@ -192,7 +200,7 @@ export async function crearOrdenTransferencia(p: PedidoPendiente): Promise<strin
         { key: 'medio_pago', value: medio },
         ...atributosEntrega(p),
       ],
-      lineItems: p.lineas.map((l) => ({ variantId: l.variantId, quantity: l.cantidad, priceSet: money(l.precio) })),
+      lineItems: p.lineas.map((l) => ({ variantId: l.variantId, quantity: l.cantidad, priceSet: money(l.precio), ...detalleCajas(l) })),
       ...camposEnvio(p),
     }, false));
   return r?.pedido ?? null;

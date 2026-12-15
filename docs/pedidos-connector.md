@@ -56,6 +56,19 @@ Para facturar, usar el estado de pago del pedido (`financial_status`), no la eti
 - **Envío:** va en `shipping_lines`, no como producto.
 - Los precios incluyen IVA.
 
+## Cerámicos y porcelanatos (se venden por caja)
+
+PalJet los maneja por m², pero el sitio vende cajas enteras. En esos renglones:
+
+- `quantity` = **cajas**, y el precio es el de **la caja** (precio por m² × m² de la caja).
+- El renglón trae estos datos (`properties`): `Cajas`, `m2_por_caja` y `m2_total`.
+- **Para PalJet hay que usar `m2_total` como cantidad** y el precio dividido por `m2_por_caja`. Los productos sin esos datos siguen igual que antes.
+- Al crear el pedido, Shopify descuenta del stock la cantidad de cajas, no los m². El stock correcto vuelve con la próxima actualización desde PalJet.
+
+## Comprobante de transferencia
+
+Si el cliente lo sube, el pedido suma la etiqueta `comprobante` y el metafield `samaco.comprobante` (lista de archivos de Shopify). `samaco.comprobante_fecha` es la fecha de la última carga.
+
 ## Qué ya no se usa
 
 `_scaladiscount` (app Scala Discounts) no aparece en los pedidos nuevos.

@@ -10,6 +10,7 @@ import { cotizable, DIRECCION_VACIA, errorDireccion, type Direccion, type MedioC
 import { useContenido } from '../contenido';
 import { LogosPago } from '../financiacion/logos';
 import { simular } from '../financiacion/simulador';
+import { fmtM2 } from '../lib/caja';
 import { api, cuentasDisponibles, haySesion, iniciarLogin } from '../lib/sesion';
 import { abrirMobbex } from './mobbex';
 
@@ -180,7 +181,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
       const { body: json } = await api<{ ok: boolean; id?: string; url?: string; resultado?: string; pedido?: string; error?: string }>('/api/checkout/crear', {
         method: 'POST',
         body: JSON.stringify({
-          medio, lineas, cliente, facturacion: fact, intento,
+          medio, lineas, subtotal: conDescuento ? contado : lista, cliente, facturacion: fact, intento,
           entrega: tipoEntrega === 'retiro' ? { tipo: 'retiro', sucursal } : { tipo: 'envio', direccion: dir, opcion },
         }),
       });
@@ -322,7 +323,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
           <ul className="space-y-2 text-sm max-h-64 overflow-y-auto">
             {items.map(i => (
               <li key={i.product.id} className="flex justify-between gap-3">
-                <span className="text-slate-700">{i.product.name} <span className="text-slate-500">×{i.quantity}</span></span>
+                <span className="text-slate-700">{i.product.name} <span className="text-slate-500">×{i.quantity}{i.product.m2PorCaja ? ` ${i.quantity === 1 ? 'caja' : 'cajas'} (${fmtM2(i.quantity * i.product.m2PorCaja)})` : ''}</span></span>
                 <span className="font-bold shrink-0">{fmt(i.product.price * i.quantity)}</span>
               </li>
             ))}
