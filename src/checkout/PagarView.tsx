@@ -352,7 +352,8 @@ export function ResultadoView({ onPagado }: { onPagado: () => void }) {
         const json = await res.json();
         if (!json.ok) throw new Error();
         if ((json.estado === 'pendiente' || json.estado === 'procesando') && ++intentos < 6) return void setTimeout(consultar, 2500);
-        if (json.estado === 'creado' || json.estado === 'existente') onPagado();
+        // Pendiente con total = Mobbex tiene el pago (ej. en revisión antifraude): se vacía el carrito para que no pague dos veces.
+        if (['creado', 'existente', 'procesando'].includes(json.estado) || (json.estado === 'pendiente' && json.total !== undefined)) onPagado();
         setR(json);
       } catch { setR('error'); }
     };
@@ -380,6 +381,13 @@ export function ResultadoView({ onPagado }: { onPagado: () => void }) {
           </>
         ) : r.estado === 'procesando' ? <p className="text-slate-700">Tu pago está aprobado. Estamos registrando el pedido: te llega el comprobante por mail en unos minutos.</p>
         : r.estado === 'rechazado' ? <p className="text-slate-700">El pago fue rechazado. Volvé al carrito y probá con otra tarjeta.</p>
+        : r.total !== undefined ? (
+          <>
+            <h1 className="text-2xl font-black text-slate-800 mb-2">Estamos revisando tu pago</h1>
+            <p className="text-slate-600">Recibimos tu pago de <strong>{fmt(r.total)}</strong> y está en revisión. <strong>No hace falta que vuelvas a pagar.</strong></p>
+            <p className="text-sm text-slate-500 mt-2">Cuando se apruebe, registramos tu pedido y te llega la confirmación por mail.</p>
+          </>
+        )
         : <p className="text-slate-700">Todavía no vemos el pago acreditado. Si ya lo hiciste, se actualiza en unos minutos.</p>}
     </motion.div>
   );
