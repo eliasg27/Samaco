@@ -67,9 +67,8 @@ export async function crearCheckout(d: DatosCheckout): Promise<{ id: string; url
 }
 
 export interface PagoMobbex {
-  /** 200 = aprobado. 2 = en espera (cupón). 400+ = rechazado o error. */
+  /** Código de estado de Mobbex: ver aprobado(). Menos de 200 = en espera; 400 o más = rechazado o error. */
   codigo: string;
-  texto: string;
   /** Lo que realmente se cobró, con el descuento o el interés del plan de cuotas. */
   total: number;
   referencia: string;
@@ -79,26 +78,40 @@ export interface PagoMobbex {
   cuotasDescripcion: string;
 }
 
+/** Pagada, aceptada, retenida, en liquidación o acreditada (https://mobbex.dev/codigos-de-estado). */
+export const aprobado = (codigo: string) => Number(codigo) >= 200 && Number(codigo) < 400;
+
+interface Operacion {
+  uid: string; reference: string; status: string; total: number; sourceName?: string; created: string;
+  totals?: { installment?: { count?: number } };
+}
+
 /**
- * Consulta el estado REAL de una operación por su referencia. El webhook no se firma, así que nunca se confía
+ * Consulta el estado REAL de una operación por nuestra referencia. El webhook no se firma, así que nunca se confía
  * en lo que trae: se vuelve a preguntar a Mobbex antes de crear el pedido.
+ * Se usa /p/entity/operations porque /2.0/transactions/status solo busca por el id de Mobbex: con la referencia
+ * responde "no se encontraron datos" aunque el pago exista. Las operaciones de prueba piden test=true.
+ * null = todavía no hay ninguna operación. Si Mobbex falla, tira error (no es lo mismo que "no pagó").
  */
 export async function consultarPago(referencia: string): Promise<PagoMobbex | null> {
-  const form = new FormData();
-  form.append('id', referencia);
-  const res = await fetch(`${API}/2.0/transactions/status`, { method: 'POST', headers: cabeceras(), body: form });
-  const json = await res.json().catch(() => null) as { result?: boolean; data?: { transaction?: { payment?: any } } } | null;
-  const p = json?.data?.transaction?.payment;
-  if (!res.ok || !json?.result || !p) return null;
+  const q = new URLSearchParams({ page: '0', limit: '20', reference: referencia, ...(modoTest() ? { test: 'true' } : {}) });
+  const res = await fetch(`${API}/p/entity/operations?${q}`, { headers: cabeceras() });
+  const json = await res.json().catch(() => null) as { result?: boolean; data?: Operacion[] | { docs?: Operacion[]; operations?: Operacion[] } } | null;
+  if (!res.ok || !json?.result) throw new Error(`Mobbex no respondió la consulta del pago (${res.status})`);
+  const lista = Array.isArray(json.data) ? json.data : json.data?.docs ?? json.data?.operations ?? [];
+  // Puede haber varios intentos con la misma referencia (rechazado y después aprobado): vale el aprobado, si no el último.
+  const ops = lista.filter((o) => o.reference === referencia).sort((a, b) => b.created.localeCompare(a.created));
+  const o = ops.find((x) => aprobado(x.status)) ?? ops[0];
+  if (!o) return null;
+  const cuotas = o.totals?.installment?.count ?? 1;
   return {
-    codigo: String(p.status?.code ?? ''),
-    texto: String(p.status?.text ?? ''),
-    total: Number(p.total),
-    referencia: String(p.reference ?? referencia),
-    idOperacion: String(p.id ?? ''),
-    medio: String(p.source?.name ?? ''),
-    cuotas: Number(p.source?.installment?.count ?? 1),
-    cuotasDescripcion: String(p.source?.installment?.description ?? ''),
+    codigo: String(o.status),
+    total: Number(o.total),
+    referencia: o.reference,
+    idOperacion: o.uid,
+    medio: o.sourceName ?? '',
+    cuotas,
+    cuotasDescripcion: cuotas === 1 ? '1 pago' : `${cuotas} cuotas`,
   };
 }
 

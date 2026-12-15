@@ -4,7 +4,7 @@ import { admin } from './shopify.js';
 import { ResultadoIncierto, unaSolaVez } from './candado.js';
 import { codigoProvincia, direccionEnTexto, type Direccion, type MedioCheckout, type OpcionEnvio } from '../../src/lib/entrega.js';
 import { sucursalPorId } from '../../src/lib/sucursales.js';
-import { consultarPago, modoTest, type PagoMobbex } from './mobbex.js';
+import { aprobado, consultarPago, modoTest, type PagoMobbex } from './mobbex.js';
 
 export interface PedidoPendiente {
   /** Referencia enviada a Mobbex (única por intento de pago). */
@@ -108,7 +108,7 @@ const costoEnvio = (p: PedidoPendiente) => (p.entrega.tipo === 'envio' ? p.entre
 export async function crearPedidoSiPagado(p: PedidoPendiente): Promise<ResultadoPedido> {
   const pago = await consultarPago(p.ref);
   if (!pago) return { estado: 'pendiente', pago: null };
-  if (pago.codigo !== '200') return { estado: Number(pago.codigo) >= 400 ? 'rechazado' : 'pendiente', pago };
+  if (!aprobado(pago.codigo)) return { estado: Number(pago.codigo) >= 400 ? 'rechazado' : 'pendiente', pago };
 
   return crearOrden(p, pago);
 }
