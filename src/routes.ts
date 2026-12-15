@@ -49,6 +49,8 @@ export type Route =
   | { view: 'sucursales' }
   | { view: 'financiacion' }
   | { view: 'favoritos' }
+  | { view: 'pagar' }
+  | { view: 'pagar-resultado' }
   | { view: 'profesionales' }
   | { view: 'pro-ingresar' }
   | { view: 'pro-registro' }
@@ -69,6 +71,8 @@ export function parseRoute(pathname: string): Route {
   if (m('/sucursales', pathname))               return { view: 'sucursales' };
   if (m('/financiacion', pathname))             return { view: 'financiacion' };
   if (m('/favoritos', pathname))                return { view: 'favoritos' };
+  if (m('/pagar', pathname))                    return { view: 'pagar' };
+  if (m('/pagar/resultado', pathname))          return { view: 'pagar-resultado' };
   if (m(CPS, pathname))                         return { view: 'profesionales' };
   if (m(`${CPS}/ingresar`, pathname))           return { view: 'pro-ingresar' };
   // Vuelta del login con código de Shopify (Customer Account API): la resuelve la vista de ingreso.

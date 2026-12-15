@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { PagarView, ResultadoView } from './checkout/PagarView';
 import { CPS, parseRoute, paths, Route, VIEW_PATHS } from './routes';
 import { slugify } from './lib/slug';
 import { aplanarCategorias } from './lib/categorias';
@@ -372,48 +373,7 @@ const FormFacturacion = ({ datos, onChange, errores, completo, abierto, onAbrir 
 const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartProps) => {
   const total = cartItems.reduce((acc, i) => acc + i.product.cashPrice * i.quantity, 0);
   const totalLista = cartItems.reduce((acc, i) => acc + i.product.price * i.quantity, 0);
-  // Qué botón de pago se tocó (mientras se arma el carrito en Shopify).
-  const [checkingOut,   setCheckingOut]   = useState<MedioPago | null>(null);
-  const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [facturacion, setFacturacion] = useState<DatosFacturacion>(() => {
-    try {
-      const guardado = JSON.parse(localStorage.getItem('samaco_facturacion') ?? '{}');
-      return Object.fromEntries(Object.entries(FACTURACION_VACIA).map(([k, v]) => [k, typeof guardado[k] === 'string' ? guardado[k] : v])) as unknown as DatosFacturacion;
-    } catch { return FACTURACION_VACIA; }
-  });
-  // Los errores se muestran recién después del primer intento de pagar.
-  const [mostrarErrores, setMostrarErrores] = useState(false);
-  const erroresFacturacion = validarFacturacion(facturacion);
-  const facturacionCompleta = Object.keys(erroresFacturacion).length === 0;
-  const [facturacionAbierta, setFacturacionAbierta] = useState(false);
-
-  useEffect(() => { setCheckoutError(null); }, [cartItems, isOpen]);
-  useEffect(() => { try { localStorage.setItem('samaco_facturacion', JSON.stringify(facturacion)); } catch { /* storage bloqueado */ } }, [facturacion]);
-
-  // El pago lo resuelve el checkout de Shopify: armamos el carrito allá y redirigimos.
-  // El medio se elige con el botón: transferencia/efectivo entra al checkout con el 15% de Scala y solo
-  // esos medios; tarjeta entra a precio de lista y solo con tarjeta (Mobbex).
-  const goToCheckout = async (medioPago: MedioPago) => {
-    if (checkingOut) return;
-    if (Object.keys(erroresFacturacion).length) {
-      setMostrarErrores(true);
-      setFacturacionAbierta(true);
-      setTimeout(() => document.querySelector('[aria-label="Datos de facturación"] [role=alert]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
-      return;
-    }
-    setCheckingOut(medioPago);
-    setCheckoutError(null);
-    const result = await commerce.createCheckout(cartItems, {
-      atributos: [
-        ...aAtributos(facturacion),
-        { key: 'medio_pago', value: MEDIOS_PAGO[medioPago] },
-        ...(medioPago === 'transferencia' ? [ATRIBUTO_DESCUENTO_SCALA] : []),
-      ],
-    });
-    if ('url' in result) { window.location.href = result.url; return; }
-    setCheckoutError(result.message);
-    setCheckingOut(null);
-  };
+  // El pago es el checkout propio (/pagar): ahí se piden los datos y se paga. Acá solo se elige el medio.
   return (
     <AnimatePresence>
       {isOpen && (
@@ -473,37 +433,30 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
                   </div>
                 </div>
               ))}
-              {cartItems.length > 0 && (
-                <FormFacturacion datos={facturacion} onChange={setFacturacion} errores={mostrarErrores ? erroresFacturacion : {}}
-                  completo={facturacionCompleta} abierto={facturacionAbierta} onAbrir={setFacturacionAbierta} />
-              )}
             </div>
 
             {cartItems.length > 0 && (
               <div className="border-t border-slate-100 px-6 py-5 space-y-3">
                 {/* Un botón por medio de pago: el 15% lo aplica Scala con el atributo _scaladiscount (ver lib/facturacion.ts). */}
-                <button onClick={() => goToCheckout('transferencia')} disabled={!!checkingOut}
-                  className="w-full py-3 px-4 bg-[#E8593C] hover:bg-[#d14a2f] disabled:bg-slate-300 text-white rounded-2xl transition-colors shadow-lg text-left flex items-center justify-between gap-3">
+                <a href="/pagar?medio=transferencia"
+                  className="w-full py-3 px-4 bg-[#E8593C] hover:bg-[#d14a2f] text-white rounded-2xl transition-colors shadow-lg text-left flex items-center justify-between gap-3">
                   <span>
-                    <span className="block font-black text-sm">{checkingOut === 'transferencia' ? 'Redirigiendo al pago…' : 'Pagar con transferencia o efectivo'}</span>
+                    <span className="block font-black text-sm">Pagar con transferencia o efectivo</span>
                     <span className="block text-[11px] font-semibold text-white/85">Depósito bancario o efectivo en sucursal</span>
                   </span>
                   <span className="text-right shrink-0">
                     <span className="block font-black text-base">{fmt(total)}</span>
                     <span className="inline-block text-[10px] font-black bg-white text-[#E8593C] rounded px-1.5">15% OFF</span>
                   </span>
-                </button>
-                <button onClick={() => goToCheckout('tarjeta')} disabled={!!checkingOut}
-                  className="w-full py-3 px-4 border-2 border-slate-200 hover:border-[#1B4F8C] disabled:opacity-60 text-slate-700 rounded-2xl transition-colors text-left flex items-center justify-between gap-3">
+                </a>
+                <a href="/pagar?medio=tarjeta"
+                  className="w-full py-3 px-4 border-2 border-slate-200 hover:border-[#1B4F8C] text-slate-700 rounded-2xl transition-colors text-left flex items-center justify-between gap-3">
                   <span>
-                    <span className="block font-black text-sm">{checkingOut === 'tarjeta' ? 'Redirigiendo al pago…' : 'Pagar con tarjeta'}</span>
+                    <span className="block font-black text-sm">Pagar con tarjeta</span>
                     <span className="block text-[11px] font-semibold text-slate-500">Débito o crédito: 1 pago con descuento o en cuotas</span>
                   </span>
                   <span className="block font-black text-base text-[#1B4F8C] shrink-0">{fmt(totalLista)}</span>
-                </button>
-                {checkoutError && (
-                  <p role="alert" className="text-[11px] text-center text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">{checkoutError}</p>
-                )}
+                </a>
                 <a
                   href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
                     'Hola Samaco! Quiero consultar disponibilidad y coordinar entrega:\n\n' +
@@ -2470,6 +2423,8 @@ export default function App() {
       'sucursales':    'Sucursales',
       'financiacion':  'Financiación y medios de pago',
       'favoritos':     'Mis favoritos',
+      'pagar':         'Pagar',
+      'pagar-resultado': 'Resultado del pago',
       'profesionales': 'Círculo de Profesionales',
       'pro-ingresar':  'Ingresar · Círculo de Profesionales',
       'pro-registro':  'Alta · Círculo de Profesionales',
@@ -2549,6 +2504,8 @@ export default function App() {
           {route.view === 'sucursales'  && <SucursalesView  key="suc"           ctx={ctx} />}
           {route.view === 'financiacion' && <FinanciacionView key="fin" />}
           {route.view === 'favoritos'   && <FavoritosView   key="favs"          ctx={ctx} />}
+          {route.view === 'pagar'           && <PagarView key="pagar" items={cartItems} />}
+          {route.view === 'pagar-resultado' && <ResultadoView key="pagar-res" onPagado={() => setCartItems([])} />}
           {route.view === 'profesionales' && <CirculoView key="circulo" ir={v => navigateTo(v)} />}
           {route.view === 'pro-ingresar'  && <AccesoView  key="acceso"  modo="ingresar" ir={v => navigateTo(v)} />}
           {route.view === 'pro-registro'  && <AccesoView  key="acceso"  modo="registro" ir={v => navigateTo(v)} />}
