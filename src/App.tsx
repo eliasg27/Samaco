@@ -339,6 +339,7 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
                     <span>{fmt(total)}</span>
                   </p>
                 </div>
+                <p className="flex items-center gap-1.5 text-xs text-slate-500"><Truck className="w-3.5 h-3.5 shrink-0" />Envíos solo en la provincia de Mendoza o retiro en sucursal.</p>
                 {/* El medio de pago y la entrega se eligen en /pagar. */}
                 <Enlace ir={['pagar']} despues={onClose}
                   className="w-full py-3.5 bg-[#E8593C] hover:bg-[#d14a2f] text-white font-black rounded-2xl transition-colors shadow-lg flex items-center justify-center">
@@ -425,6 +426,7 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
     ...(promo9 ? [{ label: `${promo9.titulo} todos los días`, icon: <CreditCard className="w-3 h-3" />, onClick: () => navigateTo('financiacion') }] : []),
     ...(transf ? [{ label: `${transf}% OFF con transferencia`, onClick: () => navigateTo('financiacion') }] : []),
     { label: 'WhatsApp atención', icon: <Phone className="w-3 h-3" />, href: waLink() },
+    { label: 'Envíos solo en Mendoza', icon: <Truck className="w-3 h-3" /> },
     { label: '3 sucursales en Mendoza', icon: <MapPin className="w-3 h-3" />, onClick: () => navigateTo('sucursales') },
     { label: 'Círculo de Profesionales', icon: <BadgeCheck className="w-3 h-3" />, onClick: () => navigateTo('profesionales') },
   ];
@@ -1659,7 +1661,7 @@ function ProductDetailView({ product, ctx, quantity, setQuantity, activeTab, set
               {/* Perks */}
               <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-5">
                 {([
-                  [Truck,   'Entrega en obra',     'Flota propia'],
+                  [Truck,   'Entrega en obra',     'Solo en Mendoza'],
                   [MapPin,  'Retiro en sucursal',  'Elegilo al pagar'],
                   [Shield,  'Garantía oficial',    'Del fabricante'],
                   [Package, 'Stock real',          'En sucursales'],

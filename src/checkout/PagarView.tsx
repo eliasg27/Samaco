@@ -5,8 +5,8 @@ import { motion } from 'motion/react';
 import { Banknote, CreditCard, Landmark, MapPin, Truck } from 'lucide-react';
 import type { CartItem } from '../types';
 import { SUCURSALES } from '../lib/sucursales';
-import { FACTURACION_VACIA, formatoCuit, PROVINCIAS, validarFacturacion, type DatosFacturacion } from '../lib/facturacion';
-import { cotizable, DIRECCION_VACIA, errorDireccion, type Direccion, type MedioCheckout, type OpcionEnvio } from '../lib/entrega';
+import { codigoPostalValido, FACTURACION_VACIA, formatoCuit, PROVINCIAS, validarFacturacion, type DatosFacturacion } from '../lib/facturacion';
+import { codigoPostalDeMendoza, cotizable, DIRECCION_VACIA, errorDireccion, FUERA_DE_ZONA, PROVINCIA_ENTREGA, type Direccion, type MedioCheckout, type OpcionEnvio } from '../lib/entrega';
 import { useContenido } from '../contenido';
 import { LogosPago } from '../financiacion/logos';
 import { simular } from '../financiacion/simulador';
@@ -99,7 +99,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
   const [fact, setFact] = useState<DatosFacturacion>(() => guardado(localStorage, 'samaco_facturacion', FACTURACION_VACIA));
   const [tipoEntrega, setTipoEntrega] = useState<'retiro' | 'envio' | ''>('');
   const [sucursal, setSucursal] = useState('');
-  const [dir, setDir] = useState<Direccion>(() => guardado(sessionStorage, 'samaco_direccion', DIRECCION_VACIA));
+  const [dir, setDir] = useState<Direccion>(() => ({ ...guardado(sessionStorage, 'samaco_direccion', DIRECCION_VACIA), provincia: PROVINCIA_ENTREGA }));
   const [envio, setEnvio] = useState<{ estado: 'falta' | 'cargando' | 'listo' | 'error'; opciones: OpcionEnvio[] }>({ estado: 'falta', opciones: [] });
   const [opcion, setOpcion] = useState('');
   const [medio, setMedio] = useState<MedioCheckout | ''>('');
@@ -144,6 +144,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
     return () => { vigente = false; clearTimeout(t); };
   }, [tipoEntrega, dir.localidad, dir.provincia, dir.codigoPostal, lineas]);
 
+  const fueraDeZona = codigoPostalValido(dir.codigoPostal) && !codigoPostalDeMendoza(dir.codigoPostal);
   const lista = items.reduce((a, i) => a + i.product.price * i.quantity, 0);
   const contado = items.reduce((a, i) => a + i.product.cashPrice * i.quantity, 0);
   const conDescuento = medio === 'transferencia' || medio === 'efectivo';
@@ -273,7 +274,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
                 </div>
               </Opcion>
               <Opcion nombre="entrega" valor="envio" elegido={tipoEntrega === 'envio'} onElegir={() => elegirEntrega('envio')}
-                icono={<Truck className="w-5 h-5" />} titulo="Envío a domicilio" detalle="El costo depende de la dirección">
+                icono={<Truck className="w-5 h-5" />} titulo="Envío a domicilio" detalle="Solo en la provincia de Mendoza">
                 <div className="space-y-3 border-t border-blue-100 pt-3">
                   <input className={campo} placeholder="Calle y número" aria-label="Calle y número" autoComplete="address-line1" value={dir.calle} onChange={setD('calle')} />
                   <input className={campo} placeholder="Piso, depto o referencias (opcional)" aria-label="Piso, depto o referencias" autoComplete="address-line2" value={dir.detalle} onChange={setD('detalle')} />
@@ -281,11 +282,10 @@ export function PagarView({ items }: { items: CartItem[] }) {
                     <input className={campo} placeholder="Localidad" aria-label="Localidad" autoComplete="address-level2" value={dir.localidad} onChange={setD('localidad')} />
                     <input className={campo} placeholder="C. P." aria-label="Código postal" autoComplete="postal-code" value={dir.codigoPostal} onChange={setD('codigoPostal')} />
                   </div>
-                  <select className={campo} aria-label="Provincia" autoComplete="address-level1" value={dir.provincia} onChange={setD('provincia')}>
-                    {PROVINCIAS.map(p => <option key={p}>{p}</option>)}
-                  </select>
+                  <p className="text-xs text-slate-600">Provincia: <strong>{PROVINCIA_ENTREGA}</strong>. No hacemos envíos a otras provincias.</p>
                   <div aria-live="polite" className="space-y-2">
-                    {envio.estado === 'falta' && <p className="text-xs text-slate-500">Completá localidad y código postal para ver el costo.</p>}
+                    {fueraDeZona && <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Ese código postal no es de Mendoza. {FUERA_DE_ZONA}</p>}
+                    {envio.estado === 'falta' && !fueraDeZona && <p className="text-xs text-slate-500">Completá localidad y código postal para ver el costo.</p>}
                     {envio.estado === 'cargando' && <p className="text-xs text-slate-500">Calculando el envío…</p>}
                     {envio.estado === 'error' && <p className="text-xs text-red-600 font-semibold">No pudimos calcular el envío. Revisá la dirección o probá de nuevo.</p>}
                     {envio.estado === 'listo' && !envio.opciones.length && (

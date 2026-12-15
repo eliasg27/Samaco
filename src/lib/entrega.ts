@@ -22,16 +22,26 @@ export const CODIGO_PROVINCIA: Record<(typeof PROVINCIAS)[number], string> = {
 };
 export const codigoProvincia = (p: string): string | undefined => CODIGO_PROVINCIA[p as keyof typeof CODIGO_PROVINCIA];
 
+/** Samaco entrega solo en esta provincia. Para retirar en sucursal o facturar vale cualquiera. */
+export const PROVINCIA_ENTREGA = 'Mendoza';
+
+/** Los códigos postales de Mendoza van de 5500 a 5699 (o M5500ABC). */
+export const codigoPostalDeMendoza = (v: string) => /^(5[56]\d{2}|M5[56]\d{2}[A-Z]{3})$/i.test(v.trim());
+
+export const FUERA_DE_ZONA = 'Solo hacemos envíos en la provincia de Mendoza. Podés comprar y retirar en sucursal.';
+
+export const entregaEnZona = (d: Direccion) => d.provincia === PROVINCIA_ENTREGA && codigoPostalDeMendoza(d.codigoPostal);
+
 /** Alcanza para cotizar (la calle puede faltar). */
 export const cotizable = (d: Direccion) =>
-  d.localidad.trim().length >= 2 && codigoPostalValido(d.codigoPostal) && !!codigoProvincia(d.provincia);
+  d.localidad.trim().length >= 2 && entregaEnZona(d);
 
 /** Mensaje de error, o null si la dirección está completa. */
 export function errorDireccion(d: Direccion): string | null {
   if (d.calle.trim().length < 4) return 'Ingresá la calle y el número de entrega.';
   if (d.localidad.trim().length < 2) return 'Ingresá la localidad de entrega.';
   if (!codigoPostalValido(d.codigoPostal)) return 'Código postal de entrega inválido (ej: 5500).';
-  if (!codigoProvincia(d.provincia)) return 'Elegí la provincia de entrega.';
+  if (!entregaEnZona(d)) return FUERA_DE_ZONA;
   return null;
 }
 
