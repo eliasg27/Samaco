@@ -99,7 +99,7 @@ export async function POST(request: Request) {
     if (medio !== 'tarjeta') {
       const pedido = await crearOrdenTransferencia(pendiente);
       if (!pedido) return respuesta(503, { ok: false, error: 'Tu pedido se está procesando. Esperá unos segundos y volvé a confirmar.' });
-      return respuesta(200, { ok: true, pedido, total, medio, sucursal: sucursal?.name, instrucciones: medio === 'transferencia' ? process.env.TRANSFERENCIA_DATOS ?? '' : '' });
+      return respuesta(200, { ok: true, pedido, total, medio, sucursal: sucursal?.name, instrucciones: medio === 'transferencia' ? (process.env.TRANSFERENCIA_DATOS ?? '').replace(/\\n/g, '\n') : '' });
     }
     const sello = sellar(pendiente);
     // Mobbex exige URLs públicas: en local se fuerza con CHECKOUT_ORIGEN (ej. el dominio de la tienda).
