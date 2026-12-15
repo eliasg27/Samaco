@@ -59,6 +59,20 @@ export const CATEGORIES: Category[] = [
   },
 ];
 
+/** Una familia como la manda PalJet: un producto por color y peso (para probar el agrupado, lib/familia.ts). */
+const PASTINAS: Product[] = ([
+  ['Blenda', '1 kg', 4839], ['Blenda', '5 kg', 19467], ['Cobre', '1 kg', 4839], ['Cobre', '5 kg', 19467],
+  ['Estaño', '5 kg', 19467], ['Talco', '1 kg', 4839, 'out_of_stock'], ['Talco', '5 kg', 19467], ['Teja', '1 kg', 4839],
+] as [string, string, number, Product['stockStatus']?][]).map(([color, medida, price, stockStatus = 'in_stock'], i) => ({
+  id: `pastina-${i + 1}`,
+  name: `PASTINA KLAUKOL IMPERMEABLE ${color.toUpperCase()} X ${medida.toUpperCase()}`,
+  brand: 'KLAUKOL', category: 'Pisos y Revestimientos',
+  familia: 'Pastina Klaukol Impermeable', color, medida,
+  price, listPrice: price, cashPrice: Math.round(price * 0.85), installments: 9, installmentPrice: Math.round(price / 9),
+  image: '/sin-foto.svg', stock: stockStatus !== 'out_of_stock', stockStatus, sku: `KL-${i + 1}`,
+  description: 'Pastina impermeable para juntas.', features: [],
+}));
+
 export const PRODUCTS: Product[] = [
   // ── OBRA GRUESA ──────────────────────────────────────────
   {
@@ -477,4 +491,5 @@ export const PRODUCTS: Product[] = [
     ],
     isFeatured: false,
   },
+  ...PASTINAS,
 ];

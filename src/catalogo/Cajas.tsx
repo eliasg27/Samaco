@@ -40,7 +40,7 @@ export function MetrosACajas({ m2, cantidad, onCantidad }: { m2: number; cantida
 export function usePisos() {
   const { data: categorias } = useCategories();
   const categoria = categorias.find(c => /revest|piso|cer[aá]m|porcel/i.test(c.name))?.name;
-  const { data, loading } = useProducts({ category: categoria ?? '-' });
+  const { data, loading } = useProducts({ category: categoria ?? '-', agrupar: false });
   return { categoria, loading, pisos: data.filter(p => p.m2PorCaja && p.stockStatus !== 'out_of_stock') };
 }
 

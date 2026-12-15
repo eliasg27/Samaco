@@ -12,6 +12,12 @@ export interface Product {
   price: number;
   /** Cerámicos y porcelanatos: se muestran por m² y se venden por caja de estos m². */
   m2PorCaja?: number;
+  /** Familia (metafield samaco.familia): productos iguales que solo cambian de color o medida (lib/familia.ts). */
+  familia?: string;
+  color?: string;
+  medida?: string;
+  /** Solo en la tarjeta que representa a varios productos de una familia. */
+  grupo?: { colores: string[]; medidas: string[]; desde: boolean };
   listPrice: number;
   cashPrice: number;
   installments?: number;

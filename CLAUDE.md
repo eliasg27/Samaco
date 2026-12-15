@@ -134,6 +134,13 @@ Plantillas de Shopify (compra, retiro, envío, cancelación, reembolso, carrito 
 - `crear` recalcula el precio de la caja, controla el stock en cajas y rechaza (409) si el subtotal no coincide con el que vio el cliente. El envío se cotiza por m². Cada renglón del pedido lleva `Cajas`, `m2_por_caja` y `m2_total`.
 - Ficha: m² → cajas (`src/catalogo/Cajas.tsx`). Calculadora, pestaña Pisos: elige un producto real.
 
+## Familias: un producto con selector de color y medida
+
+- PalJet manda un producto por cada color y medida. **En Shopify siguen separados** (fusionarlos como variantes rompería el connector); el sitio los junta en una tarjeta por familia ("Desde $…", "Elegir opciones") y la ficha tiene el selector (`src/catalogo/Opciones.tsx`).
+- Los datos son tres metafields de producto: `samaco.familia`, `samaco.color` y `samaco.medida`. Los carga `scripts/familias.mjs` con reglas por nombre: sin opciones solo genera `docs/familias-productos.md`; con `--aplicar` escribe en Shopify. **Correrlo de nuevo cuando entren productos nuevos** y agregar reglas ahí para más familias.
+- Lógica en `src/lib/familia.ts`. Shopify no busca por metafield: los hermanos se buscan por título con las palabras del nombre de la familia (de 3 letras o más), que **tienen que estar en el nombre de todos sus productos** (el script lo controla).
+- `getProducts` y `searchProducts` devuelven tarjetas agrupadas (`product.grupo`); para la lista sin agrupar, `{ agrupar: false }`. Al carrito, favoritos y pedido siempre va el producto puntual.
+
 ## Checkout propio (Mobbex) — reemplaza al de Shopify (2026-12-15)
 
 Decidido por Samaco: el checkout de Shopify no puede mostrar el total con el descuento/interés de cada plan de cuotas de Mobbex, así que el pago es propio. **Esto reemplaza la regla anterior de "checkout de Shopify intocable".** Shopify sigue siendo catálogo, precios, stock y registro de pedidos.

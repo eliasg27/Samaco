@@ -59,6 +59,14 @@ export const useProductsByIds = (ids: string[]) =>
 export const useProductsBySkus = (skus: string[]) =>
   useCommerceQuery(skus.length ? `skus:${skus.join(',')}` : null, () => commerce.getProductsBySkus(skus), EMPTY_PRODUCTS);
 
+/** Productos de la misma familia. De paso quedan en cache por handle: cambiar de color en la ficha es inmediato. */
+export const useFamilia = (familia: string | undefined) =>
+  useCommerceQuery(familia ? `familia:${familia}` : null, async () => {
+    const lista = await commerce.getFamilia(familia!);
+    lista.forEach(p => { if (p.handle) cache.set(`handle:${p.handle}`, p); });
+    return lista;
+  }, EMPTY_PRODUCTS);
+
 /** Búsqueda con debounce; no consulta con menos de 2 caracteres. */
 export function useProductSearch(query: string, limit = 4, delayMs = 250) {
   const [debounced, setDebounced] = useState(query);

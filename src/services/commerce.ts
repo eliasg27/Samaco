@@ -12,6 +12,8 @@ export interface ProductFilter {
   category?: string;
   featured?: boolean;
   limit?: number;
+  /** false = cada color y medida por separado (por defecto se juntan en una tarjeta por familia). */
+  agrupar?: boolean;
 }
 
 export interface CheckoutLine {
@@ -31,6 +33,8 @@ export interface CommerceService {
   getProductByHandle(handle: string): Promise<Product | null>;
   getProductsByIds(ids: string[]): Promise<Product[]>;
   getProductsBySkus(skus: string[]): Promise<Product[]>;
+  /** Todos los colores y medidas de una familia (Product.familia). */
+  getFamilia(familia: string): Promise<Product[]>;
   searchProducts(query: string, limit?: number): Promise<Product[]>;
   /**
    * Crea el carrito en la plataforma y devuelve la URL del checkout (Shopify).

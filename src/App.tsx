@@ -21,6 +21,8 @@ import { slugify } from './lib/slug';
 import { aplanarCategorias } from './lib/categorias';
 import { limpiarHtml } from './lib/html';
 import { View, Product, CartItem, Category } from './types';
+import { SelectorOpciones } from './catalogo/Opciones';
+import { mismaFamilia } from './lib/familia';
 import { useCategories, useProductByHandle, useProducts, useProductsByIds, useProductSearch } from './services/hooks';
 import { useProfesional } from './profesionales/context';
 import { CirculoView } from './profesionales/CirculoView';
@@ -183,20 +185,28 @@ const ProductCard = ({ product, onClick, onAddToCart, isFavorite, onToggleFavori
           <span className="bg-[#E8593C] text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">{product.discount}% OFF</span>
         )}
       </div>
-      <button
+      {/* En una familia se guarda un color y medida puntual, desde la ficha. */}
+      {!product.grupo && <button
         aria-label={isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos'}
         onClick={e => { e.stopPropagation(); onToggleFavorite(product.id); }}
         className="absolute top-3 right-3 w-8 h-8 bg-white/90 backdrop-blur rounded-full flex items-center justify-center shadow-sm hover:scale-110 transition-transform"
       >
         <Heart className={`w-4 h-4 transition-colors ${isFavorite ? 'fill-[#E8593C] text-[#E8593C]' : 'text-slate-300'}`} />
-      </button>
+      </button>}
     </div>
 
     {/* Body */}
     <div className="flex flex-col flex-1 p-4">
       <div className="mb-1.5 h-8 flex items-center"><MarcaLogo marca={product.brand} /></div>
       <h3 className="text-sm font-semibold text-slate-800 leading-snug line-clamp-2 mb-3 flex-1"><Enlace ir={['product', product]}>{product.name}</Enlace></h3>
+      {product.grupo && (
+        <p className="text-xs font-semibold text-slate-600 -mt-1 mb-3">
+          {[product.grupo.colores.length > 1 && `${product.grupo.colores.length} colores`,
+            product.grupo.medidas.length > 3 ? `${product.grupo.medidas.length} medidas` : product.grupo.medidas.length > 1 && product.grupo.medidas.join(', ')].filter(Boolean).join(' · ')}
+        </p>
+      )}
       <div className="mb-4 space-y-0.5">
+        {product.grupo?.desde && <p className="text-[11px] font-semibold text-slate-600">Desde</p>}
         <div className="text-emerald-600 font-black text-lg leading-none">
           {porM2(product, product.cashPrice)}
           <span className="text-xs font-normal text-slate-400 ml-1">con transferencia</span>
@@ -210,15 +220,19 @@ const ProductCard = ({ product, onClick, onAddToCart, isFavorite, onToggleFavori
         <p className="text-[9px] text-slate-400">Sin imp. nacionales: {porM2(product, sinImpuestosNacionales(product.price))}</p>
       </div>
       <div className="flex gap-2">
-        <button
+        {product.grupo ? (
+          <Enlace ir={['product', product]} className="flex-1 py-2.5 bg-[#1B4F8C] hover:bg-[#163f70] text-white text-[11px] font-bold rounded-xl transition-colors flex items-center justify-center">
+            Elegir opciones
+          </Enlace>
+        ) : <button
           onClick={e => { e.stopPropagation(); onAddToCart(product); }}
           disabled={product.stockStatus === 'out_of_stock'}
           className="flex-1 py-2.5 bg-[#1B4F8C] hover:bg-[#163f70] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-bold rounded-xl transition-colors flex items-center justify-center gap-2"
         >
           <ShoppingCart className="w-3.5 h-3.5" />
           {product.stockStatus === 'out_of_stock' ? 'Sin stock' : product.m2PorCaja ? 'Agregar caja' : 'Agregar'}
-        </button>
-        {onToggleCompare && (
+        </button>}
+        {onToggleCompare && !product.grupo && (
           <button
             onClick={e => { e.stopPropagation(); onToggleCompare(product.id); }}
             title="Comparar producto"
@@ -495,7 +509,7 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
                           <img src={p.image} alt="" referrerPolicy="no-referrer" className="w-10 h-10 object-contain bg-slate-100 rounded-lg p-1 shrink-0" />
                           <div className="min-w-0">
                             <p className="text-xs font-semibold text-slate-800 truncate">{p.name}</p>
-                            <p className="text-[10px] text-slate-400">{p.brand} · {porM2(p, p.cashPrice)}</p>
+                            <p className="text-[10px] text-slate-400">{p.brand} · {p.grupo?.desde && 'desde '}{porM2(p, p.cashPrice)}</p>
                           </div>
                         </button>
                       ))}
@@ -1504,8 +1518,10 @@ function ProductDetailView({ product, ctx, quantity, setQuantity, activeTab, set
   const [activeImg, setActiveImg] = useState(0);
   const imgActual = images[Math.min(activeImg, images.length - 1)];
 
+  useEffect(() => setActiveImg(0), [product.id]);
+
   const { data: sameCategory } = useProducts({ category: product.category, limit: 5 });
-  const related = sameCategory.filter(p => p.id !== product.id).slice(0, 4);
+  const related = sameCategory.filter(p => p.id !== product.id && !mismaFamilia(p.familia, product.familia)).slice(0, 4);
 
   const descripcionHtml = useMemo(() => (product.descriptionHtml ? limpiarHtml(product.descriptionHtml) : ''), [product.descriptionHtml]);
   const tieneDescripcion = Boolean(descripcionHtml || product.description?.trim() || product.features.length);
@@ -1580,6 +1596,8 @@ function ProductDetailView({ product, ctx, quantity, setQuantity, activeTab, set
               </div>
               <h1 className="text-2xl md:text-3xl font-black text-slate-800 leading-tight mb-3">{product.name}</h1>
               <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-6">Código: {product.sku}</p>
+
+              <SelectorOpciones producto={product} />
 
               {/* Price box */}
               <div className="bg-slate-50 rounded-2xl p-5 mb-6 border border-slate-100">
@@ -2135,7 +2153,7 @@ function SearchView({ ctx }: { ctx: AppCtx }) {
         </div>
       ) : (
         <>
-          <p className="text-sm text-slate-500 mb-6"><span className="font-black text-slate-800">{results.length}</span> productos</p>
+          <p className="text-sm text-slate-500 mb-6"><span className="font-black text-slate-800">{results.length}</span> {results.length === 1 ? 'producto' : 'productos'}</p>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {results.map(p => (
               <ProductCard key={p.id} product={p}
@@ -2294,7 +2312,9 @@ export default function App() {
   }, [location.pathname, location.search, navigate]);
 
   // Al cambiar de página: arriba de todo y ficha de producto reseteada. (Los filtros por query string no cambian el pathname.)
+  // Cambiar de color o medida en la ficha también cambia la URL, pero se queda en el mismo lugar.
   useEffect(() => {
+    if ((location.state as { opcion?: boolean } | null)?.opcion) return;
     window.scrollTo({ top: 0 });
     setActiveTab('detalles');
     setQuantity(1);
@@ -2414,7 +2434,7 @@ export default function App() {
           )}
           {route.view === 'product' && routeProduct && (
             <ProductDetailView
-              key={`prod-${routeProduct.id}`}
+              key={`prod-${routeProduct.familia ?? routeProduct.id}`}
               product={routeProduct}
               ctx={ctx}
               quantity={quantity}

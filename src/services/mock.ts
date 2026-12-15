@@ -1,5 +1,6 @@
+import { agruparFamilias, mismaFamilia } from '../lib/familia';
 import { slugify } from '../lib/slug';
-import { Category } from '../types';
+import { Category, Product } from '../types';
 import { CommerceService, ProductFilter } from './commerce';
 import { CATEGORIES, PRODUCTS as RAW_PRODUCTS } from './mock-data';
 
@@ -24,12 +25,17 @@ export const mockCommerce: CommerceService = {
   },
 
   async getProducts(filter: ProductFilter = {}) {
-    let list = PRODUCTS;
+    let list: Product[] = PRODUCTS;
     // En Shopify "Ofertas" es una colección más; en el mock la armamos con los productos con descuento.
     if (filter.category === 'Ofertas') list = list.filter(p => p.discount);
     else if (filter.category)          list = list.filter(p => p.category === filter.category || p.subcategory === filter.category);
     if (filter.featured) list = list.filter(p => p.isFeatured);
+    if (filter.agrupar !== false) list = agruparFamilias(list);
     return filter.limit ? list.slice(0, filter.limit) : list;
+  },
+
+  async getFamilia(familia) {
+    return PRODUCTS.filter(p => mismaFamilia(p.familia, familia));
   },
 
   async getProductByHandle(handle) {
@@ -47,8 +53,8 @@ export const mockCommerce: CommerceService = {
   async searchProducts(query, limit = 10) {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    return PRODUCTS
-      .filter(p => p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q))
+    return agruparFamilias(PRODUCTS
+      .filter(p => p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)))
       .slice(0, limit);
   },
 

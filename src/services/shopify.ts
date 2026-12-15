@@ -1,6 +1,7 @@
 import { Category, Product } from '../types';
 import { CommerceService, ProductFilter } from './commerce';
 import { aplanarCategorias } from '../lib/categorias';
+import { agruparFamilias, mismaFamilia, palabrasFamilia } from '../lib/familia';
 import { m2PorCaja, precioCaja, sinCaja } from '../lib/caja';
 
 /**
@@ -17,6 +18,7 @@ import { m2PorCaja, precioCaja, sinCaja } from '../lib/caja';
  *      precio_contado  (number_decimal)          precio débito/transferencia; si falta, precio −15 %.
  *      cuotas          (number_integer)          cuotas sin interés; si falta, 9.
  *      m2_por_caja     (number_decimal)          cerámicos: m² de cada caja; si falta, sale del nombre "(CJ2.16)" (lib/caja.ts).
+ *      familia, color, medida (single_line_text_field)  productos que se muestran juntos (lib/familia.ts).
  *      caracteristicas (list.single_line_text_field)
  *      especificaciones (json)                   {"Medida": "60x60", "Uso": "Interior", …} → tabla de la ficha
  *  - Tags: `destacado` (home) y `nuevo` (badge).
@@ -59,6 +61,9 @@ const PRODUCT_FIELDS = /* GraphQL */ `
     }
     cashPrice:    metafield(namespace: "samaco", key: "precio_contado")  { value }
     boxM2:        metafield(namespace: "samaco", key: "m2_por_caja")     { value }
+    familia:      metafield(namespace: "samaco", key: "familia")         { value }
+    color:        metafield(namespace: "samaco", key: "color")           { value }
+    medida:       metafield(namespace: "samaco", key: "medida")          { value }
     installments: metafield(namespace: "samaco", key: "cuotas")          { value }
     features:     metafield(namespace: "samaco", key: "caracteristicas") { value }
     specs:        metafield(namespace: "samaco", key: "especificaciones") { value }
@@ -76,6 +81,9 @@ interface ShopifyProduct {
   }[] };
   cashPrice: { value: string } | null;
   boxM2: { value: string } | null;
+  familia: { value: string } | null;
+  color: { value: string } | null;
+  medida: { value: string } | null;
   installments: { value: string } | null;
   features: { value: string } | null;
   specs: { value: string } | null;
@@ -116,6 +124,9 @@ function toProduct(p: ShopifyProduct): Product {
     variantId: variant?.id,
     name: m2 ? sinCaja(p.title) : p.title,
     m2PorCaja: m2,
+    familia: p.familia?.value || undefined,
+    color: p.color?.value || undefined,
+    medida: p.medida?.value || undefined,
     brand: p.vendor,
     category: p.productType,
     price,
@@ -217,6 +228,44 @@ async function productsQuery(query: string | null, first: number): Promise<Produ
   return data.products.nodes.map(toProduct);
 }
 
+const familias = new Map<string, Promise<Product[]>>();
+
+function getFamilia(familia: string): Promise<Product[]> {
+  const palabras = palabrasFamilia(familia);
+  if (!palabras.length) return Promise.resolve([]);
+  let pedido = familias.get(familia);
+  if (!pedido) {
+    pedido = productsQuery(palabras.map(p => `title:${p}`).join(' AND '), MAX_PAGE)
+      .then(lista => lista.filter(p => mismaFamilia(p.familia, familia)));
+    pedido.catch(() => familias.delete(familia));
+    familias.set(familia, pedido);
+  }
+  return pedido;
+}
+
+/**
+ * Pide productos y los junta por familia hasta llegar a `limit` tarjetas. Al agrupar quedan menos, así que si no
+ * alcanzan se pide una tanda más grande. `completar`: qué tarjetas traen el resto de su familia cuando la lista vino
+ * cortada, para que el "desde" y los colores sean los reales.
+ */
+async function enTarjetas(pedir: (n: number) => Promise<Product[]>, limit: number, completar: (p: Product) => boolean, siempre = false) {
+  let pedidos = limit;
+  let lista = await pedir(pedidos);
+  let tarjetas = agruparFamilias(lista);
+  if (tarjetas.length < limit && lista.length === pedidos && pedidos < MAX_PAGE) {
+    pedidos = Math.min(limit * 10, MAX_PAGE);
+    lista = await pedir(pedidos);
+    tarjetas = agruparFamilias(lista);
+  }
+  tarjetas = tarjetas.slice(0, limit);
+  if (lista.length < pedidos && !siempre) return tarjetas;
+  return Promise.all(tarjetas.map(async p => {
+    if (!p.familia || !completar(p)) return p;
+    const familia = await getFamilia(p.familia).catch(() => []);
+    return familia.length > 1 ? agruparFamilias(familia)[0] : p;
+  }));
+}
+
 const escapeQuery = (s: string) => s.replace(/["\\]/g, '\\$&');
 
 export const shopifyCommerce: CommerceService = {
@@ -225,24 +274,30 @@ export const shopifyCommerce: CommerceService = {
   getCategories,
 
   async getProducts(filter: ProductFilter = {}) {
-    const first = Math.min(filter.limit ?? MAX_PAGE, MAX_PAGE);
+    const limit = Math.min(filter.limit ?? MAX_PAGE, MAX_PAGE);
+    const traer = (pedir: (n: number) => Promise<Product[]>) =>
+      filter.agrupar === false ? pedir(limit) : enTarjetas(pedir, limit, () => true, filter.featured);
     const tagQuery = filter.featured ? 'tag:destacado' : null;
 
     if (filter.category) {
       const cat = aplanarCategorias(await getCategories()).find(c => c.name === filter.category);
       if (!cat) return [];
-      const data = await storefront<{ collection: { products: { nodes: ShopifyProduct[] } } | null }>(/* GraphQL */ `
-        ${PRODUCT_FIELDS}
-        query CollectionProducts($handle: String!, $first: Int!) {
-          collection(handle: $handle) { products(first: $first) { nodes { ...ProductFields } } }
-        }
-      `, { handle: cat.id, first });
-      const list = (data.collection?.products.nodes ?? []).map(toProduct);
-      return filter.featured ? list.filter(p => p.isFeatured) : list;
+      return traer(async first => {
+        const data = await storefront<{ collection: { products: { nodes: ShopifyProduct[] } } | null }>(/* GraphQL */ `
+          ${PRODUCT_FIELDS}
+          query CollectionProducts($handle: String!, $first: Int!) {
+            collection(handle: $handle) { products(first: $first) { nodes { ...ProductFields } } }
+          }
+        `, { handle: cat.id, first });
+        const list = (data.collection?.products.nodes ?? []).map(toProduct);
+        return filter.featured ? list.filter(p => p.isFeatured) : list;
+      });
     }
 
-    return productsQuery(tagQuery, first);
+    return traer(first => productsQuery(tagQuery, first));
   },
+
+  getFamilia,
 
   async getProductByHandle(handle) {
     const data = await storefront<{ product: ShopifyProduct | null }>(/* GraphQL */ `
@@ -271,7 +326,8 @@ export const shopifyCommerce: CommerceService = {
   async searchProducts(query, limit = 10) {
     const q = query.trim();
     if (!q) return [];
-    return productsQuery(q, limit);
+    // Buscando un color puntual ("blenda") la tarjeta muestra solo ese color: no se completa la familia.
+    return enTarjetas(n => productsQuery(q, n), limit, p => (p.grupo?.colores.length ?? 0) > 1);
   },
 
   async createCheckout(lines, { atributos = [] } = {}) {
