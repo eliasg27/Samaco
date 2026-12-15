@@ -1,5 +1,5 @@
 // /cuenta — ingreso con código por email y "Mis compras" con el estado de cada pedido.
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { motion } from 'motion/react';
 import { ChevronDown, LogOut, Mail, RefreshCw } from 'lucide-react';
@@ -16,38 +16,36 @@ const Marco = ({ children }: { children: ReactNode }) => (
   <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="container mx-auto px-4 max-w-3xl py-10">{children}</motion.div>
 );
 
-/** Formulario de ingreso. `volver` = página a la que se sigue después de poner el código. */
+/** Invitación a ingresar. El mail se pide una sola vez, en la página de Shopify. `volver` = a dónde seguir después del código. */
 export function Ingreso({ aviso, volver = '/cuenta', titulo = 'Ingresá a tu cuenta', texto = 'Mirá el estado de tus compras y guardá tus productos favoritos.' }: {
   aviso?: string | null; volver?: string; titulo?: string; texto?: string;
 }) {
-  const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(aviso ?? null);
   const [yendo, setYendo] = useState(false);
-  const enviar = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError('Revisá el email.'); return; }
+  // Si vuelve con "atrás" desde Shopify, el botón tiene que estar disponible de nuevo.
+  useEffect(() => {
+    const alVolver = () => setYendo(false);
+    window.addEventListener('pageshow', alVolver);
+    return () => window.removeEventListener('pageshow', alVolver);
+  }, []);
+  const entrar = async () => {
     setError(null);
     setYendo(true);
-    try { await iniciarLogin(email, volver); } catch { setYendo(false); setError('No pudimos abrir el ingreso. Probá de nuevo.'); }
+    try { await iniciarLogin('', volver); } catch { setYendo(false); setError('No pudimos abrir el ingreso. Probá de nuevo.'); }
   };
   return (
-    <form onSubmit={enviar} noValidate className="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+    <div className="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
       <div>
         <h1 className="text-2xl font-black text-slate-800">{titulo}</h1>
-        <p className="text-sm text-slate-600 mt-1">{texto} Te mandamos un código por mail, sin contraseña. Si es tu primera vez, la cuenta se crea sola.</p>
+        <p className="text-sm text-slate-600 mt-1">{texto} Entrás con tu mail y un código que te mandamos, sin contraseña. Si es tu primera vez, la cuenta se crea sola.</p>
       </div>
-      <label className="block">
-        <span className="block text-sm font-bold text-slate-700 mb-1">Email</span>
-        <input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)}
-          className="w-full bg-white border-2 border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-[#1B4F8C]" />
-      </label>
       {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
-      <button type="submit" disabled={yendo || !cuentasDisponibles}
+      <button onClick={entrar} disabled={yendo || !cuentasDisponibles}
         className="w-full flex items-center justify-center gap-2 bg-[#1B4F8C] hover:bg-[#163f70] disabled:opacity-60 text-white font-black rounded-xl py-3">
-        <Mail className="w-4 h-4" />{yendo ? 'Abriendo…' : 'Recibir código'}
+        <Mail className="w-4 h-4" />{yendo ? 'Abriendo…' : 'Ingresar con mi mail'}
       </button>
       {!cuentasDisponibles && <p className="text-xs text-slate-500">El ingreso no está disponible en este momento.</p>}
-    </form>
+    </div>
   );
 }
 

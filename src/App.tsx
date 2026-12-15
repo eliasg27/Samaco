@@ -12,7 +12,7 @@ import { SUCURSALES } from './lib/sucursales';
 import { PagarView, ResultadoView } from './checkout/PagarView';
 import { CuentaView, Ingreso, VueltaCuenta } from './cuenta/CuentaView';
 import { useFavoritos } from './cuenta/favoritos';
-import { cerrarSesion, cuentasDisponibles, destinoLogin, haySesion, saliendo } from './lib/sesion';
+import { cerrarSesion, cuentasDisponibles, destinoLogin, haySesion, iniciarLogin, saliendo } from './lib/sesion';
 import { CPS, parseRoute, paths, Route, VIEW_PATHS } from './routes';
 import { slugify } from './lib/slug';
 import { aplanarCategorias } from './lib/categorias';
@@ -382,6 +382,11 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
   const navigate = useNavigate();
   const { profesional } = useProfesional();
   const conSesion = haySesion();
+  // Sin sesión va directo a Shopify: ahí se pone el mail (una sola vez) y el código.
+  const irACuenta = () => {
+    if (conSesion || !cuentasDisponibles) navigateTo('cuenta');
+    else iniciarLogin('', paths.cuenta()).catch(() => navigateTo('cuenta'));
+  };
   const { data: categories }  = useCategories();
   const { data: sugProducts } = useProductSearch(searchQuery, 4);
   const q             = searchQuery.trim().toLowerCase();
@@ -507,7 +512,7 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
 
             {/* Cuenta del cliente: compras y favoritos. El Círculo tiene su propio botón (logo CPS). */}
             <div className="relative hidden sm:block">
-              <button onClick={() => (conSesion ? setAccountOpen(v => !v) : navigateTo('cuenta'))}
+              <button onClick={() => (conSesion ? setAccountOpen(v => !v) : irACuenta())}
                 aria-label={conSesion ? 'Mi cuenta' : 'Ingresar a mi cuenta'} aria-expanded={conSesion ? accountOpen : undefined}
                 className="p-2.5 hover:bg-slate-50 rounded-xl transition-colors flex items-center gap-1 text-slate-600">
                 <User className="w-5 h-5" />{conSesion && <ChevronDown className="w-3 h-3" />}
@@ -630,11 +635,11 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
                   <MapPin className="w-5 h-5 text-[#1B4F8C]" />
                   <span className="font-semibold text-sm text-slate-700">Nuestras sucursales</span>
                 </Enlace>
-                <Enlace ir={['cuenta']} despues={() => setMobileOpen(false)}
+                <button onClick={() => { irACuenta(); setMobileOpen(false); }}
                   className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors text-left">
                   <User className="w-5 h-5 text-[#1B4F8C]" />
                   <span className="font-semibold text-sm text-slate-700">{conSesion ? 'Mis compras' : 'Ingresar a mi cuenta'}</span>
-                </Enlace>
+                </button>
                 <button onClick={() => { navigateTo(profesional ? 'panel' : 'profesionales'); setMobileOpen(false); }}
                   className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors text-left">
                   <BadgeCheck className="w-5 h-5 text-[#1B4F8C]" />

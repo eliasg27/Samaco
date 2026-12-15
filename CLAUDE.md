@@ -63,7 +63,8 @@ React Router (`BrowserRouter`) + `vercel.json` con rewrite a `index.html`. Todas
 ## Cuenta del cliente (`src/cuenta/`, `src/lib/sesion.ts`)
 
 - **Dos entradas separadas en el header:** la personita es la cuenta del cliente (`/cuenta`); el logo CPS es el Círculo. Comparten el mismo login de Shopify (código por mail, sin contraseña, `src/lib/sesion.ts`) y la misma sesión.
-- Shopify vuelve siempre a `/CPS/acceso` (única dirección registrada): `samaco_login_destino` en `sessionStorage` dice si seguir en `/cuenta`, `/favoritos`, etc. (`VueltaCuenta`) o en el Círculo (`AccesoView`). El login real solo funciona en el dominio registrado, no en localhost ni en previews.
+- **El mail se pide una sola vez, en la página de Shopify:** la personita va directo ahí; las pantallas de ingreso del sitio solo tienen un botón.
+- Shopify vuelve siempre a `/CPS/acceso` (registrada para `tienda.samaco.com.ar` en Headless → API Customer Account → Configuración de la aplicación, junto con `/CPS` para el cierre de sesión): `samaco_login_destino` en `sessionStorage` dice si seguir en `/cuenta`, `/favoritos`, etc. (`VueltaCuenta`) o en el Círculo (`AccesoView`). El login real solo funciona en el dominio registrado, no en localhost ni en previews.
 - **Mis compras:** `GET /api/cuenta/pedidos` valida el token contra Shopify y lee los pedidos de ese cliente (los del checkout se asocian por email). Los pagos de Mobbex **en revisión** todavía no tienen pedido: `api/_lib/revision.ts` los anota en metafields de la app (por email hasheado) y consulta su estado a Mobbex.
 - **Favoritos:** para guardar hay que ingresar (al volver, el producto queda guardado). Viven en el metafield `samaco.favoritos` del cliente (`/api/cuenta/favoritos`); `localStorage` es solo una copia. Comprar no exige ingresar.
 

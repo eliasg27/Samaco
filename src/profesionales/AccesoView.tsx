@@ -142,6 +142,13 @@ function FormIngreso({ ir }: { ir: (v: View) => void }) {
   const [enviando, setEnviando] = useState(volviendoDeShopify);
   const procesado = useRef(false);
 
+  // Si vuelve con "atrás" desde Shopify, el botón tiene que estar disponible de nuevo.
+  useEffect(() => {
+    const alVolver = (e: PageTransitionEvent) => { if (e.persisted) setEnviando(false); };
+    window.addEventListener('pageshow', alVolver);
+    return () => window.removeEventListener('pageshow', alVolver);
+  }, []);
+
   // Vuelta del login de Shopify: se canjea el código por la sesión y se abre el panel.
   useEffect(() => {
     if (!volviendoDeShopify || procesado.current) return;
@@ -159,9 +166,10 @@ function FormIngreso({ ir }: { ir: (v: View) => void }) {
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Ingresá un email válido.'); return; }
+    // Con Shopify el mail se pide una sola vez, en su página.
+    if (esModoDemo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Ingresá un email válido.'); return; }
     setEnviando(true); setError(null); setNoRegistrado(false);
-    const r = await ingresar(email);
+    const r = await ingresar(esModoDemo ? email : '');
     if ('redirigiendo' in r) return; // el navegador se va a Shopify
     setEnviando(false);
     if ('error' in r) { setError(r.error); setNoRegistrado(r.codigo === 'no-registrado'); }
@@ -178,7 +186,7 @@ function FormIngreso({ ir }: { ir: (v: View) => void }) {
         <Mail className="w-5 h-5 shrink-0 text-[#1B4F8C]" />
         <span>Ingresá con el email de tu solicitud. Te mandamos un <strong>código de acceso</strong>: no necesitás contraseña.</span>
       </p>
-      <Campo label="Email"><input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} className={inputCls} /></Campo>
+      {esModoDemo && <Campo label="Email"><input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} className={inputCls} /></Campo>}
       {error && (
         <div role="alert" className="text-sm font-semibold text-red-600">
           {error}
@@ -189,7 +197,7 @@ function FormIngreso({ ir }: { ir: (v: View) => void }) {
       )}
       <button type="submit" disabled={enviando}
         className="w-full py-3.5 bg-[#1B4F8C] hover:bg-[#163f70] disabled:bg-slate-300 text-white font-black rounded-xl text-sm transition-colors">
-        {enviando ? 'Un momento…' : esModoDemo ? 'Ingresar al panel' : 'Recibir código de acceso'}
+        {enviando ? 'Un momento…' : esModoDemo ? 'Ingresar al panel' : 'Ingresar con mi mail'}
       </button>
       {esModoDemo && (
         <p className="flex gap-2 text-[11px] text-slate-500 bg-slate-50 border border-slate-100 rounded-xl p-3">
