@@ -142,6 +142,13 @@ Plantillas de Shopify (compra, retiro, envío, cancelación, reembolso, carrito 
 - El sitio y el sitemap ocultan las categorías sin productos activos (salvo Ofertas): aparecen solas al activar productos.
 - Los nombres de categorías y subcategorías no se pueden repetir: el front las busca por nombre.
 
+## Regla de stock: agotado = borrador (2026-12-16)
+
+- **Política de Samaco:** un producto activo que se queda sin stock pasa a borrador. En cerámicos, "sin stock" es menos de una caja entera. Nunca activar un producto sin stock.
+- Lo hace `api/_lib/stock.ts` con el tag `sin-stock-auto`; al volver el stock se activa solo y pierde el tag (`VUELVE_SOLO`). Los borradores sin ese tag no se tocan. Para que un agotado no vuelva: sacarle el tag.
+- Lo disparan los avisos de Shopify `variants/out_of_stock` y `variants/in_stock` (a `/api/checkout/webhook`, firmados; se crean con `scripts/stock-setup.mjs --aplicar`, con el sitio ya publicado), cada pedido del checkout y una revisión diaria (cron de `vercel.json`, 6:00 de Argentina).
+- Si un pedido pagado no se puede crear con sus variantes, se crea con los productos como texto y el tag `revisar-productos` (no descuenta stock).
+
 ## Listados largos
 
 - Sin `limit`, `getProducts` trae el listado completo en tandas de 250 (tope 10.000) y avisa lo que va llegando (`parcial` en los hooks). `searchProducts(q, Infinity)` hace lo mismo.

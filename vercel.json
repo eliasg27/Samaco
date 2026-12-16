@@ -6,6 +6,12 @@
       "includeFiles": "dist/index.html"
     }
   },
+  "crons": [
+    {
+      "path": "/api/checkout/webhook?revisar-stock=1",
+      "schedule": "0 9 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/sitemap.xml",

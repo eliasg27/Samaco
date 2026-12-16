@@ -5,6 +5,7 @@ import { ResultadoIncierto, unaSolaVez } from './candado.js';
 import { codigoProvincia, direccionEnTexto, type Direccion, type MedioCheckout, type OpcionEnvio } from '../../src/lib/entrega.js';
 import { sucursalPorId } from '../../src/lib/sucursales.js';
 import { anotarPagoEnRevision } from './revision.js';
+import { revisarVendidos } from './stock.js';
 import { aprobado, consultarPago, modoTest, type PagoMobbex } from './mobbex.js';
 
 export interface PedidoPendiente {
@@ -70,9 +71,27 @@ async function ordenar(entrada: Record<string, unknown> & { tags: string[] }, ya
     order = { ...order, shippingAddress: undefined, tags: [...order.tags, 'revisar-contacto'] };
     r = await enviar(order, 'DECREMENT_OBEYING_POLICY');
   }
+  if (!r.order && yaPagado) {
+    // Último recurso (p. ej. el producto pasó a borrador o se borró mientras pagaba): los productos van como texto.
+    console.error('[pedido] sin variantes:', err(r.userErrors));
+    order = { ...order, lineItems: await lineasComoTexto(order.lineItems as Linea[]), tags: [...order.tags, 'revisar-productos'] };
+    r = await enviar(order, 'BYPASS');
+  }
   if (!r.order) throw new Error(`orderCreate: ${err(r.userErrors) || 'sin pedido'}`);
   if (r.userErrors.length) console.error('[pedido]', r.order.name, err(r.userErrors));
   return r.order.name;
+}
+
+interface Linea { variantId?: string; [campo: string]: unknown }
+async function lineasComoTexto(lineas: Linea[]) {
+  const ids = lineas.flatMap((l) => (l.variantId ? [l.variantId] : []));
+  const { nodes } = await admin<{ nodes: ({ id?: string; sku?: string; product?: { title: string } } | null)[] }>(
+    'query($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id sku product { title } } } }', { ids }).catch(() => ({ nodes: [] }));
+  return lineas.map(({ variantId, ...l }) => {
+    if (!variantId) return l;
+    const v = nodes.find((n) => n?.id === variantId);
+    return { ...l, title: v?.product?.title ?? `Producto ${variantId.split('/').pop()}`, ...(v?.sku ? { sku: v.sku } : {}) };
+  });
 }
 
 /** No hay stock y el cliente todavía no pagó. */
@@ -131,6 +150,7 @@ export async function crearPedidoSiPagado(p: PedidoPendiente): Promise<Resultado
 export async function crearOrden(p: PedidoPendiente, pago: PagoMobbex): Promise<ResultadoPedido> {
   const tag = `mbx-${p.ref}`;
   const r = await unaSolaVez(p.ref, () => buscarPorTag(tag), () => ordenar(ordenPagada(p, pago, tag), true));
+  if (r?.nuevo) await revisarVendidos(p.lineas.map((l) => l.variantId));
   return r ? { estado: r.nuevo ? 'creado' : 'existente', pedido: r.pedido, pago } : { estado: 'procesando', pago };
 }
 
@@ -203,5 +223,6 @@ export async function crearOrdenTransferencia(p: PedidoPendiente): Promise<strin
       lineItems: p.lineas.map((l) => ({ variantId: l.variantId, quantity: l.cantidad, priceSet: money(l.precio), ...detalleCajas(l) })),
       ...camposEnvio(p),
     }, false));
+  if (r?.nuevo) await revisarVendidos(p.lineas.map((l) => l.variantId));
   return r?.pedido ?? null;
 }
