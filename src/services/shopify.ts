@@ -3,6 +3,7 @@ import { AvisoParcial, CommerceService, ProductFilter } from './commerce';
 import { aplanarCategorias } from '../lib/categorias';
 import { agruparMarcas } from '../lib/marcas';
 import { agruparFamilias, mismaFamilia, palabrasFamilia } from '../lib/familia';
+import { relacionadosDe, subcategoriasQueCompletan } from '../lib/relacionados';
 import { m2PorCaja, precioCaja, sinCaja } from '../lib/caja';
 
 /**
@@ -22,7 +23,8 @@ import { m2PorCaja, precioCaja, sinCaja } from '../lib/caja';
  *      familia, color, medida (single_line_text_field)  productos que se muestran juntos (lib/familia.ts).
  *      caracteristicas (list.single_line_text_field)
  *      especificaciones (json)                   {"Medida": "60x60", "Uso": "Interior", …} → tabla de la ficha
- *  - Tags: `destacado` (home) y `nuevo` (badge).
+ *  - Tags: `destacado` (home), `nuevo` (badge) y `sub:<slug>` (subcategoría).
+ *  - Complementarios elegidos a mano: app Search & Discovery de Shopify (van primero en "Completá tu compra").
  */
 
 const DOMAIN      = import.meta.env.VITE_SHOPIFY_STORE_DOMAIN as string | undefined;
@@ -143,6 +145,7 @@ function toProduct(p: ShopifyProduct): Product {
     medida: p.medida?.value || undefined,
     brand: p.vendor,
     category: p.productType,
+    sub: p.tags.find(t => t.startsWith('sub:'))?.slice(4),
     price,
     listPrice,
     cashPrice,
@@ -382,6 +385,28 @@ export const shopifyCommerce: CommerceService = {
   },
 
   getFamilia,
+
+  async getRelacionados(product) {
+    // Todo en un pedido: de cada subcategoría que completa, los de la misma marca y algunos más; y los del mismo tipo
+    // con precio parecido (en Shopify el precio de los pisos es por m²).
+    const precio = product.price / (product.m2PorCaja ?? 1);
+    const marca = `vendor:"${escapeQuery(product.brand)}"`;
+    const busquedas = subcategoriasQueCompletan(product).flatMap(s => [`tag:"sub:${s}" AND ${marca}`, `tag:"sub:${s}"`]);
+    if (product.sub) {
+      const tipo = `tag:"sub:${product.sub}"`;
+      busquedas.push(`${tipo} AND ${marca}`, `${tipo} AND variants.price:>=${Math.floor(precio * 0.6)} AND variants.price:<=${Math.ceil(precio * 1.7)}`, tipo);
+    }
+    const data = await storefront<Record<string, { nodes: ShopifyProduct[] } | ShopifyProduct[] | null>>(/* GraphQL */ `
+      ${LIST_FIELDS}
+      query Relacionados($id: ID!) {
+        elegidos: productRecommendations(productId: $id, intent: COMPLEMENTARY) { ...ListFields }
+        ${busquedas.map((q, i) => `b${i}: products(first: 40, query: ${JSON.stringify(q)}) { nodes { ...ListFields } }`).join('\n        ')}
+      }
+    `, { id: product.id });
+    const { elegidos, ...resto } = data;
+    const candidatos = Object.values(resto).flatMap(r => (r as { nodes: ShopifyProduct[] }).nodes).map(toProduct);
+    return relacionadosDe(product, candidatos, ((elegidos as ShopifyProduct[] | null) ?? []).map(toProduct));
+  },
 
   async getProductByHandle(handle) {
     const data = await storefront<{ product: ShopifyProduct | null }>(/* GraphQL */ `

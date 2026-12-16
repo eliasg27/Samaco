@@ -22,8 +22,8 @@ import { aplanarCategorias } from './lib/categorias';
 import { limpiarHtml } from './lib/html';
 import { View, Product, CartItem, Category } from './types';
 import { SelectorOpciones } from './catalogo/Opciones';
-import { mismaFamilia } from './lib/familia';
-import { useCategories, useMarcas, useProductByHandle, useProducts, useProductsByIds, useProductSearch } from './services/hooks';
+import { acabadoDe, acabadosDe } from './lib/acabado';
+import { useCategories, useMarcas, useProductByHandle, useProducts, useProductsByIds, useProductSearch, useRelacionados } from './services/hooks';
 import { useProfesional } from './profesionales/context';
 import { CirculoView } from './profesionales/CirculoView';
 import { AccesoView } from './profesionales/AccesoView';
@@ -1356,6 +1356,7 @@ function CategoryView({ category, marca, ctx }: { category: string; marca?: Marc
   const SORT_TO_URL: Record<string, string> = { price_asc: 'menor-precio', price_desc: 'mayor-precio' };
   const sortBy    = Object.entries(SORT_TO_URL).find(([, v]) => v === params.get('orden'))?.[0] ?? 'relevance';
   const selBrands = params.get('marca')?.split(',').filter(Boolean) ?? [];
+  const selAcabados = params.get('acabado')?.split(',').filter(Boolean) ?? [];
   const priceMin  = Number(params.get('min')) || 0;
   const priceMax  = Number(params.get('max')) || MAX_PRICE;
 
@@ -1372,7 +1373,6 @@ function CategoryView({ category, marca, ctx }: { category: string; marca?: Marc
     setParam('marca', list.join(','));
   };
 
-  const [selFinishes, setSelFinishes] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
 
   const { data: categories } = useCategories();
@@ -1383,8 +1383,10 @@ function CategoryView({ category, marca, ctx }: { category: string; marca?: Marc
   // En una categoría, sus subcategorías; dentro de una subcategoría, las hermanas.
   const subcategorias = parentCat?.children ?? categories.find(c => c.name === category)?.children;
 
+  const acabados = acabadosDe(categoryProducts);
   let products = categoryProducts;
   if (selBrands.length) products = products.filter(p => selBrands.includes(p.brand));
+  if (acabados.length && selAcabados.length) products = products.filter(p => selAcabados.includes(acabadoDe(p) ?? ''));
   products = products.filter(p => p.cashPrice >= priceMin && (priceMax >= MAX_PRICE || p.cashPrice <= priceMax)); // tope al máximo = sin tope
   if (sortBy === 'price_asc')  products = [...products].sort((a,b) => a.cashPrice - b.cashPrice);
   if (sortBy === 'price_desc') products = [...products].sort((a,b) => b.cashPrice - a.cashPrice);
@@ -1392,7 +1394,8 @@ function CategoryView({ category, marca, ctx }: { category: string; marca?: Marc
   const { visibles, verMas } = useTandas(products, params.toString());
 
   const allBrands = [...new Set(categoryProducts.map(p => p.brand))].sort((a, b) => nombreMarca(a).localeCompare(nombreMarca(b), 'es'));
-  const clearFilters = () => { setParams(new URLSearchParams(), { replace: true }); setSelFinishes([]); };
+  const clearFilters = () => { setParams(new URLSearchParams(), { replace: true }); };
+
 
   // Elemento (no componente): si fuera un componente definido acá se remontaría en cada render y cortaría el arrastre del slider.
   const filtersContent = (
@@ -1445,18 +1448,24 @@ function CategoryView({ category, marca, ctx }: { category: string; marca?: Marc
           </div>
         </div>
       )}
-      <div>
-        <h3 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">Acabado</h3>
-        <div className="flex flex-wrap gap-2">
-          {['Cromo', 'Negro Mate', 'Cobre', 'Dorado', 'Blanco'].map(f => (
-            <button key={f} onClick={() => setSelFinishes(p => p.includes(f) ? p.filter(x => x !== f) : [...p, f])}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition-all
-                ${selFinishes.includes(f) ? 'bg-[#1B4F8C] border-[#1B4F8C] text-white' : 'border-slate-200 text-slate-600 hover:border-[#1B4F8C]'}`}>
-              {f}
-            </button>
-          ))}
+      {acabados.length > 0 && (
+        <div>
+          <h3 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">Acabado</h3>
+          <div className="flex flex-wrap gap-2">
+            {acabados.map(({ nombre, cantidad }) => {
+              const elegido = selAcabados.includes(nombre);
+              return (
+                <button key={nombre} aria-pressed={elegido}
+                  onClick={() => setParam('acabado', (elegido ? selAcabados.filter(x => x !== nombre) : [...selAcabados, nombre]).join(','))}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition-all
+                    ${elegido ? 'bg-[#1B4F8C] border-[#1B4F8C] text-white' : 'border-slate-200 text-slate-600 hover:border-[#1B4F8C]'}`}>
+                  {nombre} <span className="font-semibold opacity-60">{cantidad}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
       <button onClick={clearFilters}
         className="w-full py-2.5 border-2 border-slate-200 hover:border-[#E8593C] hover:text-[#E8593C] text-slate-500 font-bold text-sm rounded-xl transition-all">
         Limpiar filtros
@@ -1609,8 +1618,7 @@ function ProductDetailView({ product, ctx, quantity, setQuantity, activeTab, set
 
   useEffect(() => setActiveImg(0), [product.id]);
 
-  const { data: sameCategory } = useProducts({ category: product.category, limit: 5 });
-  const related = sameCategory.filter(p => p.id !== product.id && !mismaFamilia(p.familia, product.familia)).slice(0, 4);
+  const { data: relacionados } = useRelacionados(product);
 
   const descripcionHtml = useMemo(() => (product.descriptionHtml ? limpiarHtml(product.descriptionHtml) : ''), [product.descriptionHtml]);
   const tieneDescripcion = Boolean(descripcionHtml || product.description?.trim() || product.features.length);
@@ -1846,11 +1854,11 @@ function ProductDetailView({ product, ctx, quantity, setQuantity, activeTab, set
         </div>
 
         {/* Related products */}
-        {related.length > 0 && (
-          <section>
-            <h2 className="text-xl font-black text-slate-800 mb-6">También te puede interesar</h2>
+        {([['Completá tu compra', relacionados.complementos], ['Productos similares', relacionados.similares]] as const).map(([titulo, lista]) => lista.length > 0 && (
+          <section key={titulo} className="mb-12 last:mb-0">
+            <h2 className="text-xl font-black text-slate-800 mb-6">{titulo}</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {related.map(p => (
+              {lista.map(p => (
                 <ProductCard key={p.id} product={p}
                   onClick={() => navigateTo('product', p)}
                   onAddToCart={addToCart} isFavorite={favorites.has(p.id)} onToggleFavorite={toggleFavorite}
@@ -1858,7 +1866,7 @@ function ProductDetailView({ product, ctx, quantity, setQuantity, activeTab, set
               ))}
             </div>
           </section>
-        )}
+        ))}
       </div>
     </motion.div>
   );

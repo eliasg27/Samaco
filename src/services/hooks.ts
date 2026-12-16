@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Marca } from '../lib/marcas';
+import type { Relacionados } from '../lib/relacionados';
 import { Category, Product } from '../types';
 import { ProductFilter } from './commerce';
 import { commerce } from './index';
@@ -48,6 +49,7 @@ function useCommerceQuery<T>(key: string | null, fetcher: (onParcial: (data: T) 
 const EMPTY_PRODUCTS: Product[] = [];
 const EMPTY_CATEGORIES: Category[] = [];
 const EMPTY_MARCAS: Marca[] = [];
+const SIN_RELACIONADOS: Relacionados = { complementos: [], similares: [] };
 
 export const useCategories = () =>
   useCommerceQuery('categories', () => commerce.getCategories(), EMPTY_CATEGORIES);
@@ -75,6 +77,9 @@ export const useFamilia = (familia: string | undefined) =>
     lista.forEach(p => { if (p.handle) cache.set(`handle:${p.handle}`, p); });
     return lista;
   }, EMPTY_PRODUCTS);
+
+export const useRelacionados = (product: Product) =>
+  useCommerceQuery(`relacionados:${product.id}`, () => commerce.getRelacionados(product), SIN_RELACIONADOS);
 
 /** Búsqueda con debounce; no consulta con menos de 2 caracteres. `limit: Infinity` = todos los resultados. */
 export function useProductSearch(query: string, limit = 4, delayMs = 250) {

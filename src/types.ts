@@ -8,6 +8,8 @@ export interface Product {
   brand: string;
   category: string;
   subcategory?: string;
+  /** Subcategoría como slug (tag `sub:…` de Shopify): acabados (lib/acabado.ts) y relacionados (lib/relacionados.ts). */
+  sub?: string;
   /** Precio de la unidad que se agrega al carrito (en cerámicos, la caja entera). */
   price: number;
   /** Cerámicos y porcelanatos: se muestran por m² y se venden por caja de estos m². */

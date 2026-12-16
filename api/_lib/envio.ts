@@ -1,7 +1,7 @@
 // Costo de envío: se le pregunta a Shopify armando un carrito con la dirección (Storefront API). Así valen las mismas
 // zonas y tarifas que se cargan en Shopify → Configuración → Envío y entrega, sin repetirlas en el código.
 import { m2DeVariantes } from './cajas.js';
-import { codigoProvincia, type Direccion, type OpcionEnvio } from '../../src/lib/entrega.js';
+import { calleYNumero, codigoProvincia, type Direccion, type OpcionEnvio } from '../../src/lib/entrega.js';
 
 /** Nombres que Shopify trae en inglés si no se cambian en la configuración. */
 const TITULOS: Record<string, string> = { 'Local Delivery': 'Entrega a domicilio de Samaco', 'Standard': 'Envío estándar', 'Estándar': 'Envío estándar' };
@@ -26,7 +26,7 @@ export async function cotizarEnvio(pedidas: { variantId: string; cantidad: numbe
         lines: lineas.map((l) => ({ merchandiseId: l.variantId, quantity: l.cantidad })),
         buyerIdentity: { countryCode: 'AR' },
         delivery: { addresses: [{ selected: true, address: { deliveryAddress: {
-          address1: d.calle.trim() || 'A confirmar', city: d.localidad.trim(), provinceCode: codigoProvincia(d.provincia), countryCode: 'AR', zip: d.codigoPostal.trim(),
+          address1: calleYNumero(d) || 'A confirmar', city: d.localidad.trim(), provinceCode: codigoProvincia(d.provincia), countryCode: 'AR', zip: d.codigoPostal.trim(),
         } } }] },
       } },
     }),
@@ -37,8 +37,12 @@ export async function cotizarEnvio(pedidas: { variantId: string; cantidad: numbe
   const grupos = r.cart.deliveryGroups.nodes;
   // Con más de un grupo (productos que salen de lugares distintos) habría que sumar un costo por grupo: no se ofrece solo.
   if (grupos.length !== 1) return [];
-  return grupos[0].deliveryOptions
+  const opciones = grupos[0].deliveryOptions
     .filter((o) => o.deliveryMethodType === 'SHIPPING' || o.deliveryMethodType === 'LOCAL')
     .map((o) => ({ codigo: `${o.deliveryMethodType}:${o.code ?? o.title ?? ''}`, titulo: TITULOS[o.title ?? ''] ?? o.title ?? 'Envío', costo: Number(o.estimatedCost.amount) }))
-    .sort((a, b) => a.costo - b.costo);
+    // A igual costo primero el envío común: vale en toda la provincia. La entrega local de Shopify depende de los 10 km
+    // alrededor de la sucursal y puede dejar de estar cuando se completa la calle.
+    .sort((a, b) => a.costo - b.costo || Number(a.codigo.startsWith('LOCAL')) - Number(b.codigo.startsWith('LOCAL')));
+  // Dos tarifas del mismo costo son la misma elección para el cliente: se muestra una.
+  return opciones.filter((o, i) => opciones.findIndex((x) => x.costo === o.costo) === i);
 }

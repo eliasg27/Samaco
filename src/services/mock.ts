@@ -1,12 +1,13 @@
 import { agruparFamilias, mismaFamilia } from '../lib/familia';
 import { agruparMarcas } from '../lib/marcas';
+import { relacionadosDe } from '../lib/relacionados';
 import { slugify } from '../lib/slug';
 import { Category, Product } from '../types';
 import { CommerceService, ProductFilter } from './commerce';
 import { CATEGORIES, PRODUCTS as RAW_PRODUCTS } from './mock-data';
 
 // En Shopify cada producto trae su handle; en el mock lo derivamos del nombre.
-const PRODUCTS = RAW_PRODUCTS.map(p => ({ ...p, handle: p.handle ?? slugify(p.name) }));
+const PRODUCTS = RAW_PRODUCTS.map(p => ({ ...p, handle: p.handle ?? slugify(p.name), sub: p.subcategory && slugify(p.subcategory) }));
 
 // Subcategorías del mock: las que tienen los productos de cada categoría (en Shopify salen del menú anidado).
 const CATEGORIES_WITH_CHILDREN: Category[] = CATEGORIES.map(cat => {
@@ -42,6 +43,10 @@ export const mockCommerce: CommerceService = {
 
   async getFamilia(familia) {
     return PRODUCTS.filter(p => mismaFamilia(p.familia, familia));
+  },
+
+  async getRelacionados(product) {
+    return relacionadosDe(product, PRODUCTS);
   },
 
   async getProductByHandle(handle) {

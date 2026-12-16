@@ -1,4 +1,5 @@
 import type { Marca } from '../lib/marcas';
+import type { Relacionados } from '../lib/relacionados';
 import { Category, Product } from '../types';
 
 /**
@@ -48,6 +49,8 @@ export interface CommerceService {
   getProductsBySkus(skus: string[]): Promise<Product[]>;
   /** Todos los colores y medidas de una familia (Product.familia). */
   getFamilia(familia: string): Promise<Product[]>;
+  /** Complementos y alternativas para la ficha (lib/relacionados.ts). */
+  getRelacionados(product: Product): Promise<Relacionados>;
   /** `limit: Infinity` = todos los resultados, de a tandas como en getProducts. */
   searchProducts(query: string, limit?: number, onParcial?: AvisoParcial): Promise<Product[]>;
   /**

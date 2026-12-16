@@ -6,7 +6,8 @@ import { Banknote, CreditCard, Landmark, MapPin, Truck } from 'lucide-react';
 import type { CartItem } from '../types';
 import { SUCURSALES } from '../lib/sucursales';
 import { codigoPostalValido, FACTURACION_VACIA, formatoCuit, PROVINCIAS, validarFacturacion, type DatosFacturacion } from '../lib/facturacion';
-import { codigoPostalDeMendoza, cotizable, DIRECCION_VACIA, errorDireccion, FUERA_DE_ZONA, PROVINCIA_ENTREGA, type Direccion, type MedioCheckout, type OpcionEnvio } from '../lib/entrega';
+import { DEPARTAMENTOS } from '../lib/mendoza';
+import { codigoPostalDeMendoza, cotizable, departamentoPorNombre, DIRECCION_VACIA, errorDireccion, FUERA_DE_ZONA, PROVINCIA_ENTREGA, type Direccion, type MedioCheckout, type OpcionEnvio } from '../lib/entrega';
 import { useContenido } from '../contenido';
 import { LogosPago } from '../financiacion/logos';
 import { simular } from '../financiacion/simulador';
@@ -100,6 +101,8 @@ export function PagarView({ items }: { items: CartItem[] }) {
   const [tipoEntrega, setTipoEntrega] = useState<'retiro' | 'envio' | ''>('');
   const [sucursal, setSucursal] = useState('');
   const [dir, setDir] = useState<Direccion>(() => ({ ...guardado(sessionStorage, 'samaco_direccion', DIRECCION_VACIA), provincia: PROVINCIA_ENTREGA }));
+  /** Eligió "Otra localidad": la escribe. */
+  const [otraLocalidad, setOtraLocalidad] = useState(() => !!dir.localidad && !departamentoPorNombre(dir.departamento)?.localidades[dir.localidad]);
   const [envio, setEnvio] = useState<{ estado: 'falta' | 'cargando' | 'listo' | 'error'; opciones: OpcionEnvio[] }>({ estado: 'falta', opciones: [] });
   const [opcion, setOpcion] = useState('');
   const [medio, setMedio] = useState<MedioCheckout | ''>('');
@@ -142,7 +145,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
       } catch { if (vigente) setEnvio({ estado: 'error', opciones: [] }); }
     }, 600);
     return () => { vigente = false; clearTimeout(t); };
-  }, [tipoEntrega, dir.localidad, dir.provincia, dir.codigoPostal, lineas]);
+  }, [tipoEntrega, dir.departamento, dir.localidad, dir.provincia, dir.codigoPostal, lineas]);
 
   const fueraDeZona = codigoPostalValido(dir.codigoPostal) && !codigoPostalDeMendoza(dir.codigoPostal);
   const lista = items.reduce((a, i) => a + i.product.price * i.quantity, 0);
@@ -210,6 +213,19 @@ export function PagarView({ items }: { items: CartItem[] }) {
   const set = (k: keyof typeof cliente) => (e: ChangeEvent<HTMLInputElement>) => setCliente({ ...cliente, [k]: e.target.value });
   const setD = (k: keyof Direccion) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setDir({ ...dir, [k]: e.target.value.slice(0, 120) });
 
+  const localidades = Object.keys(departamentoPorNombre(dir.departamento)?.localidades ?? {});
+  const elegirDepartamento = (nombre: string) => {
+    const depto = departamentoPorNombre(nombre);
+    const suyas = Object.keys(depto?.localidades ?? {});
+    setOtraLocalidad(false);
+    setDir({ ...dir, departamento: nombre, localidad: suyas.length === 1 ? suyas[0] : '', codigoPostal: depto?.cp ?? '' });
+  };
+  // El autocompletado del navegador trae "Benegas 900" junto: se separa. "Ruta 40" y "Calle 3" son nombres.
+  const separarNumero = () => {
+    const m = /^(.*\S)\s+(\d{1,5})$/.exec(dir.calle.trim());
+    if (m && !dir.numero.trim() && !/^(ruta|calle|carril|rn|rp)\b[^\d]*$/i.test(m[1])) setDir({ ...dir, calle: m[1], numero: m[2] });
+  };
+
   if (!items.length) return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="container mx-auto px-4 max-w-2xl py-16 text-center">
       <h1 className="text-2xl font-black text-slate-800 mb-2">Finalizar compra</h1>
@@ -276,22 +292,40 @@ export function PagarView({ items }: { items: CartItem[] }) {
               <Opcion nombre="entrega" valor="envio" elegido={tipoEntrega === 'envio'} onElegir={() => elegirEntrega('envio')}
                 icono={<Truck className="w-5 h-5" />} titulo="Envío a domicilio" detalle="Solo en la provincia de Mendoza">
                 <div className="space-y-3 border-t border-blue-100 pt-3">
-                  <input className={campo} placeholder="Calle y número" aria-label="Calle y número" autoComplete="address-line1" value={dir.calle} onChange={setD('calle')} />
-                  <input className={campo} placeholder="Piso, depto o referencias (opcional)" aria-label="Piso, depto o referencias" autoComplete="address-line2" value={dir.detalle} onChange={setD('detalle')} />
                   <div className="grid grid-cols-[1fr_96px] gap-2">
-                    <input className={campo} placeholder="Localidad" aria-label="Localidad" autoComplete="address-level2" value={dir.localidad} onChange={setD('localidad')} />
+                    <input className={campo} placeholder="Calle" aria-label="Calle" autoComplete="address-line1" value={dir.calle} onChange={setD('calle')} onBlur={separarNumero} />
+                    <input className={campo} placeholder="Número" aria-label="Número" autoComplete="off" value={dir.numero} onChange={setD('numero')} />
+                  </div>
+                  <input className={campo} placeholder="Piso, depto o referencias (opcional)" aria-label="Piso, depto o referencias" autoComplete="address-line2" value={dir.detalle} onChange={setD('detalle')} />
+                  <select className={campo} aria-label="Departamento" value={dir.departamento} onChange={e => elegirDepartamento(e.target.value)}>
+                    <option value="">Elegí el departamento</option>
+                    {DEPARTAMENTOS.map(d => <option key={d.nombre}>{d.nombre}</option>)}
+                  </select>
+                  <div className="grid grid-cols-[1fr_96px] gap-2">
+                    <select className={campo} aria-label="Localidad" disabled={!dir.departamento} value={otraLocalidad ? 'otra' : dir.localidad}
+                      onChange={e => { const otra = e.target.value === 'otra'; setOtraLocalidad(otra); setDir({ ...dir, localidad: otra ? '' : e.target.value }); }}>
+                      <option value="">Elegí la localidad</option>
+                      {localidades.map(l => <option key={l}>{l}</option>)}
+                      <option value="otra">Otra localidad</option>
+                    </select>
                     <input className={campo} placeholder="C. P." aria-label="Código postal" autoComplete="postal-code" value={dir.codigoPostal} onChange={setD('codigoPostal')} />
                   </div>
+                  {otraLocalidad && <input className={campo} placeholder="¿Cuál?" aria-label="Nombre de la localidad" value={dir.localidad} onChange={setD('localidad')} />}
                   <p className="text-xs text-slate-600">Provincia: <strong>{PROVINCIA_ENTREGA}</strong>. No hacemos envíos a otras provincias.</p>
                   <div aria-live="polite" className="space-y-2">
                     {fueraDeZona && <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Ese código postal no es de Mendoza. {FUERA_DE_ZONA}</p>}
-                    {envio.estado === 'falta' && !fueraDeZona && <p className="text-xs text-slate-500">Completá localidad y código postal para ver el costo.</p>}
+                    {envio.estado === 'falta' && !fueraDeZona && <p className="text-xs text-slate-500">Elegí departamento y localidad para ver el costo.</p>}
                     {envio.estado === 'cargando' && <p className="text-xs text-slate-500">Calculando el envío…</p>}
                     {envio.estado === 'error' && <p className="text-xs text-red-600 font-semibold">No pudimos calcular el envío. Revisá la dirección o probá de nuevo.</p>}
                     {envio.estado === 'listo' && !envio.opciones.length && (
                       <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">No tenemos una tarifa automática para este envío. Podés retirar en sucursal o consultarnos por WhatsApp.</p>
                     )}
-                    {envio.opciones.map(o => (
+                    {envio.opciones.length === 1 && (
+                      <p className="flex justify-between bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-black text-slate-800">
+                        <span>Costo de envío</span><span>{envio.opciones[0].costo ? fmt(envio.opciones[0].costo) : 'Gratis'}</span>
+                      </p>
+                    )}
+                    {envio.opciones.length > 1 && envio.opciones.map(o => (
                       <Opcion key={o.codigo} nombre="opcion-envio" valor={o.codigo} elegido={opcion === o.codigo} onElegir={() => setOpcion(o.codigo)}
                         titulo={o.titulo} derecha={o.costo ? fmt(o.costo) : 'Gratis'} />
                     ))}

@@ -2,7 +2,7 @@
 // en cualquier orden, más de una vez): por eso se crea con candado (ver candado.ts) y se marca con el tag `mbx-<referencia>`.
 import { admin } from './shopify.js';
 import { ResultadoIncierto, unaSolaVez } from './candado.js';
-import { codigoProvincia, direccionEnTexto, type Direccion, type MedioCheckout, type OpcionEnvio } from '../../src/lib/entrega.js';
+import { calleYNumero, codigoProvincia, direccionEnTexto, kmDeEntrega, localidadCompleta, type Direccion, type MedioCheckout, type OpcionEnvio } from '../../src/lib/entrega.js';
 import { sucursalPorId } from '../../src/lib/sucursales.js';
 import { anotarPagoEnRevision } from './revision.js';
 import { revisarVendidos } from './stock.js';
@@ -116,6 +116,8 @@ const atributosEntrega = (p: PedidoPendiente) => [
     : [
         { key: 'entrega', value: `Envío a domicilio (${p.entrega.opcion.titulo})` },
         { key: 'direccion_entrega', value: direccionEnTexto(p.entrega.direccion) },
+        ...(p.entrega.direccion.departamento ? [{ key: 'departamento_entrega', value: p.entrega.direccion.departamento }] : []),
+        ...(kmDeEntrega(p.entrega.direccion) !== undefined ? [{ key: 'distancia_km', value: String(kmDeEntrega(p.entrega.direccion)) }] : []),
       ]),
 ];
 
@@ -125,8 +127,8 @@ function camposEnvio(p: PedidoPendiente) {
   const { direccion: d, opcion } = p.entrega;
   return {
     shippingAddress: {
-      firstName: p.cliente.nombre, lastName: p.cliente.apellido, address1: d.calle.trim(), address2: d.detalle.trim() || undefined,
-      city: d.localidad.trim(), provinceCode: codigoProvincia(d.provincia), countryCode: 'AR', zip: d.codigoPostal.trim().toUpperCase(),
+      firstName: p.cliente.nombre, lastName: p.cliente.apellido, address1: calleYNumero(d), address2: d.detalle.trim() || undefined,
+      city: localidadCompleta(d), provinceCode: codigoProvincia(d.provincia), countryCode: 'AR', zip: d.codigoPostal.trim().toUpperCase(),
     },
     shippingLines: [{ title: opcion.titulo, code: opcion.codigo, priceSet: { shopMoney: { amount: opcion.costo.toFixed(2), currencyCode: 'ARS' } } }],
   };

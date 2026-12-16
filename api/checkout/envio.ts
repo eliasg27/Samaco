@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     !!l.variantId?.startsWith('gid://shopify/ProductVariant/') && Number.isInteger(l.cantidad) && l.cantidad! > 0 && l.cantidad! <= 999);
   const direccion = Object.fromEntries(Object.keys(DIRECCION_VACIA).map((k) => [k, String(input.direccion?.[k as keyof Direccion] ?? '').slice(0, 120)])) as unknown as Direccion;
   if (direccion.codigoPostal.trim() && !entregaEnZona(direccion)) return respuesta(400, { ok: false, error: FUERA_DE_ZONA });
-  if (!lineas.length || lineas.length > 20 || !cotizable(direccion)) return respuesta(400, { ok: false, error: 'Completá localidad y código postal.' });
+  if (!lineas.length || lineas.length > 20 || !cotizable(direccion)) return respuesta(400, { ok: false, error: 'Completá departamento, localidad y código postal.' });
   try {
     return respuesta(200, { ok: true, opciones: await cotizarEnvio(lineas, direccion) });
   } catch (e) {
