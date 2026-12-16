@@ -213,6 +213,6 @@ await entrada('samaco_sitio', 'principal', {
   promo_canal: 'Online y en sucursales',
   promo_vigencia: 'Se renueva cada mes',
   promo_activa: 'true',
-  cinta: ['Envío gratis en compras +$900.000'],
+  cinta: ['Envío gratis hasta 25 km en compras +$900.000'],
   legal: 'Aplica para todas las líneas de productos y categorías. Sujeto a modificaciones. Válido hasta el {vigencia} o hasta agotar stock.',
 });

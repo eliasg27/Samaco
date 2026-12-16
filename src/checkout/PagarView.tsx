@@ -7,7 +7,7 @@ import type { CartItem } from '../types';
 import { SUCURSALES } from '../lib/sucursales';
 import { codigoPostalValido, FACTURACION_VACIA, formatoCuit, PROVINCIAS, validarFacturacion, type DatosFacturacion } from '../lib/facturacion';
 import { DEPARTAMENTOS } from '../lib/mendoza';
-import { codigoPostalDeMendoza, cotizable, departamentoPorNombre, DIRECCION_VACIA, errorDireccion, FUERA_DE_ZONA, PROVINCIA_ENTREGA, type Direccion, type MedioCheckout, type OpcionEnvio } from '../lib/entrega';
+import { codigoPostalDeMendoza, departamentoPorNombre, DIRECCION_VACIA, ENVIO_SIN_CARGO_DESDE, envioPara, errorDireccion, FUERA_DE_ZONA, KM_SIN_CARGO, kmDeEntrega, PRECIO_POR_KM, PROVINCIA_ENTREGA, type Direccion, type MedioCheckout } from '../lib/entrega';
 import { useContenido } from '../contenido';
 import { LogosPago } from '../financiacion/logos';
 import { simular } from '../financiacion/simulador';
@@ -101,13 +101,9 @@ export function PagarView({ items }: { items: CartItem[] }) {
   const [tipoEntrega, setTipoEntrega] = useState<'retiro' | 'envio' | ''>('');
   const [sucursal, setSucursal] = useState('');
   const [dir, setDir] = useState<Direccion>(() => ({ ...guardado(sessionStorage, 'samaco_direccion', DIRECCION_VACIA), provincia: PROVINCIA_ENTREGA }));
-  /** Eligió "Otra localidad": la escribe. */
-  const [otraLocalidad, setOtraLocalidad] = useState(() => !!dir.localidad && !departamentoPorNombre(dir.departamento)?.localidades[dir.localidad]);
-  const [envio, setEnvio] = useState<{ estado: 'falta' | 'cargando' | 'listo' | 'error'; opciones: OpcionEnvio[] }>({ estado: 'falta', opciones: [] });
-  const [opcion, setOpcion] = useState('');
   const [medio, setMedio] = useState<MedioCheckout | ''>('');
   // Mismo intento = mismo pedido: si la red falla y se reenvía, el servidor no lo duplica. Cambia si cambia el pedido.
-  const intento = useMemo(() => crypto.randomUUID(), [items, medio, tipoEntrega, sucursal, opcion]);
+  const intento = useMemo(() => crypto.randomUUID(), [items, medio, tipoEntrega, sucursal, dir]);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   /** Email de la cuenta con la que ingresó: la compra queda siempre ahí (el servidor también lo exige). */
@@ -127,33 +123,14 @@ export function PagarView({ items }: { items: CartItem[] }) {
 
   const lineas = useMemo(() => items.map(i => ({ variantId: i.product.variantId, cantidad: i.quantity })), [items]);
 
-  // Cotiza cuando la dirección alcanza; espera a que se deje de escribir y descarta respuestas viejas.
-  useEffect(() => {
-    if (tipoEntrega !== 'envio') return;
-    setOpcion('');
-    if (!cotizable(dir) || !lineas.length) { setEnvio({ estado: 'falta', opciones: [] }); return; }
-    setEnvio({ estado: 'cargando', opciones: [] });
-    let vigente = true;
-    const t = setTimeout(async () => {
-      try {
-        const res = await fetch('/api/checkout/envio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lineas, direccion: dir }) });
-        const json = await res.json() as { ok: boolean; opciones?: OpcionEnvio[] };
-        if (!json.ok || !json.opciones) throw new Error();
-        if (!vigente) return;
-        setEnvio({ estado: 'listo', opciones: json.opciones });
-        if (json.opciones[0]) setOpcion(json.opciones[0].codigo);
-      } catch { if (vigente) setEnvio({ estado: 'error', opciones: [] }); }
-    }, 600);
-    return () => { vigente = false; clearTimeout(t); };
-  }, [tipoEntrega, dir.departamento, dir.localidad, dir.provincia, dir.codigoPostal, lineas]);
-
   const fueraDeZona = codigoPostalValido(dir.codigoPostal) && !codigoPostalDeMendoza(dir.codigoPostal);
   const lista = items.reduce((a, i) => a + i.product.price * i.quantity, 0);
   const contado = items.reduce((a, i) => a + i.product.cashPrice * i.quantity, 0);
   const conDescuento = medio === 'transferencia' || medio === 'efectivo';
-  const elegida = tipoEntrega === 'envio' ? envio.opciones.find(o => o.codigo === opcion) : undefined;
-  const costoEnvio = elegida?.costo ?? 0;
-  const total = (conDescuento ? contado : lista) + costoEnvio;
+  const km = kmDeEntrega(dir);
+  const elegida = tipoEntrega === 'envio' ? envioPara(dir, lista) : undefined;
+  const costoEntrega = elegida?.costo ?? 0;
+  const total = (conDescuento ? contado : lista) + costoEntrega;
 
   const elegirEntrega = (t: 'retiro' | 'envio') => {
     setTipoEntrega(t);
@@ -169,8 +146,6 @@ export function PagarView({ items }: { items: CartItem[] }) {
     if (tipoEntrega === 'envio') {
       const e = errorDireccion(dir);
       if (e) return e;
-      if (envio.estado === 'cargando') return 'Esperá un segundo: estamos calculando el envío.';
-      if (!elegida) return 'No hay un envío disponible para esa dirección. Elegí retiro en sucursal o consultanos por WhatsApp.';
     }
     if (!medio) return 'Elegí cómo querés pagar.';
     return null;
@@ -186,7 +161,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
         method: 'POST',
         body: JSON.stringify({
           medio, lineas, subtotal: conDescuento ? contado : lista, cliente, facturacion: fact, intento,
-          entrega: tipoEntrega === 'retiro' ? { tipo: 'retiro', sucursal } : { tipo: 'envio', direccion: dir, opcion },
+          entrega: tipoEntrega === 'retiro' ? { tipo: 'retiro', sucursal } : { tipo: 'envio', direccion: dir, costo: costoEntrega },
         }),
       });
       if (!json.ok) throw new Error(json.error ?? 'No pudimos iniciar el pago.');
@@ -217,7 +192,6 @@ export function PagarView({ items }: { items: CartItem[] }) {
   const elegirDepartamento = (nombre: string) => {
     const depto = departamentoPorNombre(nombre);
     const suyas = Object.keys(depto?.localidades ?? {});
-    setOtraLocalidad(false);
     setDir({ ...dir, departamento: nombre, localidad: suyas.length === 1 ? suyas[0] : '', codigoPostal: depto?.cp ?? '' });
   };
   // El autocompletado del navegador trae "Benegas 900" junto: se separa. "Ruta 40" y "Calle 3" son nombres.
@@ -302,33 +276,25 @@ export function PagarView({ items }: { items: CartItem[] }) {
                     {DEPARTAMENTOS.map(d => <option key={d.nombre}>{d.nombre}</option>)}
                   </select>
                   <div className="grid grid-cols-[1fr_96px] gap-2">
-                    <select className={campo} aria-label="Localidad" disabled={!dir.departamento} value={otraLocalidad ? 'otra' : dir.localidad}
-                      onChange={e => { const otra = e.target.value === 'otra'; setOtraLocalidad(otra); setDir({ ...dir, localidad: otra ? '' : e.target.value }); }}>
+                    <select className={campo} aria-label="Localidad" disabled={!dir.departamento} value={localidades.includes(dir.localidad) ? dir.localidad : ''} onChange={setD('localidad')}>
                       <option value="">Elegí la localidad</option>
                       {localidades.map(l => <option key={l}>{l}</option>)}
-                      <option value="otra">Otra localidad</option>
                     </select>
                     <input className={campo} placeholder="C. P." aria-label="Código postal" autoComplete="postal-code" value={dir.codigoPostal} onChange={setD('codigoPostal')} />
                   </div>
-                  {otraLocalidad && <input className={campo} placeholder="¿Cuál?" aria-label="Nombre de la localidad" value={dir.localidad} onChange={setD('localidad')} />}
+                  <p className="text-xs text-slate-600">Si tu localidad no está, elegí la más cercana y aclaralo en las referencias.</p>
                   <p className="text-xs text-slate-600">Provincia: <strong>{PROVINCIA_ENTREGA}</strong>. No hacemos envíos a otras provincias.</p>
                   <div aria-live="polite" className="space-y-2">
                     {fueraDeZona && <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Ese código postal no es de Mendoza. {FUERA_DE_ZONA}</p>}
-                    {envio.estado === 'falta' && !fueraDeZona && <p className="text-xs text-slate-500">Elegí departamento y localidad para ver el costo.</p>}
-                    {envio.estado === 'cargando' && <p className="text-xs text-slate-500">Calculando el envío…</p>}
-                    {envio.estado === 'error' && <p className="text-xs text-red-600 font-semibold">No pudimos calcular el envío. Revisá la dirección o probá de nuevo.</p>}
-                    {envio.estado === 'listo' && !envio.opciones.length && (
-                      <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">No tenemos una tarifa automática para este envío. Podés retirar en sucursal o consultarnos por WhatsApp.</p>
-                    )}
-                    {envio.opciones.length === 1 && (
-                      <p className="flex justify-between bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-black text-slate-800">
-                        <span>Costo de envío</span><span>{envio.opciones[0].costo ? fmt(envio.opciones[0].costo) : 'Gratis'}</span>
-                      </p>
-                    )}
-                    {envio.opciones.length > 1 && envio.opciones.map(o => (
-                      <Opcion key={o.codigo} nombre="opcion-envio" valor={o.codigo} elegido={opcion === o.codigo} onElegir={() => setOpcion(o.codigo)}
-                        titulo={o.titulo} derecha={o.costo ? fmt(o.costo) : 'Gratis'} />
-                    ))}
+                    {elegida ? (
+                      <div className="bg-white border border-slate-200 rounded-xl px-3 py-2.5">
+                        <p className="flex justify-between text-sm font-black text-slate-800"><span>Costo de envío</span><span>{costoEntrega ? fmt(costoEntrega) : 'Gratis'}</span></p>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {km === 1 ? '1 km' : `${km} km`} desde nuestra sucursal más cercana, a {fmt(PRECIO_POR_KM)} por km.
+                          {lista >= ENVIO_SIN_CARGO_DESDE ? ` Los primeros ${KM_SIN_CARGO} km son gratis.` : ` Con compras desde ${fmt(ENVIO_SIN_CARGO_DESDE)}, los primeros ${KM_SIN_CARGO} km son gratis.`}
+                        </p>
+                      </div>
+                    ) : <p className="text-xs text-slate-500">Elegí departamento y localidad para ver el costo.</p>}
                   </div>
                 </div>
               </Opcion>
@@ -339,11 +305,11 @@ export function PagarView({ items }: { items: CartItem[] }) {
             <div className="space-y-2" role="radiogroup" aria-label="Medio de pago">
               <Opcion nombre="medio" valor="transferencia" elegido={medio === 'transferencia'} onElegir={() => setMedio('transferencia')}
                 icono={<Landmark className="w-5 h-5" />} titulo="Transferencia bancaria" detalle="Confirmás el pedido y te mostramos los datos de la cuenta"
-                derecha={<>{fmt(contado + costoEnvio)}<span className="block text-[10px] text-emerald-700">15% OFF</span></>} />
+                derecha={<>{fmt(contado + costoEntrega)}<span className="block text-[10px] text-emerald-700">15% OFF</span></>} />
               <Opcion nombre="medio" valor="tarjeta" elegido={medio === 'tarjeta'} onElegir={() => setMedio('tarjeta')}
                 icono={<CreditCard className="w-5 h-5" />} titulo="Tarjeta de débito o crédito" detalle="En 1 pago o en cuotas"
-                derecha={fmt(lista + costoEnvio)}>
-                <PlanesTarjeta monto={lista + costoEnvio} />
+                derecha={fmt(lista + costoEntrega)}>
+                <PlanesTarjeta monto={lista + costoEntrega} />
               </Opcion>
               <Opcion nombre="medio" valor="efectivo" elegido={medio === 'efectivo'} onElegir={() => setMedio('efectivo')} deshabilitado={tipoEntrega === 'envio'}
                 icono={<Banknote className="w-5 h-5" />} titulo="Efectivo en sucursal" detalle={tipoEntrega === 'envio' ? 'Solo con retiro en sucursal' : 'Pagás cuando retirás'}
@@ -366,7 +332,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
             <div className="flex justify-between"><dt className="text-slate-600">Subtotal</dt><dd>{fmt(lista)}</dd></div>
             {conDescuento && <div className="flex justify-between text-emerald-700 font-bold"><dt>15% OFF {medio === 'efectivo' ? 'efectivo' : 'transferencia'}</dt><dd>−{fmt(lista - contado)}</dd></div>}
             <div className="flex justify-between"><dt className="text-slate-600">Entrega</dt>
-              <dd>{tipoEntrega === 'retiro' ? 'Retiro gratis' : elegida ? (costoEnvio ? fmt(costoEnvio) : 'Gratis') : 'A definir'}</dd></div>
+              <dd>{tipoEntrega === 'retiro' ? 'Retiro gratis' : elegida ? (costoEntrega ? fmt(costoEntrega) : 'Gratis') : 'A definir'}</dd></div>
             <div className="flex justify-between items-baseline border-t border-slate-200 pt-2 text-slate-800"><dt className="font-black">Total</dt><dd className="font-black text-2xl">{fmt(total)}</dd></div>
           </dl>
           {medio === 'tarjeta' && <p className="text-xs text-slate-500 mt-1">El total final depende del plan: los descuentos e intereses se aplican al elegir las cuotas.</p>}

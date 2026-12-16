@@ -114,7 +114,7 @@ const atributosEntrega = (p: PedidoPendiente) => [
         { key: 'sucursal_retiro', value: sucursalPorId(p.entrega.sucursal)?.name ?? p.entrega.sucursal },
       ]
     : [
-        { key: 'entrega', value: `Envío a domicilio (${p.entrega.opcion.titulo})` },
+        { key: 'entrega', value: p.entrega.opcion.titulo },
         { key: 'direccion_entrega', value: direccionEnTexto(p.entrega.direccion) },
         ...(p.entrega.direccion.departamento ? [{ key: 'departamento_entrega', value: p.entrega.direccion.departamento }] : []),
         ...(kmDeEntrega(p.entrega.direccion) !== undefined ? [{ key: 'distancia_km', value: String(kmDeEntrega(p.entrega.direccion)) }] : []),

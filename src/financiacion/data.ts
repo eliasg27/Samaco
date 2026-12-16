@@ -123,7 +123,7 @@ export const MEDIOS_PAGO: MedioPago[] = [
 export const LEGAL = 'Aplica para todas las líneas de productos y categorías. Sujeto a modificaciones. Válido hasta el {vigencia} o hasta agotar stock.';
 
 /** Mensajes extra de la cinta superior (además de las promos, WhatsApp, sucursales y el Círculo). */
-export const CINTA: string[] = ['Envío gratis en compras +$900.000'];
+export const CINTA: string[] = ['Envío gratis hasta 25 km en compras +$900.000'];
 
 const fechaLarga = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' });
 

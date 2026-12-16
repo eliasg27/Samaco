@@ -1,5 +1,5 @@
 // Entrega del checkout propio: retiro en sucursal o envío a domicilio. Lo comparten /pagar y la API.
-// Los costos de envío NO están acá: salen de Shopify (Configuración → Envío y entrega), ver api/_lib/envio.ts.
+// El envío es propio de Samaco y se cobra por km: la tarifa está acá (costoEnvio), no en Shopify.
 import { codigoPostalValido, PROVINCIAS } from './facturacion.js';
 import { DEPARTAMENTOS } from './mendoza.js';
 
@@ -37,22 +37,33 @@ export const FUERA_DE_ZONA = 'Solo hacemos envíos en la provincia de Mendoza. P
 
 export const departamentoPorNombre = (nombre: string) => DEPARTAMENTOS.find((d) => d.nombre === nombre);
 
-/** Km por ruta desde la sucursal que despacha más cerca; undefined si la localidad se escribió a mano. */
+/** Km por ruta desde la sucursal que despacha más cerca; undefined si la localidad no está en la lista. */
 export const kmDeEntrega = (d: Pick<Direccion, 'departamento' | 'localidad'>): number | undefined =>
   departamentoPorNombre(d.departamento)?.localidades[d.localidad];
 
 export const entregaEnZona = (d: Direccion) => d.provincia === PROVINCIA_ENTREGA && codigoPostalDeMendoza(d.codigoPostal);
 
-/** Alcanza para cotizar (la calle y el número pueden faltar). */
-export const cotizable = (d: Direccion) =>
-  !!departamentoPorNombre(d.departamento) && d.localidad.trim().length >= 2 && entregaEnZona(d);
+export const PRECIO_POR_KM = 2000;
+/** Desde este monto de productos (a precio de lista) los primeros KM_SIN_CARGO van gratis y se cobran los que pasen. */
+export const ENVIO_SIN_CARGO_DESDE = 900_000;
+export const KM_SIN_CARGO = 25;
+
+/** Costo de envío según los km hasta la localidad y el monto de los productos a precio de lista, sin descuentos. */
+export const costoEnvio = (km: number, montoLista: number) =>
+  Math.max(0, km - (montoLista >= ENVIO_SIN_CARGO_DESDE ? KM_SIN_CARGO : 0)) * PRECIO_POR_KM;
+
+/** El envío para esa dirección, o undefined si todavía falta la localidad. */
+export function envioPara(d: Pick<Direccion, 'departamento' | 'localidad'>, montoLista: number): OpcionEnvio | undefined {
+  const km = kmDeEntrega(d);
+  return km === undefined ? undefined : { codigo: 'ENVIO-KM', titulo: `Envío a domicilio (${km} km)`, costo: costoEnvio(km, montoLista) };
+}
 
 /** Mensaje de error, o null si la dirección está completa. */
 export function errorDireccion(d: Direccion): string | null {
   if (d.calle.trim().length < 2) return 'Ingresá la calle de entrega.';
   if (!/\d|^s\/?n$/i.test(d.numero.trim())) return 'Ingresá el número de la calle (o "s/n" si no tiene).';
   if (!departamentoPorNombre(d.departamento)) return 'Elegí el departamento de entrega.';
-  if (d.localidad.trim().length < 2) return 'Ingresá la localidad de entrega.';
+  if (kmDeEntrega(d) === undefined) return 'Elegí la localidad de entrega.';
   if (!codigoPostalValido(d.codigoPostal)) return 'Código postal de entrega inválido (ej: 5500).';
   if (!entregaEnZona(d)) return FUERA_DE_ZONA;
   return null;

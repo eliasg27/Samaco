@@ -6,9 +6,8 @@ import { admin, clienteLogueado, respuesta } from '../_lib/shopify.js';
 import { crearCheckout, sellar } from '../_lib/mobbex.js';
 import { excedido, ipDe } from '../_lib/limite.js';
 import { aAtributos, dniValido, validarFacturacion, type DatosFacturacion } from '../../src/lib/facturacion.js';
-import { DIRECCION_VACIA, errorDireccion, type Direccion, type MedioCheckout } from '../../src/lib/entrega.js';
+import { DIRECCION_VACIA, envioPara, errorDireccion, type Direccion, type MedioCheckout } from '../../src/lib/entrega.js';
 import { m2PorCaja, precioCaja } from '../../src/lib/caja.js';
-import { cotizarEnvio } from '../_lib/envio.js';
 import { sucursalPorId } from '../../src/lib/sucursales.js';
 import { crearOrdenTransferencia, SinStock, type Entrega, type PedidoPendiente } from '../_lib/pedido.js';
 
@@ -19,8 +18,8 @@ interface Entrada {
   lineas?: { variantId?: string; cantidad?: number }[];
   cliente?: { nombre?: string; apellido?: string; email?: string; telefono?: string };
   facturacion?: DatosFacturacion;
-  /** Retiro (sucursal) o envío (dirección + código de la opción elegida; el costo se vuelve a cotizar acá). */
-  entrega?: { tipo?: 'retiro' | 'envio'; sucursal?: string; direccion?: Partial<Direccion>; opcion?: string };
+  /** Retiro (sucursal) o envío (dirección + costo que vio el cliente; se vuelve a calcular acá). */
+  entrega?: { tipo?: 'retiro' | 'envio'; sucursal?: string; direccion?: Partial<Direccion>; costo?: number };
   /** Id del intento (uuid del navegador): si se reenvía el mismo pedido por transferencia, no se duplica. */
   intento?: string;
 }
@@ -70,6 +69,8 @@ export async function POST(request: Request) {
       { ids: [...cantidades.keys()] });
     const lineas: PedidoPendiente['lineas'] = [];
     const faltantes: string[] = [];
+    /** Productos a precio de lista: de este monto depende el envío, sin importar cómo paga. */
+    let montoLista = 0;
     for (const [variantId, cantidad] of cantidades) {
       const v = nodes.find((n) => n?.id === variantId);
       if (!v) return respuesta(409, { ok: false, error: 'Un producto del carrito ya no está disponible. Sacalo del carrito para seguir.' });
@@ -84,6 +85,7 @@ export async function POST(request: Request) {
       // Tarjeta: precio de lista (Mobbex aplica sus descuentos). Transferencia/efectivo: precio de contado (15% OFF).
       const lista = m2 ? precioCaja(Number(v.price), m2) : Number(v.price);
       const contado = v.product.contado ? precioCaja(Number(v.product.contado.value), m2 ?? 1) : Math.round(lista * 0.85);
+      montoLista += Math.round(lista) * cantidad; // redondeado como en pantalla
       lineas.push({ variantId: v.id, cantidad, precio: medio === 'tarjeta' ? lista : contado, ...(m2 ? { m2 } : {}) });
     }
     if (faltantes.length) return respuesta(409, { ok: false, error: `No hay stock suficiente. ${faltantes.join(' · ')}. Corregilo en el carrito para seguir.` });
@@ -94,8 +96,8 @@ export async function POST(request: Request) {
     }
     let entrega: Entrega;
     if (esEnvio) {
-      const opcion = (await cotizarEnvio(lineas, direccion)).find((o) => o.codigo === ent.opcion);
-      if (!opcion) return respuesta(409, { ok: false, error: 'El envío elegido ya no está disponible para esa dirección. Elegilo de nuevo.' });
+      const opcion = envioPara(direccion, montoLista)!; // errorDireccion ya controló que la localidad esté en la lista
+      if (opcion.costo !== ent.costo) return respuesta(409, { ok: false, error: 'Cambió el costo del envío. Recargá la página para ver el total actualizado.' });
       entrega = { tipo: 'envio', direccion, opcion };
     } else entrega = { tipo: 'retiro', sucursal: sucursal!.id };
     const total = subtotal + (entrega.tipo === 'envio' ? entrega.opcion.costo : 0);
