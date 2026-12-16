@@ -160,6 +160,7 @@ interface MenuItem {
   resource: {
     __typename: string; handle?: string; description?: string;
     image?: { url: string } | null; icon?: { value: string } | null;
+    products?: { nodes: { id: string }[] };
   } | null;
   items?: MenuItem[];
 }
@@ -172,6 +173,7 @@ const COLLECTION_FIELDS = /* GraphQL */ `
       handle description
       image { url }
       icon: metafield(namespace: "samaco", key: "icono") { value }
+      products(first: 1) { nodes { id } }
     }
   }
 `;
@@ -187,10 +189,14 @@ const CATEGORIES_QUERY = /* GraphQL */ `
   }
 `;
 
-/** Solo los elementos del menú que apuntan a una colección se vuelven categorías. */
+/**
+ * Solo los elementos del menú que apuntan a una colección se vuelven categorías. Las que no tienen productos activos no
+ * se muestran (aparecen solas cuando se activan), salvo Ofertas, que se llena y se vacía con cada promo.
+ */
 function toCategory(item: MenuItem, parentId?: string): Category | null {
   const r = item.resource;
   if (r?.__typename !== 'Collection' || !r.handle) return null;
+  if (!r.products?.nodes.length && r.handle !== 'ofertas') return null;
   const cat: Category = {
     id: r.handle,
     name: item.title,

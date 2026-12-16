@@ -26,14 +26,17 @@ async function storefront<T>(query: string, variables: Record<string, unknown> =
   return json.data as T;
 }
 
-interface ItemMenu { resource: { handle?: string } | null; items?: ItemMenu[] }
+interface ItemMenu { resource: { handle?: string; products?: { nodes: unknown[] } } | null; items?: ItemMenu[] }
 
 async function categoriasShopify(): Promise<string[]> {
   const q = `query($m: String!) { menu(handle: $m) { items {
-    resource { ... on Collection { handle } } items { resource { ... on Collection { handle } } } } } }`;
+    resource { ...C } items { resource { ...C } } } } }
+    fragment C on Collection { handle products(first: 1) { nodes { id } } }`;
   const menu = (await storefront<{ menu: { items: ItemMenu[] } | null }>(q, { m: MENU })).menu
     ?? (MENU !== 'main-menu' ? (await storefront<{ menu: { items: ItemMenu[] } | null }>(q, { m: 'main-menu' })).menu : null);
-  const handles = (menu?.items ?? []).flatMap(i => [i.resource?.handle, ...(i.items ?? []).map(s => s.resource?.handle)]);
+  // Igual que el sitio: las categorías sin productos activos no se muestran.
+  const handles = (menu?.items ?? []).flatMap(i => [i, ...(i.items ?? [])])
+    .map(i => (i.resource?.products?.nodes.length ? i.resource.handle : undefined));
   return [...new Set(handles.filter((h): h is string => Boolean(h)))];
 }
 

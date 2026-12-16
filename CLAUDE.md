@@ -134,6 +134,14 @@ Plantillas de Shopify (compra, retiro, envío, cancelación, reembolso, carrito 
 - `crear` recalcula el precio de la caja, controla el stock en cajas y rechaza (409) si el subtotal no coincide con el que vio el cliente. El envío se cotiza por m². Cada renglón del pedido lleva `Cajas`, `m2_por_caja` y `m2_total`.
 - Ficha: m² → cajas (`src/catalogo/Cajas.tsx`). Calculadora, pestaña Pisos: elige un producto real.
 
+## Árbol de categorías (`scripts/categorias.mjs`)
+
+- 7 categorías más Ofertas. **Categoría** = colección automática por tipo de producto (rubro); **subcategoría** = colección automática por la etiqueta `sub:<handle>`, que pone el script según el nombre. Sin opciones solo lista; con `--aplicar` escribe. **Correrlo de nuevo cuando entren productos nuevos**: sin la etiqueta quedan en la categoría pero en ninguna subcategoría.
+- Las colecciones nacen sin publicar. Para activarlas: publicarlas en el canal Headless (a mano, la app no tiene `write_publications`) y enlazarlas en el menú "Categorias sitio". `griferia-nueva`, `sanitarios-nueva` e `instalaciones-nueva` toman el handle de las manuales viejas al activarse.
+- El sitio y el sitemap ocultan las categorías sin productos activos (salvo Ofertas): aparecen solas al activar productos.
+- Los nombres de categorías y subcategorías no se pueden repetir: el front las busca por nombre.
+- Pendiente: cada listado trae hasta 250 productos (`MAX_PAGE`). Pisos, Grifería, Sanitarios y Porcelanatos lo superan cuando estén todos activos.
+
 ## Familias: un producto con selector de color y medida
 
 - PalJet manda un producto por cada color y medida. **En Shopify siguen separados** (fusionarlos como variantes rompería el connector); el sitio los junta en una tarjeta por familia ("Desde $…", "Elegir opciones") y la ficha tiene el selector (`src/catalogo/Opciones.tsx`).

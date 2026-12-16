@@ -400,6 +400,7 @@ interface HeaderProps {
 const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, setCartOpen, showSugg, setShowSugg }: HeaderProps) => {
   const [scrolled,    setScrolled]    = useState(false);
   const [mobileOpen,  setMobileOpen]  = useState(false);
+  const [mobileCat,   setMobileCat]   = useState<string | null>(null);
   const [megaMenu,    setMegaMenu]    = useState<string | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const megaTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -658,10 +659,27 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
               <div className="py-4">
                 <p className="px-5 text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Categorías</p>
                 {categories.map(cat => (
-                  <Enlace key={cat.id} ir={['category', undefined, cat.name]} despues={() => setMobileOpen(false)}
-                    className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50 transition-colors text-left">
-                    <span className={`font-semibold text-sm ${cat.name === 'Ofertas' ? 'text-[#E8593C]' : 'text-slate-700'}`}>{cat.name}</span>
-                  </Enlace>
+                  <div key={cat.id}>
+                    <div className="flex items-stretch">
+                      <Enlace ir={['category', undefined, cat.name]} despues={() => setMobileOpen(false)}
+                        className="flex-1 flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50 transition-colors text-left">
+                        <span className={`font-semibold text-sm ${cat.name === 'Ofertas' ? 'text-[#E8593C]' : 'text-slate-700'}`}>{cat.name}</span>
+                      </Enlace>
+                      {cat.children && (
+                        <button onClick={() => setMobileCat(c => (c === cat.id ? null : cat.id))}
+                          aria-expanded={mobileCat === cat.id} aria-label={`Subcategorías de ${cat.name}`}
+                          className="px-5 text-slate-400 hover:bg-slate-50 transition-colors">
+                          <ChevronDown className={`w-4 h-4 transition-transform ${mobileCat === cat.id ? 'rotate-180' : ''}`} />
+                        </button>
+                      )}
+                    </div>
+                    {mobileCat === cat.id && cat.children?.map(sub => (
+                      <Enlace key={sub.id} ir={['category', undefined, sub.name]} despues={() => setMobileOpen(false)}
+                        className="block pl-9 pr-5 py-3 text-sm text-slate-600 hover:bg-slate-50 transition-colors">
+                        {sub.name}
+                      </Enlace>
+                    ))}
+                  </div>
                 ))}
               </div>
               <div className="border-t border-slate-100 pt-2 pb-2">
@@ -1317,6 +1335,8 @@ function CategoryView({ category, ctx }: { category: string; ctx: AppCtx }) {
   const catData = aplanarCategorias(categories).find(c => c.name === category)
     ?? { id: '', name: category || 'Catálogo', icon: '', image: '', description: '' };
   const parentCat = catData.parentId ? categories.find(c => c.id === catData.parentId) : undefined;
+  // En una categoría, sus subcategorías; dentro de una subcategoría, las hermanas.
+  const subcategorias = parentCat?.children ?? categories.find(c => c.name === category)?.children;
 
   let products = categoryProducts;
   if (selBrands.length) products = products.filter(p => selBrands.includes(p.brand));
@@ -1420,6 +1440,18 @@ function CategoryView({ category, ctx }: { category: string; ctx: AppCtx }) {
       </section>
 
       <div className="container mx-auto px-4 md:px-8 max-w-7xl py-10">
+        {subcategorias && (
+          <nav aria-label="Subcategorías" className="flex gap-2 mb-8 overflow-x-auto md:flex-wrap -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {subcategorias.map(sub => (
+              <Enlace key={sub.id} ir={['category', undefined, sub.name]} aria-current={sub.name === category ? 'page' : undefined}
+                className={`shrink-0 px-4 py-2 rounded-full border text-sm font-semibold whitespace-nowrap transition-colors
+                  ${sub.name === category ? 'order-first md:order-none bg-[#1B4F8C] border-[#1B4F8C] text-white' : 'bg-white border-slate-200 text-slate-600 hover:border-[#1B4F8C] hover:text-[#1B4F8C]'}`}>
+                {sub.name}
+              </Enlace>
+            ))}
+          </nav>
+        )}
+
         {/* Mobile filter toggle */}
         <div className="flex items-center justify-between mb-6 md:hidden">
           <p className="text-sm font-bold text-slate-600"><span className="text-[#1B4F8C] font-black">{products.length}</span> productos</p>
