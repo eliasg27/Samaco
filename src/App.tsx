@@ -2393,6 +2393,8 @@ export default function App() {
   useEffect(() => {
     const titles: Partial<Record<Route['view'], string>> = {
       'category':      routeCategory?.name ?? 'Catálogo',
+      'marcas':        'Marcas',
+      'marca':         routeMarca?.nombre,
       'product':       routeProduct?.name,
       'search':        'Búsqueda',
       'calculadora':   'Calculadora de materiales',
@@ -2411,7 +2413,7 @@ export default function App() {
     };
     const t = titles[route.view];
     document.title = t ? `${t} | Samaco` : 'Samaco - Materiales de Construcción | Mendoza';
-  }, [route.view, routeCategory?.name, routeProduct?.name]);
+  }, [route.view, routeCategory?.name, routeMarca?.nombre, routeProduct?.name]);
 
   const addToCart = (product: Product, qty = 1) => {
     setCartItems(prev => {
