@@ -3,7 +3,8 @@
 // `alias`: otros nombres con los que la marca puede venir como proveedor desde PalJet.
 import { claveMarca } from './opciones.js';
 
-export interface MarcaLogo { nombre: string; logo: string; alias?: string[] }
+/** `fueraDeCinta`: no se muestra en "Marcas líderes" de la home. */
+export interface MarcaLogo { nombre: string; logo: string; alias?: string[]; fueraDeCinta?: boolean }
 
 export const MARCAS: MarcaLogo[] = [
   { nombre: 'Roca', logo: '/marcas/roca.webp', alias: ['ROCA - CAPEA'] },
@@ -33,6 +34,18 @@ export const MARCAS: MarcaLogo[] = [
   { nombre: 'Peirano', logo: '/marcas/peirano.webp', alias: ['Grifería Peirano'] },
   { nombre: 'Nobili', logo: '/marcas/nobili.webp' },
   { nombre: 'IPS', logo: '/marcas/ips.webp', alias: ['I.P.S.', 'IPS Fusión'] },
+  // Sacados del sitio oficial de cada marca (2026-12-16). Los que solo existen en blanco van sobre fondo oscuro.
+  { nombre: 'Vasser', logo: '/marcas/vasser.webp', fueraDeCinta: true },
+  { nombre: 'Hidromet', logo: '/marcas/hidromet.webp', fueraDeCinta: true },
+  { nombre: 'Piazza', logo: '/marcas/piazza.webp', alias: ['PIAZZA HIDROSANITARIOS'], fueraDeCinta: true },
+  { nombre: 'Klaukol', logo: '/marcas/klaukol.webp', fueraDeCinta: true },
+  { nombre: 'Vite', logo: '/marcas/vite.svg', fueraDeCinta: true },
+  { nombre: 'Ottone', logo: '/marcas/ottone.webp', fueraDeCinta: true },
+  { nombre: 'Cañuelas', logo: '/marcas/canuelas.webp', fueraDeCinta: true },
+  { nombre: 'Rumbo', logo: '/marcas/rumbo.webp', fueraDeCinta: true },
+  { nombre: 'Sinteplast', logo: '/marcas/sinteplast.svg', fueraDeCinta: true },
+  { nombre: 'Crisarte', logo: '/marcas/crisarte.webp', fueraDeCinta: true },
+  { nombre: 'Rotoplas', logo: '/marcas/rotoplas.svg', fueraDeCinta: true },
 ];
 
 /** { "roca": "/marcas/roca.webp", "san lorenzo": … } con nombre y alias normalizados. */

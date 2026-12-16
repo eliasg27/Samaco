@@ -145,6 +145,8 @@ interface ProductCardProps {
 }
 
 /** Logo de la marca (Shopify → metaobjeto "Marca"); si no está cargado, el nombre como hasta ahora. */
+const MARCAS_CINTA = MARCAS.filter(m => !m.fueraDeCinta);
+
 const MarcaLogo = ({ marca: vendor, grande = false }: { marca: string; grande?: boolean }) => {
   const marca = nombreMarca(vendor);
   const porNombre = useLogoMarca(marca);
@@ -1266,8 +1268,8 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
           <p className="text-center text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-8">Marcas líderes</p>
           {/* Cinta que se desliza sola (pausa con hover). La copia duplicada cierra el loop y no la leen los lectores de pantalla. */}
           <div className="marquee marquee-mask overflow-hidden motion-reduce:overflow-x-auto no-scrollbar py-2">
-            <div className="marquee-track flex" style={{ ['--marquee-dur' as string]: `${MARCAS.length * 3}s` }}>
-              {[false, true].map(copia => MARCAS.map(m => (
+            <div className="marquee-track flex" style={{ ['--marquee-dur' as string]: `${MARCAS_CINTA.length * 3}s` }}>
+              {[false, true].map(copia => MARCAS_CINTA.map(m => (
                 <Link key={`${m.nombre}-${copia}`} to={paths.buscar(m.nombre)} aria-hidden={copia || undefined} tabIndex={copia ? -1 : undefined}
                   title={m.nombre}
                   className="shrink-0 mr-4 h-20 w-40 bg-white border border-slate-100 hover:border-[#1B4F8C] rounded-xl shadow-sm hover:shadow-md transition-all flex items-center justify-center px-4 py-3">

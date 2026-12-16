@@ -146,6 +146,8 @@ Plantillas de Shopify (compra, retiro, envío, cancelación, reembolso, carrito 
 ## Marcas (`src/lib/marcas.ts`, `src/catalogo/Marcas.tsx`)
 
 - "Marcas" en el menú y `/marcas` muestran solo las que tienen productos activos. `nombreMarca()` pasa el proveedor de PalJet al nombre comercial ("CANTERAS CERRO NEGRO" → "Cerro Negro"); los alias de las que tienen logo están en `src/contenido/marcas.ts`. Ahí también se excluyen los que no son marca (GENERICO, PRUEBA…).
+- `/marcas`: las 12 con más productos con logo ("Destacadas") y, si hay más de 12, la lista A-Z en texto. No hace falta logo para todas.
+- `fueraDeCinta` en `MARCAS`: el logo se usa en el catálogo pero no en "Marcas líderes" de la home.
 - Logo nuevo: `public/marcas/*.webp` + `MARCAS`, o metaobjeto "Marca" en Shopify con el nombre comercial.
 
 ## Familias: un producto con selector de color y medida
