@@ -46,7 +46,8 @@ const COMPLEMENTOS: Record<string, string[]> = {
   'adhesivos-y-cementos': ['pastinas', 'impermeabilizantes'],
   'impermeabilizantes': ['pinturas-y-enduidos', 'adhesivos-y-cementos'],
   'pinturas-y-enduidos': ['impermeabilizantes'],
-  'construccion-en-seco': ['pinturas-y-enduidos'],
+  'construccion-en-seco': ['tornilleria', 'pinturas-y-enduidos'],
+  'tornilleria': ['construccion-en-seco'],
   // Agua
   'tanques': ['bombas', 'canos-y-conexiones'],
   'bombas': ['tanques', 'canos-y-conexiones'],

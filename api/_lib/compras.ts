@@ -3,6 +3,7 @@
 // Qué tiene que hacer Samaco en Shopify para que el cliente vea cada paso:
 //   "Marcar como pagado"                  → Pago aprobado
 //   "Marcar como preparado" (fulfillment) → Listo para retirar (retiro) / En camino (envío)
+//   Campo "Entregado al cliente" con fecha → Entregado (en los retiros Shopify no tiene otra forma de marcarlo)
 //   Envío marcado como "Entregado"        → Entregado
 import { admin } from './shopify.js';
 import { pagosSinPedido } from './revision.js';
@@ -18,6 +19,7 @@ export interface Orden {
   lineItems: { nodes: { title: string; quantity: number; image: { url: string } | null; originalTotalSet: Dinero }[] };
   transactions: { kind: string; status: string; processedAt: string | null }[];
   comprobante?: { value: string } | null;
+  entregado?: { value: string } | null;
   refunds: { createdAt: string | null }[];
   fulfillments: { status: string; displayStatus: string | null; createdAt: string; updatedAt: string; deliveredAt: string | null; trackingInfo: { number: string | null; url: string | null }[] }[];
 }
@@ -35,8 +37,10 @@ export function seguimientoDe(o: Orden, retiro: boolean, sucursal: string | unde
   const listo = o.displayFulfillmentStatus === 'FULFILLED';
   const fechaListo = despachos.map((f) => f.createdAt).sort().at(-1);
   const recibidos = despachos.filter((f) => f.displayStatus === 'DELIVERED' || f.deliveredAt);
-  const entregado = listo && despachos.length > 0 && recibidos.length === despachos.length;
-  const fechaEntregado = recibidos.map((f) => f.deliveredAt ?? f.updatedAt).sort().at(-1);
+  // El campo es solo un día: se toma el mediodía de Mendoza, y nunca antes de que el pedido estuviera listo.
+  const marcado = o.entregado ? [`${o.entregado.value}T15:00:00Z`, fechaListo ?? o.createdAt].sort().at(-1) : undefined;
+  const entregado = Boolean(marcado) || (listo && despachos.length > 0 && recibidos.length === despachos.length);
+  const fechaEntregado = marcado ?? recibidos.map((f) => f.deliveredAt ?? f.updatedAt).sort().at(-1);
 
   const novedades: Novedad[] = [{
     fecha: o.createdAt, titulo: 'Recibimos tu pedido',
@@ -59,8 +63,8 @@ export function seguimientoDe(o: Orden, retiro: boolean, sucursal: string | unde
   const pasos: Paso[] = [
     { titulo: 'Pedido recibido', hecho: true, fecha: o.createdAt },
     // En efectivo se paga al retirar: no es un paso previo.
-    ...(efectivo ? [] : [{ titulo: 'Pago aprobado', hecho: pagado || listo, fecha: fechaPago }]),
-    { titulo: retiro ? 'Listo para retirar' : 'En camino', hecho: listo, fecha: listo ? fechaListo : undefined },
+    ...(efectivo ? [] : [{ titulo: 'Pago aprobado', hecho: pagado || listo || entregado, fecha: fechaPago }]),
+    { titulo: retiro ? 'Listo para retirar' : 'En camino', hecho: listo || entregado, fecha: listo ? fechaListo : undefined },
     { titulo: 'Entregado', hecho: entregado, fecha: entregado ? fechaEntregado : undefined },
   ];
   const con = (e: Pick<Compra, 'estado' | 'detalle' | 'tono'>): Seguimiento => ({ ...e, pasos, novedades, terminado: entregado });
@@ -102,6 +106,7 @@ const ORDENES = `orders(first: 25, reverse: true, sortKey: CREATED_AT) { nodes {
   customAttributes { key value } shippingAddress { address1 city }
   lineItems(first: 30) { nodes { title quantity image { url(transform: { maxWidth: 120 }) } originalTotalSet ${MONTO} } }
   comprobante: metafield(namespace: "samaco", key: "comprobante_fecha") { value }
+  entregado: metafield(namespace: "samaco", key: "entregado") { value }
   transactions(first: 10) { kind status processedAt } refunds(first: 5) { createdAt }
   fulfillments(first: 5) { status displayStatus createdAt updatedAt deliveredAt trackingInfo { number url } }
 } }`;

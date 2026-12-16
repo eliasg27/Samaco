@@ -1,10 +1,12 @@
-// Crea los campos del comprobante de transferencia (pedido) y de m² por caja (producto). Idempotente.
+// Crea los campos del comprobante de transferencia y de la entrega (pedido) y de m² por caja (producto). Idempotente.
 // Uso: node scripts/pedidos-setup.mjs
 import { admin } from './shopify-admin.mjs';
 
 const CAMPOS = [
   ['ORDER', 'comprobante', 'Comprobante de transferencia', 'list.file_reference'],
   ['ORDER', 'comprobante_fecha', 'Comprobante: fecha de carga', 'date_time'],
+  // En los retiros Shopify no deja marcar "Entregado": se pone acá la fecha y el cliente lo ve en "Mis compras".
+  ['ORDER', 'entregado', 'Entregado al cliente (fecha)', 'date'],
   // Solo para corregir: si está vacío, el dato sale del nombre de PalJet, "(CJ2.16)". El sitio lo lee por la Storefront API.
   ['PRODUCT', 'm2_por_caja', 'm² por caja (cerámicos)', 'number_decimal', { storefront: 'PUBLIC_READ' }],
 ];

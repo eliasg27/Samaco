@@ -71,7 +71,8 @@ export const ARBOL = [
     ['Rejas, válvulas y desagües', 'rejas-valvulas-y-desagues', /reja|valvula|desague|flotante|gotero|^tapa simple/],
     ['Caños y conexiones', 'canos-y-conexiones', null],
   ] },
-  { nombre: 'Construcción', handle: 'construccion', tipos: ['Pastinas, adhesivos e impermeabilizantes', 'Construcción en seco'], subs: [
+  { nombre: 'Obra gruesa', handle: 'construccion', tipos: ['Pastinas, adhesivos e impermeabilizantes', 'Construcción en seco'], subs: [
+    ['Tornillería', 'tornilleria', /^tornillo|^taco |^tarugo|^bulon|^arandela|^tuerca|^tirafondo/],
     ['Construcción en seco', 'construccion-en-seco', (t, r) => r.startsWith('Construcción')],
     ['Pastinas', 'pastinas', /^pastina/],
     ['Membranas e impermeabilizantes', 'impermeabilizantes', /membrana|hidrofugo|infiltracion|asfaltic|tapagotera|impregnante/],
