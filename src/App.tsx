@@ -2394,6 +2394,23 @@ export default function App() {
   // Persistencia localStorage
   useEffect(() => { localStorage.setItem('samaco_cart', JSON.stringify(cartItems)); }, [cartItems]);
 
+  // `?recuperar=123x2-456x1` (mail de carrito sin terminar): suma esos productos si no están y abre el carrito.
+  const [aRecuperar] = useState(() => [...(new URLSearchParams(window.location.search).get('recuperar') ?? '').matchAll(/(\d+)x(\d{1,3})(?=-|$)/g)]
+    .slice(0, 20).map(m => ({ id: `gid://shopify/Product/${m[1]}`, cantidad: Number(m[2]) })).filter(r => r.cantidad > 0));
+  const [idsRecuperar] = useState(() => aRecuperar.map(r => r.id));
+  const { data: recuperados } = useProductsByIds(idsRecuperar);
+  useEffect(() => {
+    if (!recuperados.length) return;
+    setCartItems(prev => [...prev, ...aRecuperar.flatMap(r => {
+      const product = recuperados.find(p => p.id === r.id);
+      return product && !prev.some(i => i.product.id === r.id) ? [{ product, quantity: r.cantidad }] : [];
+    })]);
+    setCartOpen(true);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('recuperar');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }, [recuperados]);
+
   const cartCount = cartItems.reduce((a, i) => a + i.quantity, 0);
 
   // Cada página tiene su URL; navigateTo traduce vista (+ producto / nombre de categoría) a path.

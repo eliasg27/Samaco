@@ -113,6 +113,17 @@ Club para arquitectos, ingenieros, desarrolladores inmobiliarios, constructores 
 
 Plantillas de Shopify (compra, retiro, envío, cancelación, reembolso, carrito abandonado, aviso interno de pedido) y del Círculo de Profesionales, con un diseño común. Fuente en `emails/src/`, se generan con `node emails/build.mjs`; cómo cargarlas en Shopify en `emails/README.md`. Los del Círculo todavía no se envían (las altas ya llegan a Shopify; falta el remitente con dominio de Samaco para mandarlos).
 
+### Mails que manda el sitio (`api/correo.ts`, `api/_lib/envios.ts`)
+
+Shopify no puede mandar el de carrito abandonado porque el pago es propio. Salen una vez por día (cron de `vercel.json`, 10:00 de Mendoza) desde el Gmail de Samaco:
+
+- **Carrito sin terminar:** `/pagar` guarda el carrito al escribir el email. Un mail a las 3 h o más y otro a los 2 días; máximo dos por mes por persona. No sale si ya compró o tiene un pago en revisión. El link `/?recuperar=<producto>x<cantidad>-…` rearma el carrito.
+- **Opinión:** 10 días después de preparado un pedido pagado. Solo si está `RESENA_URL`.
+- **"Te extrañamos":** solo a clientes suscriptos a promociones en Shopify, sin compras hace 90 días; uno cada 180.
+- **Variables:** `GMAIL_USUARIO` y `GMAIL_CLAVE` (contraseña de aplicación). Sin ellas no se guarda ni se manda nada. `CORREO_SMTP=localhost:2525` desvía todo a un servidor de prueba.
+- Todos llevan link de baja, que también desuscribe en Shopify. Las anotaciones viven en metafields privados de la app (`api/_lib/notas.ts`).
+- Textos en `api/_lib/plantillas.ts`; vista previa con `node scripts/mails-vista.mjs` → `emails/sitio/`.
+
 ## Reglas de trabajo
 
 - Los componentes **nunca** importan datos directo (`mock-data.ts`) ni un provider: usan los hooks o `commerce`. Si falta una operación, se agrega al contrato y a ambos providers.

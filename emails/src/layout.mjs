@@ -77,15 +77,16 @@ export const pasos = (etiquetas, actual) => {
  * @param {string} o.cuerpo
  * @param {'tienda'|'cps'|'interno'} [o.marca]
  * @param {string} [o.sitio]    URL base de links (en Liquid se pasa '{{ sitio }}').
+ * @param {string} [o.pie]      Pie propio, en lugar del de contacto.
  */
-export function layout({ preheader, cuerpo, marca = 'tienda', sitio = SITIO }) {
+export function layout({ preheader, cuerpo, marca = 'tienda', sitio = SITIO, pie: piePropio }) {
   const logo = marca === 'cps' ? LOGO_CPS : LOGO;
   const altoLogo = marca === 'cps' ? 44 : 36;
   const etiqueta = marca === 'interno'
     ? `<td align="right" style="${fuente}font-size:11px;letter-spacing:1px;color:#ffffff;opacity:.8;text-transform:uppercase;">Aviso interno</td>`
     : '';
 
-  const pie = marca === 'interno'
+  const pie = piePropio ?? (marca === 'interno'
     ? `<p style="${fuente}margin:0;font-size:12px;color:${color.suave};">Aviso automático del sitio de Samaco. No respondas este mail.</p>`
     : `
       <p style="${fuente}margin:0 0 10px;font-size:14px;color:${color.texto};font-weight:bold;">¿Dudas con tu ${marca === 'cps' ? 'membresía' : 'pedido'}?</p>
@@ -97,7 +98,7 @@ export function layout({ preheader, cuerpo, marca = 'tienda', sitio = SITIO }) {
       <p style="${fuente}margin:0;font-size:12px;line-height:1.6;color:${color.suave};">
         Samaco · Materiales para la construcción · Mendoza y San Juan<br>
         <a href="${sitio}" style="color:${color.suave};">samaco-phi.vercel.app</a>
-      </p>`;
+      </p>`);
 
   return `<!DOCTYPE html>
 <html lang="es">

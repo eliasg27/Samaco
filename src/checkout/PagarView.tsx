@@ -123,6 +123,18 @@ export function PagarView({ items }: { items: CartItem[] }) {
 
   const lineas = useMemo(() => items.map(i => ({ variantId: i.product.variantId, cantidad: i.quantity })), [items]);
 
+  // Si deja la compra por la mitad, Samaco le manda un recordatorio (api/correo.ts). Nunca frena ni demora el pago.
+  useEffect(() => {
+    if (!lineas.length || !/^\S+@\S+\.[a-z]{2,}$/i.test(cliente.email)) return;
+    const t = setTimeout(() => {
+      fetch('/api/correo?carrito', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ email: cliente.email.trim(), nombre: cliente.nombre, lineas }),
+      }).catch(() => { /* sin recordatorio */ });
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [cliente.email, cliente.nombre, lineas]);
+
   const fueraDeZona = codigoPostalValido(dir.codigoPostal) && !codigoPostalDeMendoza(dir.codigoPostal);
   const lista = items.reduce((a, i) => a + i.product.price * i.quantity, 0);
   const contado = items.reduce((a, i) => a + i.product.cashPrice * i.quantity, 0);
@@ -225,6 +237,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
               {!cuenta && <input className={`${campo} col-span-2 sm:col-span-1`} type="email" placeholder="Email" aria-label="Email" autoComplete="email" value={cliente.email} onChange={set('email')} />}
               <input className={`${campo} col-span-2 ${cuenta ? '' : 'sm:col-span-1'}`} type="tel" placeholder="Teléfono" aria-label="Teléfono" autoComplete="tel" value={cliente.telefono} onChange={set('telefono')} />
             </div>
+            <p className="text-xs text-slate-500">Si no terminás la compra, te mandamos un recordatorio por email.</p>
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de factura">
               {([['consumidor', 'Consumidor final'], ['a', 'Factura A']] as const).map(([tipo, label]) => (
                 <button key={tipo} type="button" role="radio" aria-checked={fact.tipo === tipo} onClick={() => setFact({ ...fact, tipo })}
