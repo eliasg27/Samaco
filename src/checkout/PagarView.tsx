@@ -7,7 +7,7 @@ import type { CartItem } from '../types';
 import { SUCURSALES } from '../lib/sucursales';
 import { codigoPostalValido, FACTURACION_VACIA, formatoCuit, PROVINCIAS, validarFacturacion, type DatosFacturacion } from '../lib/facturacion';
 import { DEPARTAMENTOS } from '../lib/mendoza';
-import { codigoPostalDeMendoza, departamentoPorNombre, DIRECCION_VACIA, ENVIO_SIN_CARGO_DESDE, envioPara, errorDireccion, FUERA_DE_ZONA, KM_SIN_CARGO, kmDeEntrega, PRECIO_POR_KM, PROVINCIA_ENTREGA, type Direccion, type MedioCheckout } from '../lib/entrega';
+import { codigoPostalDeMendoza, departamentoPorNombre, DIRECCION_VACIA, ENVIO_SIN_CARGO_DESDE, envioPara, errorDireccion, FUERA_DE_ZONA, KM_SIN_CARGO, PROVINCIA_ENTREGA, type Direccion, type MedioCheckout } from '../lib/entrega';
 import { useContenido } from '../contenido';
 import { LogosPago } from '../financiacion/logos';
 import { simular } from '../financiacion/simulador';
@@ -127,7 +127,6 @@ export function PagarView({ items }: { items: CartItem[] }) {
   const lista = items.reduce((a, i) => a + i.product.price * i.quantity, 0);
   const contado = items.reduce((a, i) => a + i.product.cashPrice * i.quantity, 0);
   const conDescuento = medio === 'transferencia' || medio === 'efectivo';
-  const km = kmDeEntrega(dir);
   const elegida = tipoEntrega === 'envio' ? envioPara(dir, lista) : undefined;
   const costoEntrega = elegida?.costo ?? 0;
   const total = (conDescuento ? contado : lista) + costoEntrega;
@@ -290,8 +289,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
                       <div className="bg-white border border-slate-200 rounded-xl px-3 py-2.5">
                         <p className="flex justify-between text-sm font-black text-slate-800"><span>Costo de envío</span><span>{costoEntrega ? fmt(costoEntrega) : 'Gratis'}</span></p>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          {km === 1 ? '1 km' : `${km} km`} desde nuestra sucursal más cercana, a {fmt(PRECIO_POR_KM)} por km.
-                          {lista >= ENVIO_SIN_CARGO_DESDE ? ` Los primeros ${KM_SIN_CARGO} km son gratis.` : ` Con compras desde ${fmt(ENVIO_SIN_CARGO_DESDE)}, los primeros ${KM_SIN_CARGO} km son gratis.`}
+                          {lista >= ENVIO_SIN_CARGO_DESDE ? `Los primeros ${KM_SIN_CARGO} km son gratis.` : `Con compras desde ${fmt(ENVIO_SIN_CARGO_DESDE)}, los primeros ${KM_SIN_CARGO} km son gratis.`}
                         </p>
                       </div>
                     ) : <p className="text-xs text-slate-500">Elegí departamento y localidad para ver el costo.</p>}
