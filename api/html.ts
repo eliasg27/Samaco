@@ -10,6 +10,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseRoute } from '../src/routes.js';
 import { m2PorCaja, precioCaja } from '../src/lib/caja.js';
+import { agruparMarcas } from '../src/lib/marcas.js';
 import { slugify } from '../src/lib/slug.js';
 import { CATEGORIES, PRODUCTS } from '../src/services/mock-data.js';
 import { EVENTOS } from '../src/profesionales/mock-data.js';
@@ -88,6 +89,19 @@ async function categoria(handle: string): Promise<{ nombre: string; descripcion:
   return c ? { nombre: c.seo.title || c.title, descripcion: c.seo.description || c.description, imagen: c.image?.url } : null;
 }
 
+async function marca(id: string): Promise<string | null> {
+  const vendors: string[] = conShopify ? [] : PRODUCTS.map(p => p.brand);
+  let after: string | null = null;
+  for (let pagina = 0; conShopify && pagina < 40; pagina++) {
+    const { products }: { products: { nodes: { vendor: string }[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } =
+      await storefront('query($after: String) { products(first: 250, after: $after) { nodes { vendor } pageInfo { hasNextPage endCursor } } }', { after });
+    vendors.push(...products.nodes.map(p => p.vendor));
+    if (!products.pageInfo.hasNextPage) break;
+    after = products.pageInfo.endCursor;
+  }
+  return agruparMarcas(vendors).find(m => m.id === id)?.nombre ?? null;
+}
+
 // ── Meta por ruta ───────────────────────────────────────────────────────────
 
 const recortar = (t: string, max = 158) => {
@@ -138,6 +152,12 @@ async function metaDe(pathname: string, origen: string): Promise<Meta> {
       const c = await categoria(ruta.handle);
       if (!c) return noEncontrada();
       return { ...pagina(`${c.nombre} en Mendoza`, recortar(c.descripcion || `Comprá ${c.nombre.toLowerCase()} en Samaco Mendoza. Cuotas sin interés, 15% OFF con transferencia y entrega en obra.`)), imagen: c.imagen };
+    }
+
+    case 'marcas': return pagina('Marcas', 'Todas las marcas de pisos, grifería, sanitarios y materiales que encontrás en Samaco Mendoza.');
+    case 'marca': {
+      const nombre = await marca(ruta.id);
+      return nombre ? pagina(`${nombre} en Mendoza`, `Productos ${nombre} en Samaco Mendoza. Cuotas sin interés, 15% OFF con transferencia y envíos en Mendoza.`) : noEncontrada();
     }
 
     case 'calculadora': return pagina('Calculadora de materiales', 'Calculá cuánto cemento, hierro, ladrillos o pintura necesitás para tu obra con la calculadora de Samaco.');

@@ -45,6 +45,7 @@ React Router (`BrowserRouter`) + `vercel.json` con rewrite a `index.html`. Todas
 |---|---|
 | Home | `/` |
 | Catálogo / categoría | `/categorias` · `/categorias/:handle` (filtros en query: `?orden=menor-precio&marca=a,b&min=&max=`) |
+| Marcas · una marca | `/marcas` · `/marcas/:id` |
 | Producto | `/productos/:handle` |
 | Búsqueda | `/buscar?q=` |
 | Calculadora · Sucursales | `/calculadora` · `/sucursales` |
@@ -137,10 +138,15 @@ Plantillas de Shopify (compra, retiro, envío, cancelación, reembolso, carrito 
 ## Árbol de categorías (`scripts/categorias.mjs`)
 
 - 7 categorías más Ofertas. **Categoría** = colección automática por tipo de producto (rubro); **subcategoría** = colección automática por la etiqueta `sub:<handle>`, que pone el script según el nombre. Sin opciones solo lista; con `--aplicar` escribe. **Correrlo de nuevo cuando entren productos nuevos**: sin la etiqueta quedan en la categoría pero en ninguna subcategoría.
-- Las colecciones nacen sin publicar. Para activarlas: publicarlas en el canal Headless (a mano, la app no tiene `write_publications`) y enlazarlas en el menú "Categorias sitio". `griferia-nueva`, `sanitarios-nueva` e `instalaciones-nueva` toman el handle de las manuales viejas al activarse.
+- **Activo en la tienda desde el 2026-12-16.** Una colección nueva nace sin publicar: hay que publicarla en el canal Headless (a mano, la app no tiene `write_publications`) y enlazarla en el menú "Categorias sitio". Las manuales viejas quedaron como `griferia-anterior`, `sanitarios-anterior`, `instalaciones-anterior` y `revestiminetos`, sin uso.
 - El sitio y el sitemap ocultan las categorías sin productos activos (salvo Ofertas): aparecen solas al activar productos.
 - Los nombres de categorías y subcategorías no se pueden repetir: el front las busca por nombre.
 - Pendiente: cada listado trae hasta 250 productos (`MAX_PAGE`). Pisos, Grifería, Sanitarios y Porcelanatos lo superan cuando estén todos activos.
+
+## Marcas (`src/lib/marcas.ts`, `src/catalogo/Marcas.tsx`)
+
+- "Marcas" en el menú y `/marcas` muestran solo las que tienen productos activos. `nombreMarca()` pasa el proveedor de PalJet al nombre comercial ("CANTERAS CERRO NEGRO" → "Cerro Negro"); los alias de las que tienen logo están en `src/contenido/marcas.ts`. Ahí también se excluyen los que no son marca (GENERICO, PRUEBA…).
+- Logo nuevo: `public/marcas/*.webp` + `MARCAS`, o metaobjeto "Marca" en Shopify con el nombre comercial.
 
 ## Familias: un producto con selector de color y medida
 

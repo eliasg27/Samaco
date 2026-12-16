@@ -23,7 +23,7 @@ import { limpiarHtml } from './lib/html';
 import { View, Product, CartItem, Category } from './types';
 import { SelectorOpciones } from './catalogo/Opciones';
 import { mismaFamilia } from './lib/familia';
-import { useCategories, useProductByHandle, useProducts, useProductsByIds, useProductSearch } from './services/hooks';
+import { useCategories, useMarcas, useProductByHandle, useProducts, useProductsByIds, useProductSearch } from './services/hooks';
 import { useProfesional } from './profesionales/context';
 import { CirculoView } from './profesionales/CirculoView';
 import { AccesoView } from './profesionales/AccesoView';
@@ -35,6 +35,8 @@ import { FinanciacionView } from './financiacion/FinanciacionView';
 import { CalculadoraCuotas, sinImpuestosNacionales } from './financiacion/simulador';
 import { conVigencia, descuentoTransferencia } from './financiacion/data';
 import { MARCAS } from './contenido/marcas';
+import MarcasView, { MenuMarcas } from './catalogo/Marcas';
+import { nombreMarca, type Marca } from './lib/marcas';
 import { useContenido, useLogoMarca, type BaldosaMosaico, type Vidriera } from './contenido';
 import { LogosPago } from './financiacion/logos';
 import { WHATSAPP, WHATSAPP_VISIBLE, waLink } from './contacto';
@@ -143,8 +145,10 @@ interface ProductCardProps {
 }
 
 /** Logo de la marca (Shopify → metaobjeto "Marca"); si no está cargado, el nombre como hasta ahora. */
-const MarcaLogo = ({ marca, grande = false }: { marca: string; grande?: boolean }) => {
-  const logo = useLogoMarca(marca);
+const MarcaLogo = ({ marca: vendor, grande = false }: { marca: string; grande?: boolean }) => {
+  const marca = nombreMarca(vendor);
+  const porNombre = useLogoMarca(marca);
+  const logo = useLogoMarca(vendor) ?? porNombre;
   if (!marca) return null;
   if (logo) {
     return (
@@ -607,7 +611,23 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
           <div className="container mx-auto px-8 max-w-7xl">
             {/* Sin overflow: un contenedor con scroll recorta el desplegable de subcategorías. */}
             <ul className="flex flex-wrap items-center">
-              {categories.map(cat => (
+              {[...categories.filter(c => c.id !== 'ofertas'), null, ...categories.filter(c => c.id === 'ofertas')].map(cat => cat === null ? (
+                <li key="marcas" className="relative shrink-0" onMouseEnter={() => openMega('marcas')} onMouseLeave={closeMega}>
+                  <Enlace ir={['marcas']} despues={() => setMegaMenu(null)}
+                    className="flex items-center gap-1 px-4 py-4 text-[11px] font-bold uppercase tracking-wider border-b-2 border-transparent text-slate-500 hover:text-[#1B4F8C] hover:border-[#1B4F8C] transition-all whitespace-nowrap">
+                    Marcas<ChevronDown className="w-3 h-3 opacity-50" />
+                  </Enlace>
+                  <AnimatePresence>
+                    {megaMenu === 'marcas' && (
+                      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
+                        transition={{ duration: 0.15 }}
+                        className="absolute top-full left-0 bg-white shadow-2xl rounded-2xl border border-slate-100 z-50 p-3 w-72">
+                        <MenuMarcas onIr={() => setMegaMenu(null)} />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </li>
+              ) : (
                 <li key={cat.id} className="relative shrink-0" onMouseEnter={() => openMega(cat.name)} onMouseLeave={closeMega}>
                   <Enlace ir={['category', undefined, cat.name]}
                     className={`flex items-center gap-1 px-4 py-4 text-[11px] font-bold uppercase tracking-wider border-b-2 transition-all whitespace-nowrap
@@ -681,6 +701,10 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
                     ))}
                   </div>
                 ))}
+                <Enlace ir={['marcas']} despues={() => setMobileOpen(false)}
+                  className="block px-5 py-3.5 font-semibold text-sm text-slate-700 hover:bg-slate-50 transition-colors">
+                  Marcas
+                </Enlace>
               </div>
               <div className="border-t border-slate-100 pt-2 pb-2">
                 <p className="px-5 text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 pt-2">Herramientas</p>
@@ -1302,7 +1326,8 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
 // CATEGORY VIEW
 // ─────────────────────────────────────────────
 
-function CategoryView({ category, ctx }: { category: string; ctx: AppCtx }) {
+/** Listado con filtros: todo el catálogo, una categoría o (con `marca`) los productos de una marca. */
+function CategoryView({ category, marca, ctx }: { category: string; marca?: Marca; ctx: AppCtx }) {
   const { navigateTo, addToCart, favorites, toggleFavorite, compareList, toggleCompare } = ctx;
   const MAX_PRICE = 700000;
 
@@ -1331,9 +1356,9 @@ function CategoryView({ category, ctx }: { category: string; ctx: AppCtx }) {
   const [showFilters, setShowFilters] = useState(false);
 
   const { data: categories } = useCategories();
-  const { data: categoryProducts, loading } = useProducts({ category: category || undefined });
+  const { data: categoryProducts, loading } = useProducts(marca ? { vendors: marca.vendors } : { category: category || undefined });
   const catData = aplanarCategorias(categories).find(c => c.name === category)
-    ?? { id: '', name: category || 'Catálogo', icon: '', image: '', description: '' };
+    ?? { id: '', name: marca?.nombre || category || 'Catálogo', icon: '', image: '', description: '' };
   const parentCat = catData.parentId ? categories.find(c => c.id === catData.parentId) : undefined;
   // En una categoría, sus subcategorías; dentro de una subcategoría, las hermanas.
   const subcategorias = parentCat?.children ?? categories.find(c => c.name === category)?.children;
@@ -1378,7 +1403,7 @@ function CategoryView({ category, ctx }: { category: string; ctx: AppCtx }) {
           />
         </div>
       </div>
-      {allBrands.length > 0 && (
+      {!marca && allBrands.length > 0 && (
         <div>
           <h3 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">Marca</h3>
           <div className="space-y-2.5">
@@ -1391,7 +1416,7 @@ function CategoryView({ category, ctx }: { category: string; ctx: AppCtx }) {
                       ${checked ? 'bg-[#1B4F8C] border-[#1B4F8C]' : 'border-slate-300 group-hover:border-[#1B4F8C]'}`}>
                     {checked && <Check className="w-3 h-3 text-white" />}
                   </div>
-                  <span className={`text-sm font-semibold transition-colors ${checked ? 'text-[#1B4F8C]' : 'text-slate-600 group-hover:text-slate-900'}`}>{b}</span>
+                  <span className={`text-sm font-semibold transition-colors ${checked ? 'text-[#1B4F8C]' : 'text-slate-600 group-hover:text-slate-900'}`}>{nombreMarca(b)}</span>
                 </label>
               );
             })}
@@ -1428,6 +1453,10 @@ function CategoryView({ category, ctx }: { category: string; ctx: AppCtx }) {
         <div className="relative z-10 container mx-auto px-6 md:px-8 max-w-7xl text-white">
           <nav aria-label="Migas de pan" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest opacity-70 mb-4">
             <Enlace ir={['home']} className="hover:opacity-100 transition-opacity">Inicio</Enlace>
+            {marca && (
+              <><ChevronRight className="w-3 h-3" />
+              <Enlace ir={['marcas']} className="hover:opacity-100 transition-opacity">Marcas</Enlace></>
+            )}
             {parentCat && (
               <><ChevronRight className="w-3 h-3" />
               <Enlace ir={['category', undefined, parentCat.name]} className="hover:opacity-100 transition-opacity">{parentCat.name}</Enlace></>
@@ -1560,7 +1589,7 @@ function ProductDetailView({ product, ctx, quantity, setQuantity, activeTab, set
 
   // Especificaciones: los datos que siempre existen + las cargadas en Shopify (metafield samaco.especificaciones).
   const specs: { label: string; value: string }[] = [
-    { label: 'Marca', value: product.brand },
+    { label: 'Marca', value: nombreMarca(product.brand) },
     { label: 'Código', value: product.sku },
     ...(product.category ? [{ label: 'Categoría', value: product.category }] : []),
     ...(product.specs ?? []),
@@ -2226,7 +2255,7 @@ function ComparadorModal({ isOpen, onClose, products, onAddToCart }: {
     { label: 'Precio con transferencia', getValue: p => porM2(p, p.cashPrice) },
     { label: 'Precio en cuotas',       getValue: p => `${p.installments}x ${fmt(p.installmentPrice ?? 0)}${p.m2PorCaja ? ' por caja' : ''}` },
     { label: 'Precio de lista',        getValue: p => porM2(p, p.listPrice) },
-    { label: 'Marca',                  getValue: p => p.brand },
+    { label: 'Marca',                  getValue: p => nombreMarca(p.brand) },
     { label: 'Categoría',              getValue: p => p.category },
     { label: 'SKU',                    getValue: p => p.sku },
     { label: 'Descuento',              getValue: p => p.discount ? `${p.discount}% OFF` : '—' },
@@ -2295,6 +2324,8 @@ export default function App() {
   const { data: categories, loading: categoriesLoading } = useCategories();
   const allCategories = aplanarCategorias(categories);
   const routeCategory = route.view === 'category' && route.handle ? allCategories.find(c => c.id === route.handle) : undefined;
+  const { data: marcas, loading: marcasLoading } = useMarcas(route.view === 'marca');
+  const routeMarca = route.view === 'marca' ? marcas.find(m => m.id === route.id) : undefined;
   const { data: routeProduct, loading: productLoading } = useProductByHandle(route.view === 'product' ? route.handle : undefined);
 
   const [searchQuery,     setSearchQuery]     = useState('');
@@ -2445,6 +2476,12 @@ export default function App() {
             routeCategory                    ? <CategoryView key={`cat-${route.handle}`} category={routeCategory.name} ctx={ctx} /> :
             categoriesLoading                ? <PagePlaceholder key="cat-loading" /> :
                                                <NotFoundView key="404" ctx={ctx} />
+          )}
+          {route.view === 'marcas'      && <MarcasView      key="marcas" />}
+          {route.view === 'marca' && (
+            routeMarca    ? <CategoryView key={`marca-${route.id}`} category="" marca={routeMarca} ctx={ctx} /> :
+            marcasLoading ? <PagePlaceholder key="marca-loading" /> :
+                            <NotFoundView key="404" ctx={ctx} />
           )}
           {route.view === 'search'      && <SearchView      key="search"        ctx={ctx} />}
           {route.view === 'calculadora' && <CalculadoraView key="calc"          ctx={ctx} />}

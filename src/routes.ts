@@ -13,6 +13,8 @@ export type PanelTab = (typeof PANEL_TABS)[number];
 export const paths = {
   home:        () => '/',
   categoria:   (handle?: string) => (handle ? `/categorias/${handle}` : '/categorias'),
+  marcas:      () => '/marcas',
+  marca:       (id: string) => `/marcas/${id}`,
   producto:    (handle: string) => `/productos/${handle}`,
   buscar:      (q: string) => `/buscar?q=${encodeURIComponent(q.trim())}`,
   calculadora: () => '/calculadora',
@@ -32,6 +34,7 @@ export const paths = {
 export const VIEW_PATHS: Partial<Record<View, string>> = {
   'home':          paths.home(),
   'category':      paths.categoria(),
+  'marcas':        paths.marcas(),
   'calculadora':   paths.calculadora(),
   'sucursales':    paths.sucursales(),
   'financiacion':  paths.financiacion(),
@@ -47,6 +50,8 @@ export const VIEW_PATHS: Partial<Record<View, string>> = {
 export type Route =
   | { view: 'home' }
   | { view: 'category'; handle?: string }
+  | { view: 'marcas' }
+  | { view: 'marca'; id: string }
   | { view: 'product'; handle: string }
   | { view: 'search' }
   | { view: 'calculadora' }
@@ -70,6 +75,8 @@ export function parseRoute(pathname: string): Route {
   if (m('/', pathname))                         return { view: 'home' };
   if (m('/categorias', pathname))               return { view: 'category' };
   if ((r = m('/categorias/:handle', pathname))) return { view: 'category', handle: r.params.handle! };
+  if (m('/marcas', pathname))                   return { view: 'marcas' };
+  if ((r = m('/marcas/:id', pathname)))         return { view: 'marca', id: r.params.id! };
   if ((r = m('/productos/:handle', pathname)))  return { view: 'product', handle: r.params.handle! };
   if (m('/buscar', pathname))                   return { view: 'search' };
   if (m('/calculadora', pathname))              return { view: 'calculadora' };

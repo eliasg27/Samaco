@@ -1,4 +1,5 @@
 import { agruparFamilias, mismaFamilia } from '../lib/familia';
+import { agruparMarcas } from '../lib/marcas';
 import { slugify } from '../lib/slug';
 import { Category, Product } from '../types';
 import { CommerceService, ProductFilter } from './commerce';
@@ -24,11 +25,16 @@ export const mockCommerce: CommerceService = {
     return CATEGORIES_WITH_CHILDREN;
   },
 
+  async getMarcas() {
+    return agruparMarcas(PRODUCTS.map(p => p.brand));
+  },
+
   async getProducts(filter: ProductFilter = {}) {
     let list: Product[] = PRODUCTS;
     // En Shopify "Ofertas" es una colección más; en el mock la armamos con los productos con descuento.
     if (filter.category === 'Ofertas') list = list.filter(p => p.discount);
     else if (filter.category)          list = list.filter(p => p.category === filter.category || p.subcategory === filter.category);
+    if (filter.vendors) list = list.filter(p => filter.vendors!.includes(p.brand));
     if (filter.featured) list = list.filter(p => p.isFeatured);
     if (filter.agrupar !== false) list = agruparFamilias(list);
     return filter.limit ? list.slice(0, filter.limit) : list;

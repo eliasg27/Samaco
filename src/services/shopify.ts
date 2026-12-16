@@ -1,6 +1,7 @@
 import { Category, Product } from '../types';
 import { CommerceService, ProductFilter } from './commerce';
 import { aplanarCategorias } from '../lib/categorias';
+import { agruparMarcas } from '../lib/marcas';
 import { agruparFamilias, mismaFamilia, palabrasFamilia } from '../lib/familia';
 import { m2PorCaja, precioCaja, sinCaja } from '../lib/caja';
 
@@ -279,6 +280,24 @@ export const shopifyCommerce: CommerceService = {
 
   getCategories,
 
+  async getMarcas() {
+    // Storefront no lista proveedores: se leen los de todos los productos activos (tope: 40 páginas de 250).
+    const vendors: string[] = [];
+    let after: string | null = null;
+    for (let pagina = 0; pagina < 40; pagina++) {
+      const { products }: { products: { nodes: { vendor: string }[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } =
+        await storefront(/* GraphQL */ `
+          query Vendors($after: String) {
+            products(first: 250, after: $after) { nodes { vendor } pageInfo { hasNextPage endCursor } }
+          }
+        `, { after });
+      vendors.push(...products.nodes.map(p => p.vendor));
+      if (!products.pageInfo.hasNextPage) break;
+      after = products.pageInfo.endCursor;
+    }
+    return agruparMarcas(vendors);
+  },
+
   async getProducts(filter: ProductFilter = {}) {
     const limit = Math.min(filter.limit ?? MAX_PAGE, MAX_PAGE);
     const traer = (pedir: (n: number) => Promise<Product[]>) =>
@@ -298,6 +317,11 @@ export const shopifyCommerce: CommerceService = {
         const list = (data.collection?.products.nodes ?? []).map(toProduct);
         return filter.featured ? list.filter(p => p.isFeatured) : list;
       });
+    }
+
+    if (filter.vendors) {
+      const q = filter.vendors.map(v => `vendor:"${v.replace(/["\\]/g, '')}"`).join(' OR ');
+      return traer(async first => (await productsQuery(q, first)).filter(p => filter.vendors!.includes(p.brand)));
     }
 
     return traer(first => productsQuery(tagQuery, first));

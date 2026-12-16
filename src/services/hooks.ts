@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { Marca } from '../lib/marcas';
 import { Category, Product } from '../types';
 import { ProductFilter } from './commerce';
 import { commerce } from './index';
@@ -43,9 +44,14 @@ function useCommerceQuery<T>(key: string | null, fetcher: () => Promise<T>, init
 
 const EMPTY_PRODUCTS: Product[] = [];
 const EMPTY_CATEGORIES: Category[] = [];
+const EMPTY_MARCAS: Marca[] = [];
 
 export const useCategories = () =>
   useCommerceQuery('categories', () => commerce.getCategories(), EMPTY_CATEGORIES);
+
+/** `pedir: false` = todavía no hace falta (no se consulta). */
+export const useMarcas = (pedir = true) =>
+  useCommerceQuery(pedir ? 'marcas' : null, () => commerce.getMarcas(), EMPTY_MARCAS);
 
 export const useProducts = (filter: ProductFilter = {}) =>
   useCommerceQuery(`products:${JSON.stringify(filter)}`, () => commerce.getProducts(filter), EMPTY_PRODUCTS);

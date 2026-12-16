@@ -1,3 +1,4 @@
+import type { Marca } from '../lib/marcas';
 import { Category, Product } from '../types';
 
 /**
@@ -10,6 +11,8 @@ import { Category, Product } from '../types';
 export interface ProductFilter {
   /** Nombre de la categoría (como se muestra en el menú). */
   category?: string;
+  /** Nombres de proveedor de una marca (Marca.vendors). */
+  vendors?: string[];
   featured?: boolean;
   limit?: number;
   /** false = cada color y medida por separado (por defecto se juntan en una tarjeta por familia). */
@@ -28,6 +31,8 @@ export type CheckoutResult =
 export interface CommerceService {
   readonly name: 'mock' | 'shopify';
   getCategories(): Promise<Category[]>;
+  /** Marcas con productos activos, por orden alfabético. */
+  getMarcas(): Promise<Marca[]>;
   getProducts(filter?: ProductFilter): Promise<Product[]>;
   /** Producto por handle (el slug de la URL /productos/:handle). null si no existe. */
   getProductByHandle(handle: string): Promise<Product | null>;

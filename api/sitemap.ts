@@ -1,6 +1,7 @@
 // GET /sitemap.xml (vercel.json → /api/sitemap) — todas las páginas indexables del sitio, con el dominio del pedido.
 // Páginas fijas + categorías del menú "Categorías sitio" (y sus subcategorías) + todos los productos.
 // Sale de Shopify (Storefront API) o, sin credenciales, de los datos de ejemplo, con el mismo criterio que el front.
+import { agruparMarcas } from '../src/lib/marcas.js';
 import { slugify } from '../src/lib/slug.js';
 import { CATEGORIES, PRODUCTS } from '../src/services/mock-data.js';
 
@@ -11,7 +12,7 @@ const MENU = process.env.VITE_SHOPIFY_MENU_HANDLE ?? 'categorias-sitio';
 // Mismo criterio que src/services/index.ts.
 const conShopify = Boolean(DOMINIO && TOKEN) && process.env.VITE_COMMERCE_PROVIDER !== 'mock';
 
-const FIJAS = ['/', '/categorias', '/financiacion', '/sucursales', '/calculadora', '/CPS', '/CPS/registro'];
+const FIJAS = ['/', '/categorias', '/marcas', '/financiacion', '/sucursales', '/calculadora', '/CPS', '/CPS/registro'];
 
 interface Url { ruta: string; lastmod?: string }
 
@@ -40,20 +41,23 @@ async function categoriasShopify(): Promise<string[]> {
   return [...new Set(handles.filter((h): h is string => Boolean(h)))];
 }
 
+/** Productos y las marcas que tienen (mismas URLs que la sección Marcas del sitio). */
 async function productosShopify(): Promise<Url[]> {
   const urls: Url[] = [];
+  const vendors: string[] = [];
   let after: string | null = null;
   // Tope de seguridad: 40 páginas de 250 = 10.000 productos.
   for (let pagina = 0; pagina < 40; pagina++) {
     const { products } = await storefront<{ products: {
-      nodes: { handle: string; updatedAt: string }[]; pageInfo: { hasNextPage: boolean; endCursor: string | null };
+      nodes: { handle: string; updatedAt: string; vendor: string }[]; pageInfo: { hasNextPage: boolean; endCursor: string | null };
     } }>(`query($after: String) { products(first: 250, after: $after) {
-        nodes { handle updatedAt } pageInfo { hasNextPage endCursor } } }`, { after });
+        nodes { handle updatedAt vendor } pageInfo { hasNextPage endCursor } } }`, { after });
     urls.push(...products.nodes.map(p => ({ ruta: `/productos/${p.handle}`, lastmod: p.updatedAt })));
+    vendors.push(...products.nodes.map(p => p.vendor));
     if (!products.pageInfo.hasNextPage) break;
     after = products.pageInfo.endCursor;
   }
-  return urls;
+  return [...agruparMarcas(vendors).map(m => ({ ruta: `/marcas/${m.id}` })), ...urls];
 }
 
 function deEjemplo(): Url[] {
@@ -61,6 +65,7 @@ function deEjemplo(): Url[] {
   return [
     ...CATEGORIES.map(c => ({ ruta: `/categorias/${c.id}` })),
     ...subcategorias.map(h => ({ ruta: `/categorias/${h}` })),
+    ...agruparMarcas(PRODUCTS.map(p => p.brand)).map(m => ({ ruta: `/marcas/${m.id}` })),
     ...PRODUCTS.map(p => ({ ruta: `/productos/${p.handle ?? slugify(p.name)}` })),
   ];
 }
