@@ -29,6 +29,8 @@ export interface Compra {
   comprobante?: 'falta' | 'enviado';
   /** Entregado, cancelado o reembolsado: se muestra cerrado. */
   terminado?: boolean;
+  /** Pedidos de ayuda o arrepentimiento: "AR-7K2M9XQ · Me arrepentí de la compra". */
+  solicitudes?: string[];
   seguimiento?: { numero: string; url?: string }[];
 }
 

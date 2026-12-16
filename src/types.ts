@@ -43,7 +43,7 @@ export interface Product {
 export type View =
   | 'home' | 'category' | 'marcas' | 'product' | 'calculadora' | 'sucursales' | 'financiacion' | 'favoritos'
   // Círculo de Profesionales
-  | 'pagar' | 'pagar-resultado' | 'cuenta'
+  | 'pagar' | 'pagar-resultado' | 'cuenta' | 'ayuda' | 'arrepentimiento'
   | 'profesionales' | 'pro-ingresar' | 'pro-registro' | 'panel';
 
 export interface Category {

@@ -1,9 +1,10 @@
 // /cuenta — ingreso con código por email y "Mis compras" con el estado de cada pedido.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { motion } from 'motion/react';
 import { Check, ChevronDown, LogOut, Mail, RefreshCw } from 'lucide-react';
 import { borrarDestino, cerrarSesion, completarLogin, cuentasDisponibles, iniciarLogin } from '../lib/sesion';
+import { paths } from '../routes';
 import { actualizarCompras, useCompras } from './compras';
 import { Comprobante } from './Comprobante';
 import type { Compra, Paso, TonoEstado } from './types';
@@ -105,6 +106,8 @@ function Tarjeta({ c, destacada }: { c: Compra; destacada: boolean }) {
       {!c.terminado && recorrido}
       {c.instrucciones && <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-slate-700 whitespace-pre-line">{c.instrucciones}</p>}
       {c.comprobante && <Comprobante compra={c} />}
+      {c.solicitudes?.map(s => <p key={s} className="mt-3 rounded-xl bg-blue-50 border border-blue-100 p-3 text-sm text-slate-700">Recibimos tu solicitud <strong>{s}</strong></p>)}
+      {c.numero && <p className="mt-3"><Link to={paths.ayuda(c.numero)} className="text-sm font-bold text-[#1B4F8C] underline">Necesito ayuda con esta compra</Link></p>}
       <details className="group mt-3 border-t border-slate-100 pt-3">
         <summary className="cursor-pointer list-none flex items-center gap-1 text-sm font-bold text-[#1B4F8C]">
           Ver detalle<ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />

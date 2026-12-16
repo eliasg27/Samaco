@@ -163,6 +163,8 @@ async function metaDe(pathname: string, origen: string): Promise<Meta> {
     case 'calculadora': return pagina('Calculadora de materiales', 'Calculá cuánto cemento, hierro, ladrillos o pintura necesitás para tu obra con la calculadora de Samaco.');
     case 'sucursales': return pagina('Sucursales en Mendoza', 'Casa Central, Luján de Cuyo y Samaco Instalaciones: direcciones, horarios y cómo llegar.');
     case 'financiacion': return pagina('Financiación y medios de pago', 'Cuotas sin interés, descuentos con transferencia y todas las promociones bancarias vigentes en Samaco.');
+    case 'ayuda': return pagina('Cambios, devoluciones y garantía', 'Pedí ayuda con tu compra en Samaco: cambios, devoluciones, productos dañados y garantía.');
+    case 'arrepentimiento': return pagina('Botón de arrepentimiento', 'Tenés 10 días corridos para arrepentirte de una compra hecha en la web de Samaco. Sin costo y sin registrarte.');
     case 'profesionales': return pagina('Círculo de Profesionales', 'El club de Samaco para arquitectos, ingenieros, constructores y desarrolladores: precios especiales, eventos y asesoramiento.');
     case 'pro-registro': return pagina('Unite al Círculo de Profesionales', 'Pedí tu alta al Círculo de Profesionales Samaco.');
     case 'evento': {

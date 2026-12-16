@@ -23,6 +23,8 @@ export const paths = {
   favoritos:   () => '/favoritos',
   pagar:       () => '/pagar',
   cuenta:      () => '/cuenta',
+  ayuda:       (pedido?: string) => (pedido ? `/ayuda?pedido=${pedido.replace(/\D/g, '')}` : '/ayuda'),
+  arrepentimiento: () => '/arrepentimiento',
   cps:         () => CPS,
   ingresar:    () => `${CPS}/ingresar`,
   registro:    () => `${CPS}/registro`,
@@ -41,6 +43,8 @@ export const VIEW_PATHS: Partial<Record<View, string>> = {
   'favoritos':     paths.favoritos(),
   'pagar':         paths.pagar(),
   'cuenta':        paths.cuenta(),
+  'ayuda':         paths.ayuda(),
+  'arrepentimiento': paths.arrepentimiento(),
   'profesionales': paths.cps(),
   'pro-ingresar':  paths.ingresar(),
   'pro-registro':  paths.registro(),
@@ -61,6 +65,8 @@ export type Route =
   | { view: 'pagar' }
   | { view: 'pagar-resultado' }
   | { view: 'cuenta' }
+  | { view: 'ayuda' }
+  | { view: 'arrepentimiento' }
   | { view: 'profesionales' }
   | { view: 'pro-ingresar' }
   | { view: 'pro-registro' }
@@ -86,6 +92,8 @@ export function parseRoute(pathname: string): Route {
   if (m('/pagar', pathname))                    return { view: 'pagar' };
   if (m('/pagar/resultado', pathname))          return { view: 'pagar-resultado' };
   if (m('/cuenta', pathname))                   return { view: 'cuenta' };
+  if (m('/ayuda', pathname))                    return { view: 'ayuda' };
+  if (m('/arrepentimiento', pathname))          return { view: 'arrepentimiento' };
   if (m(CPS, pathname))                         return { view: 'profesionales' };
   if (m(`${CPS}/ingresar`, pathname))           return { view: 'pro-ingresar' };
   // Vuelta del login con código de Shopify (Customer Account API): la resuelve la vista de ingreso.

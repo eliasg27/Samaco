@@ -31,6 +31,7 @@ import { PanelView } from './profesionales/PanelView';
 import { EventoView } from './profesionales/EventoView';
 import { CPS_LOGO } from './profesionales/ui';
 import { CarruselMediosPago } from './financiacion/CarruselMediosPago';
+import { PostventaView } from './postventa/PostventaView';
 import { FinanciacionView } from './financiacion/FinanciacionView';
 import { CalculadoraCuotas, sinImpuestosNacionales } from './financiacion/simulador';
 import { conVigencia, descuentoTransferencia } from './financiacion/data';
@@ -720,6 +721,11 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
                   <MapPin className="w-5 h-5 text-[#1B4F8C]" />
                   <span className="font-semibold text-sm text-slate-700">Nuestras sucursales</span>
                 </Enlace>
+                <Enlace ir={['ayuda']} despues={() => setMobileOpen(false)}
+                  className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors text-left">
+                  <Package className="w-5 h-5 text-[#1B4F8C]" />
+                  <span className="font-semibold text-sm text-slate-700">Cambios, devoluciones y garantía</span>
+                </Enlace>
                 <button onClick={() => { irACuenta(); setMobileOpen(false); }}
                   className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors text-left">
                   <User className="w-5 h-5 text-[#1B4F8C]" />
@@ -759,6 +765,16 @@ const Footer = ({ navigateTo }: { navigateTo: (v: View, p?: Product, c?: string)
   const { data: categories } = useCategories();
   return (
   <footer className="bg-[#0d2a4d] text-white">
+    {/* Obligatorio: a la vista, destacado y con este texto exacto (Disposición 954/2025, art. 1). No moverlo a un submenú. */}
+    <div className="border-b border-white/10">
+      <div className="container mx-auto px-6 md:px-8 max-w-7xl py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <Enlace ir={['ayuda']} className="text-sm font-bold text-slate-200 hover:text-white transition-colors">Cambios, devoluciones y garantía</Enlace>
+        <Enlace ir={['arrepentimiento']}
+          className="border-2 border-white hover:bg-white hover:text-[#0d2a4d] text-white text-sm font-black px-5 py-2.5 rounded-xl transition-colors">
+          BOTÓN DE ARREPENTIMIENTO
+        </Enlace>
+      </div>
+    </div>
     <div className="container mx-auto px-6 md:px-8 max-w-7xl py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
       {/* Brand */}
       <div>
@@ -830,7 +846,7 @@ const Footer = ({ navigateTo }: { navigateTo: (v: View, p?: Product, c?: string)
         <div className="flex gap-5 flex-wrap justify-center">
           <a href="#" className="hover:text-white transition-colors">Política de privacidad</a>
           <a href="#" className="hover:text-white transition-colors">Términos y condiciones</a>
-          <a href="#" className="hover:text-white transition-colors">Defensa al consumidor</a>
+          <a href="https://autogestion.produccion.gob.ar/consumidores" target="_blank" rel="noreferrer" className="hover:text-white transition-colors">Defensa al consumidor</a>
         </div>
       </div>
     </div>
@@ -2459,6 +2475,8 @@ export default function App() {
       'pagar':         'Pagar',
       'pagar-resultado': 'Resultado del pago',
       'cuenta':        'Mi cuenta',
+      'ayuda':         'Cambios, devoluciones y garantía',
+      'arrepentimiento': 'Botón de arrepentimiento',
       'profesionales': 'Círculo de Profesionales',
       'pro-ingresar':  'Ingresar · Círculo de Profesionales',
       'pro-registro':  'Alta · Círculo de Profesionales',
@@ -2549,6 +2567,8 @@ export default function App() {
           {route.view === 'pagar-resultado' && <ResultadoView key="pagar-res" onPagado={() => setCartItems([])} />}
           {route.view === 'profesionales' && <CirculoView key="circulo" ir={v => navigateTo(v)} />}
           {route.view === 'cuenta'        && <CuentaView key="cuenta" />}
+          {route.view === 'ayuda'           && <PostventaView key="ayuda" />}
+          {route.view === 'arrepentimiento' && <PostventaView key="arrep" arrepentimiento />}
           {vueltaA && <VueltaCuenta key="vuelta" destino={vueltaA} />}
           {route.view === 'pro-ingresar' && !vueltaA && <AccesoView  key="acceso"  modo="ingresar" ir={v => navigateTo(v)} />}
           {route.view === 'pro-registro'  && <AccesoView  key="acceso"  modo="registro" ir={v => navigateTo(v)} />}

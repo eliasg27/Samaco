@@ -26,7 +26,7 @@ const productos = (lista: ProductoMail[], campana: string) => `
   </tr>`).join('')}
 </table>`;
 
-function armar(asunto: string, preheader: string, cuerpo: string, motivo: string, urlBaja: string): Contenido {
+function armar(asunto: string, preheader: string, cuerpo: string, motivo: string, urlBaja?: string): Contenido {
   const pie = `
       <p style="${f}margin:0 0 14px;font-size:14px;line-height:1.7;color:${color.suave};">
         <a href="https://wa.me/${WHATSAPP}" style="color:${color.primario};font-weight:bold;text-decoration:none;">WhatsApp</a>
@@ -34,7 +34,7 @@ function armar(asunto: string, preheader: string, cuerpo: string, motivo: string
         &nbsp;·&nbsp; <a href="${SITIO}" style="color:${color.primario};text-decoration:none;">tienda.samaco.com.ar</a>
       </p>
       <p style="${f}margin:0;font-size:12px;line-height:1.6;color:${color.suave};">
-        ${motivo} <a href="${esc(urlBaja)}" style="color:${color.suave};">No quiero recibir más estos mails</a>.
+        ${motivo}${urlBaja ? ` <a href="${esc(urlBaja)}" style="color:${color.suave};">No quiero recibir más estos mails</a>.` : ''}
       </p>`;
   const html = layout({ preheader, cuerpo, sitio: SITIO, pie });
   // Versión de texto: la piden los filtros de spam y algunos lectores.
@@ -86,3 +86,18 @@ ${boton('Ver la tienda', conMarca(`${SITIO}/categorias`, campana))}
 ${d.productos.length ? `${subtitulo('Para tu próxima compra')}${productos(d.productos, campana)}` : ''}`,
     'Recibís este mail porque aceptaste recibir novedades de Samaco.', d.urlBaja);
 }
+
+export const mailSolicitud = (d: { codigo: string; tipo: string; pedido: string; nombre: string }): Contenido => armar(
+  `Recibimos tu solicitud ${d.codigo}`, `Pedido ${d.pedido}. Guardá este código.`,
+  `${titulo('Recibimos tu solicitud')}
+${parrafo(hola(d.nombre, `registramos tu solicitud por el pedido ${d.pedido}: ${esc(d.tipo)}.`))}
+${parrafo(`Tu código es <strong>${d.codigo}</strong>. Te contactamos para darte una respuesta.`)}`,
+  'Te escribimos porque lo pediste en nuestra tienda.');
+
+export const mailSolicitudInterna = (d: { codigo: string; tipo: string; pedido: string; nombre: string; contacto: string; mensaje: string }): Contenido => armar(
+  `Postventa ${d.codigo}: ${d.tipo}`, `${d.nombre} · ${d.pedido}`,
+  `${titulo('Nueva solicitud de postventa')}
+${parrafo([['Código', d.codigo], ['Motivo', d.tipo], ['Pedido', d.pedido], ['Nombre', d.nombre], ['Contacto', d.contacto], ['Mensaje', d.mensaje || '—']]
+    .map(([k, v]) => `<strong>${k}:</strong> ${esc(v).replace(/\n/g, '<br>')}`).join('<br>'))}
+${parrafo('Está en Shopify → Contenido → Metaobjetos → Solicitud de postventa.')}`,
+  'Aviso interno de la tienda.');

@@ -20,6 +20,7 @@ export interface Orden {
   transactions: { kind: string; status: string; processedAt: string | null }[];
   comprobante?: { value: string } | null;
   entregado?: { value: string } | null;
+  postventa?: { value: string } | null;
   refunds: { createdAt: string | null }[];
   fulfillments: { status: string; displayStatus: string | null; createdAt: string; updatedAt: string; deliveredAt: string | null; trackingInfo: { number: string | null; url: string | null }[] }[];
 }
@@ -95,6 +96,7 @@ function aCompra(o: Orden): Compra {
     productos: o.lineItems.nodes.map((l) => ({ titulo: l.title, cantidad: l.quantity, total: n(l.originalTotalSet), imagen: l.image?.url })),
     ...(o.tags.includes('transferencia') && !o.cancelledAt && o.displayFinancialStatus === 'PENDING'
       ? { instrucciones: (process.env.TRANSFERENCIA_DATOS ?? '').replace(/\\n/g, '\n'), comprobante: o.comprobante ? 'enviado' as const : 'falta' as const } : {}),
+    solicitudes: o.postventa ? JSON.parse(o.postventa.value) as string[] : undefined,
     seguimiento: o.fulfillments.flatMap((f) => f.trackingInfo).filter((t) => t.number).map((t) => ({ numero: t.number!, url: t.url ?? undefined })),
   };
 }
@@ -107,6 +109,7 @@ const ORDENES = `orders(first: 25, reverse: true, sortKey: CREATED_AT) { nodes {
   lineItems(first: 30) { nodes { title quantity image { url(transform: { maxWidth: 120 }) } originalTotalSet ${MONTO} } }
   comprobante: metafield(namespace: "samaco", key: "comprobante_fecha") { value }
   entregado: metafield(namespace: "samaco", key: "entregado") { value }
+  postventa: metafield(namespace: "samaco", key: "postventa") { value }
   transactions(first: 10) { kind status processedAt } refunds(first: 5) { createdAt }
   fulfillments(first: 5) { status displayStatus createdAt updatedAt deliveredAt trackingInfo { number url } }
 } }`;

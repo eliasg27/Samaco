@@ -17,7 +17,7 @@ function conexion(): Transporter {
 
 export const probarConexion = async () => { await conexion().verify(); };
 
-export interface Mail { para: string; asunto: string; html: string; texto: string; urlBaja: string }
+export interface Mail { para: string; asunto: string; html: string; texto: string; /** Solo en los que no son de una compra. */ urlBaja?: string }
 
 export async function enviar(m: Mail): Promise<void> {
   await conexion().sendMail({
@@ -25,6 +25,6 @@ export async function enviar(m: Mail): Promise<void> {
     to: m.para,
     subject: m.asunto, html: m.html, text: m.texto,
     // Botón "Cancelar suscripción" de Gmail y otros.
-    headers: { 'List-Unsubscribe': `<${m.urlBaja}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    ...(m.urlBaja && { headers: { 'List-Unsubscribe': `<${m.urlBaja}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }),
   });
 }

@@ -51,6 +51,7 @@ React Router (`BrowserRouter`) + `vercel.json` con rewrite a `index.html`. Todas
 | Calculadora · Sucursales | `/calculadora` · `/sucursales` |
 | Financiación | `/financiacion` (con `#id` del medio de pago, p. ej. `#visa-mastercard`) |
 | Favoritos | `/favoritos` (los productos marcados con el corazón, guardados en la cuenta del cliente; `noindex`) |
+| Ayuda / arrepentimiento | `/ayuda` · `/arrepentimiento` |
 | Mi cuenta | `/cuenta` (ingreso con código por mail y "Mis compras"; `noindex`) |
 | Círculo de Profesionales | `/CPS` · `/CPS/ingresar` · `/CPS/registro` · `/CPS/panel[/eventos|descuentos|red|perfil]` · `/CPS/eventos/:id` |
 
@@ -73,6 +74,12 @@ React Router (`BrowserRouter`) + `vercel.json` con rewrite a `index.html`. Todas
 - **El pago (`/pagar` y `/pagar/resultado`) no lleva menú, carrito ni pie:** usa `HeaderCheckout` (`App.tsx`).
 - **`api/` tiene 12 funciones** (posible límite del plan de Vercel): sumar a las que existen antes que crear otra.
 - **Favoritos:** para guardar hay que ingresar (al volver, el producto queda guardado). Viven en el metafield `samaco.favoritos` del cliente (`/api/cuenta/favoritos`); `localStorage` es solo una copia. Comprar no exige ingresar.
+
+## Postventa (`src/postventa/`, `api/_lib/postventa.ts`)
+
+- `/ayuda` (cambios, devoluciones, garantía y formulario; `?pedido=1026` lo completa, así llega desde "Mis compras") y `/arrepentimiento`. Las políticas están en `src/postventa/textos.ts`: **las aprueba Samaco**.
+- **BOTÓN DE ARREPENTIMIENTO** en el pie de todas las páginas menos el pago: a la vista, destacado, con ese texto exacto, sin exigir registro y con código en el momento (Disposición 954/2025, arts. 1 y 5). No esconderlo ni sumarle pasos.
+- `POST /api/cuenta/pedidos?solicitud` guarda cada pedido en Shopify → Contenido → Metaobjetos → **"Solicitud de postventa"** (`samaco_solicitud`, con estado y notas internas). Si el número y el email o teléfono coinciden con la compra, también queda en el pedido: campo "Postventa" y tags `postventa` / `arrepentimiento`, y se ve en "Mis compras". Con Gmail configurado avisa a Samaco y le confirma al cliente; sin Gmail hay que mirar la lista. Definiciones: `scripts/postventa-setup.mjs`; los motivos tienen que coincidir con `src/postventa/tipos.ts`.
 
 ## Contenido editable (`src/contenido/`, `api/contenido.ts`)
 
