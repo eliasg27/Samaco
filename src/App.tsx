@@ -1328,6 +1328,24 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
 // CATEGORY VIEW
 // ─────────────────────────────────────────────
 
+/** Los listados largos se dibujan de a tandas: cientos de tarjetas juntas traban el celular. `clave` nueva = de cero. */
+const POR_TANDA = 24;
+function useTandas<T>(lista: T[], clave: string) {
+  const [estado, setEstado] = useState({ clave, n: POR_TANDA });
+  const n = estado.clave === clave ? estado.n : POR_TANDA;
+  return { visibles: lista.slice(0, n), verMas: () => setEstado({ clave, n: n + POR_TANDA }) };
+}
+
+const VerMas = ({ visibles, total, onClick }: { visibles: number; total: number; onClick: () => void }) =>
+  visibles >= total ? null : (
+    <div className="text-center mt-8">
+      <p className="text-sm text-slate-500 mb-3">Viste {visibles} de {total} productos</p>
+      <button onClick={onClick} className="w-full sm:w-auto px-10 py-3.5 bg-white border-2 border-[#1B4F8C] text-[#1B4F8C] hover:bg-[#1B4F8C] hover:text-white font-black rounded-xl text-sm transition-colors">
+        Ver más productos
+      </button>
+    </div>
+  );
+
 /** Listado con filtros: todo el catálogo, una categoría o (con `marca`) los productos de una marca. */
 function CategoryView({ category, marca, ctx }: { category: string; marca?: Marca; ctx: AppCtx }) {
   const { navigateTo, addToCart, favorites, toggleFavorite, compareList, toggleCompare } = ctx;
@@ -1358,7 +1376,7 @@ function CategoryView({ category, marca, ctx }: { category: string; marca?: Marc
   const [showFilters, setShowFilters] = useState(false);
 
   const { data: categories } = useCategories();
-  const { data: categoryProducts, loading } = useProducts(marca ? { vendors: marca.vendors } : { category: category || undefined });
+  const { data: categoryProducts, loading, parcial } = useProducts(marca ? { vendors: marca.vendors } : { category: category || undefined });
   const catData = aplanarCategorias(categories).find(c => c.name === category)
     ?? { id: '', name: marca?.nombre || category || 'Catálogo', icon: '', image: '', description: '' };
   const parentCat = catData.parentId ? categories.find(c => c.id === catData.parentId) : undefined;
@@ -1367,11 +1385,13 @@ function CategoryView({ category, marca, ctx }: { category: string; marca?: Marc
 
   let products = categoryProducts;
   if (selBrands.length) products = products.filter(p => selBrands.includes(p.brand));
-  products = products.filter(p => p.cashPrice >= priceMin && p.cashPrice <= priceMax);
+  products = products.filter(p => p.cashPrice >= priceMin && (priceMax >= MAX_PRICE || p.cashPrice <= priceMax)); // tope al máximo = sin tope
   if (sortBy === 'price_asc')  products = [...products].sort((a,b) => a.cashPrice - b.cashPrice);
   if (sortBy === 'price_desc') products = [...products].sort((a,b) => b.cashPrice - a.cashPrice);
 
-  const allBrands = [...new Set(categoryProducts.map(p => p.brand))];
+  const { visibles, verMas } = useTandas(products, params.toString());
+
+  const allBrands = [...new Set(categoryProducts.map(p => p.brand))].sort((a, b) => nombreMarca(a).localeCompare(nombreMarca(b), 'es'));
   const clearFilters = () => { setParams(new URLSearchParams(), { replace: true }); setSelFinishes([]); };
 
   // Elemento (no componente): si fuera un componente definido acá se remontaría en cada render y cortaría el arrastre del slider.
@@ -1391,7 +1411,7 @@ function CategoryView({ category, marca, ctx }: { category: string; marca?: Marc
         <div className="flex gap-2 mb-4">
           <div className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-700 text-center">{fmt(priceMin)}</div>
           <span className="text-slate-400 self-center text-sm">—</span>
-          <div className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-700 text-center">{fmt(priceMax)}</div>
+          <div className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-700 text-center">{priceMax >= MAX_PRICE ? `${fmt(MAX_PRICE)} o más` : fmt(priceMax)}</div>
         </div>
         <div className="dual-range-wrap">
           <div className="dual-range-fill" style={{ left: `${(priceMin/MAX_PRICE)*100}%`, right: `${100-(priceMax/MAX_PRICE)*100}%` }} />
@@ -1408,7 +1428,7 @@ function CategoryView({ category, marca, ctx }: { category: string; marca?: Marc
       {!marca && allBrands.length > 0 && (
         <div>
           <h3 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">Marca</h3>
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 max-h-72 overflow-y-auto">
             {allBrands.map(b => {
               const checked = selBrands.includes(b);
               return (
@@ -1485,7 +1505,7 @@ function CategoryView({ category, marca, ctx }: { category: string; marca?: Marc
 
         {/* Mobile filter toggle */}
         <div className="flex items-center justify-between mb-6 md:hidden">
-          <p className="text-sm font-bold text-slate-600"><span className="text-[#1B4F8C] font-black">{products.length}</span> productos</p>
+          <p className="text-sm font-bold text-slate-600">{loading && !parcial ? 'Cargando…' : <><span className="text-[#1B4F8C] font-black">{products.length}</span> productos</>}</p>
           <button onClick={() => setShowFilters(true)} className="flex items-center gap-2 bg-[#1B4F8C] text-white px-4 py-2.5 rounded-xl text-xs font-bold">
             Filtros y orden
           </button>
@@ -1500,7 +1520,10 @@ function CategoryView({ category, marca, ctx }: { category: string; marca?: Marc
           {/* Products */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between bg-white border border-slate-100 rounded-2xl px-5 py-4 mb-6 shadow-sm">
-              <p className="text-sm text-slate-600"><span className="font-black text-slate-800">{products.length}</span> productos encontrados</p>
+              <p className="text-sm text-slate-600">
+                {loading && !parcial ? 'Cargando productos…' : <><span className="font-black text-slate-800">{products.length}</span> productos encontrados</>}
+                {parcial && <span className="text-slate-400"> · cargando más…</span>}
+              </p>
               <div className="hidden md:flex items-center gap-3">
                 <span className="text-slate-500 text-sm font-medium">Ordenar:</span>
                 <select value={sortBy} onChange={e => setSortBy(e.target.value)}
@@ -1511,17 +1534,20 @@ function CategoryView({ category, marca, ctx }: { category: string; marca?: Marc
                 </select>
               </div>
             </div>
-            {loading ? (
+            {loading && (!parcial || !products.length) ? (
               <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-4"><ProductGridSkeleton count={6} /></div>
             ) : products.length > 0 ? (
-              <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {products.map(p => (
-                  <ProductCard key={p.id} product={p}
-                    onClick={() => navigateTo('product', p)} onAddToCart={addToCart}
-                    isFavorite={favorites.has(p.id)} onToggleFavorite={toggleFavorite}
-                    isComparing={compareList.includes(p.id)} onToggleCompare={toggleCompare} />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {visibles.map(p => (
+                    <ProductCard key={p.id} product={p}
+                      onClick={() => navigateTo('product', p)} onAddToCart={addToCart}
+                      isFavorite={favorites.has(p.id)} onToggleFavorite={toggleFavorite}
+                      isComparing={compareList.includes(p.id)} onToggleCompare={toggleCompare} />
+                  ))}
+                </div>
+                <VerMas visibles={visibles.length} total={products.length} onClick={verMas} />
+              </>
             ) : (
               <div className="text-center py-20 text-slate-400 bg-white rounded-2xl border border-slate-100">
                 <Package className="w-12 h-12 mx-auto mb-4 opacity-20" />
@@ -2197,7 +2223,8 @@ function SearchView({ ctx }: { ctx: AppCtx }) {
   const { navigateTo, addToCart, favorites, toggleFavorite, compareList, toggleCompare } = ctx;
   const [params] = useSearchParams();
   const q = params.get('q') ?? '';
-  const { data: results, loading } = useProductSearch(q, 48, 0);
+  const { data: results, loading, parcial } = useProductSearch(q, Infinity, 0);
+  const { visibles, verMas } = useTandas(results, q);
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -2206,7 +2233,7 @@ function SearchView({ ctx }: { ctx: AppCtx }) {
       <h1 className="text-2xl md:text-3xl font-black text-slate-800 mb-8">“{q}”</h1>
       {q.trim().length < 2 ? (
         <p className="text-slate-500">Escribí al menos 2 letras para buscar.</p>
-      ) : loading ? (
+      ) : loading && !parcial ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"><ProductGridSkeleton count={8} /></div>
       ) : results.length === 0 ? (
         <div className="text-center py-20 bg-white rounded-2xl border border-slate-100">
@@ -2216,15 +2243,16 @@ function SearchView({ ctx }: { ctx: AppCtx }) {
         </div>
       ) : (
         <>
-          <p className="text-sm text-slate-500 mb-6"><span className="font-black text-slate-800">{results.length}</span> {results.length === 1 ? 'producto' : 'productos'}</p>
+          <p className="text-sm text-slate-500 mb-6"><span className="font-black text-slate-800">{results.length}</span> {results.length === 1 ? 'producto' : 'productos'}{parcial && ' · cargando más…'}</p>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {results.map(p => (
+            {visibles.map(p => (
               <ProductCard key={p.id} product={p}
                 onClick={() => navigateTo('product', p)} onAddToCart={addToCart}
                 isFavorite={favorites.has(p.id)} onToggleFavorite={toggleFavorite}
                 isComparing={compareList.includes(p.id)} onToggleCompare={toggleCompare} />
             ))}
           </div>
+          <VerMas visibles={visibles.length} total={results.length} onClick={verMas} />
         </>
       )}
     </motion.div>

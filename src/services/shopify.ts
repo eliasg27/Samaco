@@ -1,5 +1,5 @@
 import { Category, Product } from '../types';
-import { CommerceService, ProductFilter } from './commerce';
+import { AvisoParcial, CommerceService, ProductFilter } from './commerce';
 import { aplanarCategorias } from '../lib/categorias';
 import { agruparMarcas } from '../lib/marcas';
 import { agruparFamilias, mismaFamilia, palabrasFamilia } from '../lib/familia';
@@ -52,11 +52,11 @@ async function storefront<T>(query: string, variables: Record<string, unknown> =
 
 // ── Mapeo ────────────────────────────────────────────────────────────
 
-const PRODUCT_FIELDS = /* GraphQL */ `
-  fragment ProductFields on Product {
-    id handle title description descriptionHtml vendor productType tags availableForSale
+/** Lo que necesitan las tarjetas de un listado: sin descripción ni galería pesa menos de la mitad. */
+const LIST_FIELDS = /* GraphQL */ `
+  fragment ListFields on Product {
+    id handle title vendor productType tags availableForSale
     featuredImage { url }
-    images(first: 10) { nodes { url } }
     variants(first: 1) {
       nodes { id sku availableForSale price { amount } compareAtPrice { amount } }
     }
@@ -66,16 +66,25 @@ const PRODUCT_FIELDS = /* GraphQL */ `
     color:        metafield(namespace: "samaco", key: "color")           { value }
     medida:       metafield(namespace: "samaco", key: "medida")          { value }
     installments: metafield(namespace: "samaco", key: "cuotas")          { value }
+  }
+`;
+
+/** Todo, para la ficha. */
+const PRODUCT_FIELDS = /* GraphQL */ `
+  ${LIST_FIELDS}
+  fragment ProductFields on Product {
+    ...ListFields
+    description descriptionHtml
+    images(first: 10) { nodes { url } }
     features:     metafield(namespace: "samaco", key: "caracteristicas") { value }
     specs:        metafield(namespace: "samaco", key: "especificaciones") { value }
   }
 `;
 
 interface ShopifyProduct {
-  id: string; handle: string; title: string; description: string; descriptionHtml: string;
+  id: string; handle: string; title: string;
   vendor: string; productType: string; tags: string[]; availableForSale: boolean;
   featuredImage: { url: string } | null;
-  images: { nodes: { url: string }[] };
   variants: { nodes: {
     id: string; sku: string | null; availableForSale: boolean;
     price: { amount: string }; compareAtPrice: { amount: string } | null;
@@ -86,8 +95,12 @@ interface ShopifyProduct {
   color: { value: string } | null;
   medida: { value: string } | null;
   installments: { value: string } | null;
-  features: { value: string } | null;
-  specs: { value: string } | null;
+  // Solo con PRODUCT_FIELDS:
+  description?: string;
+  descriptionHtml?: string;
+  images?: { nodes: { url: string }[] };
+  features?: { value: string } | null;
+  specs?: { value: string } | null;
 }
 
 function parseList(value: string | undefined): string[] {
@@ -117,7 +130,7 @@ function toProduct(p: ShopifyProduct): Product {
   const installments = Number(p.installments?.value) || DEFAULT_INSTALLMENTS;
   const cashPrice    = p.cashPrice ? pesos(p.cashPrice.value) : Math.round(price * (1 - CASH_DISCOUNT));
   const available    = variant?.availableForSale ?? p.availableForSale;
-  const images       = p.images.nodes.map(i => i.url);
+  const images       = p.images?.nodes.map(i => i.url);
 
   return {
     id: p.id,
@@ -135,12 +148,12 @@ function toProduct(p: ShopifyProduct): Product {
     cashPrice,
     installments,
     installmentPrice: Math.round(price / installments),
-    image: p.featuredImage?.url ?? images[0] ?? '/sin-foto.svg', // Paljet/Shopify pueden traer productos sin foto
+    image: p.featuredImage?.url ?? images?.[0] ?? '/sin-foto.svg', // Paljet/Shopify pueden traer productos sin foto
     images,
     stock: available,
     stockStatus: available ? 'in_stock' : 'out_of_stock',
     sku: variant?.sku ?? '',
-    description: p.description,
+    description: p.description ?? '',
     descriptionHtml: p.descriptionHtml || undefined,
     features: parseList(p.features?.value),
     specs: parseSpecs(p.specs?.value),
@@ -152,7 +165,14 @@ function toProduct(p: ShopifyProduct): Product {
 
 // ── Queries ──────────────────────────────────────────────────────────
 
+/** Máximo de productos por pedido de la Storefront API. */
 const MAX_PAGE = 250;
+/** Tope de seguridad de un listado completo: 40 tandas = 10.000 productos. */
+const MAX_TANDAS = 40;
+
+interface Tanda { nodes: ShopifyProduct[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } }
+/** Pide una tanda de productos a partir del cursor. */
+type PedirTanda = (first: number, after: string | null) => Promise<Tanda | undefined>;
 
 let categoriesPromise: Promise<Category[]> | null = null;
 
@@ -224,6 +244,32 @@ function getCategories(): Promise<Category[]> {
   })().catch(err => { categoriesPromise = null; throw err; });
   return categoriesPromise;
 }
+
+/** Tandas de una búsqueda de productos con los campos de listado. */
+const buscarTanda = (query: string | null): PedirTanda => async (first, after) =>
+  (await storefront<{ products: Tanda }>(/* GraphQL */ `
+    ${LIST_FIELDS}
+    query Listado($first: Int!, $after: String, $query: String) {
+      products(first: $first, after: $after, query: $query) { nodes { ...ListFields } pageInfo { hasNextPage endCursor } }
+    }
+  `, { first, after, query })).products;
+
+/** Listado completo: una tanda atrás de otra, avisando lo que va llegando. */
+async function traerTodo(pedir: PedirTanda, armar: (lista: Product[]) => Product[], onParcial?: AvisoParcial) {
+  const lista: Product[] = [];
+  let after: string | null = null;
+  for (let i = 0; i < MAX_TANDAS; i++) {
+    const tanda = await pedir(MAX_PAGE, after);
+    if (!tanda) break;
+    lista.push(...tanda.nodes.map(toProduct));
+    if (!tanda.pageInfo.hasNextPage) break;
+    after = tanda.pageInfo.endCursor;
+    onParcial?.(armar(lista));
+  }
+  return armar(lista);
+}
+
+const primeros = (pedir: PedirTanda) => async (n: number) => ((await pedir(n, null))?.nodes ?? []).map(toProduct);
 
 async function productsQuery(query: string | null, first: number): Promise<Product[]> {
   const data = await storefront<{ products: { nodes: ShopifyProduct[] } }>(/* GraphQL */ `
@@ -298,33 +344,41 @@ export const shopifyCommerce: CommerceService = {
     return agruparMarcas(vendors);
   },
 
-  async getProducts(filter: ProductFilter = {}) {
-    const limit = Math.min(filter.limit ?? MAX_PAGE, MAX_PAGE);
-    const traer = (pedir: (n: number) => Promise<Product[]>) =>
-      filter.agrupar === false ? pedir(limit) : enTarjetas(pedir, limit, () => true, filter.featured);
-    const tagQuery = filter.featured ? 'tag:destacado' : null;
+  async getProducts(filter: ProductFilter = {}, onParcial) {
+    const { limit } = filter;
+    // Las búsquedas de Shopify son aproximadas: se vuelve a controlar acá.
+    const sirve = (p: Product) => (!filter.vendors || filter.vendors.includes(p.brand)) && (!filter.featured || p.isFeatured === true);
+    const traer = (tanda: PedirTanda) => {
+      if (!limit) {
+        return traerTodo(tanda, lista => {
+          const ok = lista.filter(sirve);
+          return filter.agrupar === false ? ok : agruparFamilias(ok);
+        }, onParcial);
+      }
+      const n = Math.min(limit, MAX_PAGE);
+      const pedir = async (cuantos: number) => (await primeros(tanda)(cuantos)).filter(sirve);
+      return filter.agrupar === false ? pedir(n) : enTarjetas(pedir, n, () => true, filter.featured);
+    };
 
     if (filter.category) {
       const cat = aplanarCategorias(await getCategories()).find(c => c.name === filter.category);
       if (!cat) return [];
-      return traer(async first => {
-        const data = await storefront<{ collection: { products: { nodes: ShopifyProduct[] } } | null }>(/* GraphQL */ `
-          ${PRODUCT_FIELDS}
-          query CollectionProducts($handle: String!, $first: Int!) {
-            collection(handle: $handle) { products(first: $first) { nodes { ...ProductFields } } }
+      return traer(async (first, after) => (await storefront<{ collection: { products: Tanda } | null }>(/* GraphQL */ `
+        ${LIST_FIELDS}
+        query CollectionProducts($handle: String!, $first: Int!, $after: String) {
+          collection(handle: $handle) {
+            products(first: $first, after: $after) { nodes { ...ListFields } pageInfo { hasNextPage endCursor } }
           }
-        `, { handle: cat.id, first });
-        const list = (data.collection?.products.nodes ?? []).map(toProduct);
-        return filter.featured ? list.filter(p => p.isFeatured) : list;
-      });
+        }
+      `, { handle: cat.id, first, after })).collection?.products);
     }
 
     if (filter.vendors) {
       const q = filter.vendors.map(v => `vendor:"${v.replace(/["\\]/g, '')}"`).join(' OR ');
-      return traer(async first => (await productsQuery(q, first)).filter(p => filter.vendors!.includes(p.brand)));
+      return traer(buscarTanda(q));
     }
 
-    return traer(first => productsQuery(tagQuery, first));
+    return traer(buscarTanda(filter.featured ? 'tag:destacado' : null));
   },
 
   getFamilia,
@@ -353,11 +407,12 @@ export const shopifyCommerce: CommerceService = {
     return skus.map(sku => list.find(p => p.sku === sku)).filter(p => p !== undefined);
   },
 
-  async searchProducts(query, limit = 10) {
+  async searchProducts(query, limit = 10, onParcial) {
     const q = query.trim();
     if (!q) return [];
+    if (limit > MAX_PAGE) return traerTodo(buscarTanda(q), agruparFamilias, onParcial);
     // Buscando un color puntual ("blenda") la tarjeta muestra solo ese color: no se completa la familia.
-    return enTarjetas(n => productsQuery(q, n), limit, p => (p.grupo?.colores.length ?? 0) > 1);
+    return enTarjetas(primeros(buscarTanda(q)), limit, p => (p.grupo?.colores.length ?? 0) > 1);
   },
 
   async createCheckout(lines, { atributos = [] } = {}) {

@@ -8,12 +8,14 @@ export interface AsyncState<T> {
   data: T;
   loading: boolean;
   error: Error | null;
+  /** `data` ya es de este pedido, pero todavía falta traer el resto (listados largos). */
+  parcial?: boolean;
 }
 
 // Cache en memoria por sesión: evita volver a pedir lo mismo al navegar entre vistas.
 const cache = new Map<string, unknown>();
 
-function useCommerceQuery<T>(key: string | null, fetcher: () => Promise<T>, initial: T): AsyncState<T> {
+function useCommerceQuery<T>(key: string | null, fetcher: (onParcial: (data: T) => void) => Promise<T>, initial: T): AsyncState<T> {
   const cached = key !== null && cache.has(key);
   const [state, setState] = useState<AsyncState<T>>({
     data: cached ? (cache.get(key!) as T) : initial,
@@ -25,15 +27,16 @@ function useCommerceQuery<T>(key: string | null, fetcher: () => Promise<T>, init
     if (key === null) { setState({ data: initial, loading: false, error: null }); return; }
     if (cache.has(key)) { setState({ data: cache.get(key) as T, loading: false, error: null }); return; }
     let cancelled = false;
-    setState(s => ({ ...s, loading: true, error: null }));
-    fetcher()
+    setState(s => ({ ...s, loading: true, error: null, parcial: false }));
+    fetcher(data => { if (!cancelled) setState({ data, loading: true, error: null, parcial: true }); })
       .then(data => {
         cache.set(key, data);
         if (!cancelled) setState({ data, loading: false, error: null });
       })
       .catch((error: Error) => {
         console.error(`[commerce] ${key}`, error);
-        if (!cancelled) setState({ data: initial, loading: false, error });
+        // Si ya había llegado una parte, se deja esa.
+        if (!cancelled) setState(s => ({ data: s.parcial ? s.data : initial, loading: false, error }));
       });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -54,7 +57,7 @@ export const useMarcas = (pedir = true) =>
   useCommerceQuery(pedir ? 'marcas' : null, () => commerce.getMarcas(), EMPTY_MARCAS);
 
 export const useProducts = (filter: ProductFilter = {}) =>
-  useCommerceQuery(`products:${JSON.stringify(filter)}`, () => commerce.getProducts(filter), EMPTY_PRODUCTS);
+  useCommerceQuery(`products:${JSON.stringify(filter)}`, onParcial => commerce.getProducts(filter, onParcial), EMPTY_PRODUCTS);
 
 export const useProductByHandle = (handle: string | undefined) =>
   useCommerceQuery<Product | null>(handle ? `handle:${handle}` : null, () => commerce.getProductByHandle(handle!), null);
@@ -73,7 +76,7 @@ export const useFamilia = (familia: string | undefined) =>
     return lista;
   }, EMPTY_PRODUCTS);
 
-/** Búsqueda con debounce; no consulta con menos de 2 caracteres. */
+/** Búsqueda con debounce; no consulta con menos de 2 caracteres. `limit: Infinity` = todos los resultados. */
 export function useProductSearch(query: string, limit = 4, delayMs = 250) {
   const [debounced, setDebounced] = useState(query);
   useEffect(() => {
@@ -81,5 +84,5 @@ export function useProductSearch(query: string, limit = 4, delayMs = 250) {
     return () => clearTimeout(t);
   }, [query, delayMs]);
   const q = debounced.trim().toLowerCase();
-  return useCommerceQuery(q.length >= 2 ? `search:${limit}:${q}` : null, () => commerce.searchProducts(q, limit), EMPTY_PRODUCTS);
+  return useCommerceQuery(q.length >= 2 ? `search:${limit}:${q}` : null, onParcial => commerce.searchProducts(q, limit, onParcial), EMPTY_PRODUCTS);
 }

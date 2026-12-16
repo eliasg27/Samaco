@@ -143,6 +143,13 @@ Plantillas de Shopify (compra, retiro, envío, cancelación, reembolso, carrito 
 - Los nombres de categorías y subcategorías no se pueden repetir: el front las busca por nombre.
 - Pendiente: cada listado trae hasta 250 productos (`MAX_PAGE`). Pisos, Grifería, Sanitarios y Porcelanatos lo superan cuando estén todos activos.
 
+## Listados largos
+
+- Sin `limit`, `getProducts` trae el listado completo en tandas de 250 (tope 10.000) y avisa lo que va llegando (`parcial` en los hooks). `searchProducts(q, Infinity)` hace lo mismo.
+- Las tarjetas se dibujan de a 24 (`useTandas` y `VerMas` en `App.tsx`).
+- Los productos de un listado **no traen** descripción, características ni galería (`LIST_FIELDS`); la ficha pide el producto completo.
+- Filtro de precio con el tope al máximo ($700.000) = sin tope.
+
 ## Marcas (`src/lib/marcas.ts`, `src/catalogo/Marcas.tsx`)
 
 - "Marcas" en el menú y `/marcas` muestran solo las que tienen productos activos. `nombreMarca()` pasa el proveedor de PalJet al nombre comercial ("CANTERAS CERRO NEGRO" → "Cerro Negro"); los alias de las que tienen logo están en `src/contenido/marcas.ts`. Ahí también se excluyen los que no son marca (GENERICO, PRUEBA…).

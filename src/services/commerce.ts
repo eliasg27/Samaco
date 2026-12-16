@@ -14,10 +14,14 @@ export interface ProductFilter {
   /** Nombres de proveedor de una marca (Marca.vendors). */
   vendors?: string[];
   featured?: boolean;
+  /** Sin límite = el listado completo. */
   limit?: number;
   /** false = cada color y medida por separado (por defecto se juntan en una tarjeta por familia). */
   agrupar?: boolean;
 }
+
+/** Recibe lo que ya llegó de un listado largo mientras se trae el resto. */
+export type AvisoParcial = (productos: Product[]) => void;
 
 export interface CheckoutLine {
   product: Product;
@@ -33,14 +37,19 @@ export interface CommerceService {
   getCategories(): Promise<Category[]>;
   /** Marcas con productos activos, por orden alfabético. */
   getMarcas(): Promise<Marca[]>;
-  getProducts(filter?: ProductFilter): Promise<Product[]>;
+  /**
+   * Los productos de un listado vienen sin descripción, características ni galería (pesan mucho y solo los usa la ficha).
+   * Sin `limit` se traen todos, de a tandas: `onParcial` recibe lo que va llegando.
+   */
+  getProducts(filter?: ProductFilter, onParcial?: AvisoParcial): Promise<Product[]>;
   /** Producto por handle (el slug de la URL /productos/:handle). null si no existe. */
   getProductByHandle(handle: string): Promise<Product | null>;
   getProductsByIds(ids: string[]): Promise<Product[]>;
   getProductsBySkus(skus: string[]): Promise<Product[]>;
   /** Todos los colores y medidas de una familia (Product.familia). */
   getFamilia(familia: string): Promise<Product[]>;
-  searchProducts(query: string, limit?: number): Promise<Product[]>;
+  /** `limit: Infinity` = todos los resultados, de a tandas como en getProducts. */
+  searchProducts(query: string, limit?: number, onParcial?: AvisoParcial): Promise<Product[]>;
   /**
    * Crea el carrito en la plataforma y devuelve la URL del checkout (Shopify).
    * `atributos`: datos que viajan al pedido (facturación: DNI/CUIT, razón social, domicilio fiscal).
