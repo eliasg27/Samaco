@@ -141,7 +141,6 @@ Plantillas de Shopify (compra, retiro, envío, cancelación, reembolso, carrito 
 - **Activo en la tienda desde el 2026-12-16.** Una colección nueva nace sin publicar: hay que publicarla en el canal Headless (a mano, la app no tiene `write_publications`) y enlazarla en el menú "Categorias sitio". Las manuales viejas quedaron como `griferia-anterior`, `sanitarios-anterior`, `instalaciones-anterior` y `revestiminetos`, sin uso.
 - El sitio y el sitemap ocultan las categorías sin productos activos (salvo Ofertas): aparecen solas al activar productos.
 - Los nombres de categorías y subcategorías no se pueden repetir: el front las busca por nombre.
-- Pendiente: cada listado trae hasta 250 productos (`MAX_PAGE`). Pisos, Grifería, Sanitarios y Porcelanatos lo superan cuando estén todos activos.
 
 ## Listados largos
 
