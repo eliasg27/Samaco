@@ -26,7 +26,12 @@ async function carrito(request: Request) {
 
 /** Es pública, pero solo manda lo que ya correspondía mandar, una vez, y en horario razonable. */
 async function tareaDiaria() {
-  if (!correoListo()) return respuesta(200, { ok: true, apagado: true });
+  if (!correoListo()) {
+    // Solo nombres, nunca valores: sirve para ver si falta una variable o está mal escrita.
+    const nombres = Object.keys(process.env).filter((k) => /mail|clave|usuario|resena/i.test(k)).map((k) => `${JSON.stringify(k)}${process.env[k] ? '' : ' (vacía)'}`);
+    console.log('[correo] apagado. Variables parecidas:', nombres.join(', ') || 'ninguna');
+    return respuesta(200, { ok: true, apagado: true });
+  }
   const hora = (new Date().getUTCHours() + 21) % 24; // Mendoza, UTC-3
   if (hora < 9 || hora >= 20) return respuesta(200, { ok: true, fueraDeHorario: true });
   if (excedido('correo-enviar', 2, 10 * 60_000)) return respuesta(429, { ok: false });
