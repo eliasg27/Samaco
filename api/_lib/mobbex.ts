@@ -7,6 +7,7 @@
 //
 // Docs: https://mobbex.dev/checkout · https://mobbex.dev/webhooks · https://mobbex.dev/consulta-de-operaciones-y-childs
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { PlanTarjeta } from '../../src/lib/planes.js';
 
 const API = 'https://api.mobbex.com';
 
@@ -31,6 +32,8 @@ export interface DatosCheckout {
   urlWebhook: string;
   /** Dominio de la página donde se abre la ventana de Mobbex (modo embebido). */
   dominio: string;
+  /** Con envío: solo las tarjetas y las cuotas del plan elegido, porque el total ya está calculado para ese plan. */
+  solo?: { sources: string[]; installments: string[] };
 }
 
 /** Crea la ventana de pago de Mobbex. Ahí el cliente elige tarjeta y cuotas y ve el total final. */
@@ -46,6 +49,7 @@ export async function crearCheckout(d: DatosCheckout): Promise<{ id: string; url
       test: modoTest(),
       return_url: d.urlRetorno,
       webhook: d.urlWebhook,
+      ...d.solo,
       // El tiempo para pagar: pasada la hora, el link deja de servir (el pedido todavía no existe en Shopify).
       timeout: 60,
       // Embebido: la ventana se abre sobre /pagar, sin salir del sitio (https://mobbex.dev/integracion-embebida).
@@ -64,6 +68,38 @@ export async function crearCheckout(d: DatosCheckout): Promise<{ id: string; url
     throw new Error(`Mobbex rechazó el checkout (${res.status}): ${String(json.error ?? '').slice(0, 200)}`);
   }
   return { id: json.data.id ?? '', url: json.data.url };
+}
+
+interface Fuente {
+  source: { name: string; reference: string };
+  installments?: { list?: { reference: string; totals: { installment: { count: number }; financial?: { percentage?: number } } }[] };
+}
+
+const MARCAS: Record<string, string> = { visa: 'Visa', mastercard: 'Mastercard', maestro: 'Maestro', naranja: 'Naranja', amex: 'American Express', cabal: 'Cabal' };
+
+/** Planes vigentes en la consola de Mobbex, agrupados por cuotas y descuento o interés. */
+export async function planesDisponibles(total: number): Promise<(PlanTarjeta & { sources: string[]; installments: string[] })[]> {
+  const res = await fetch(`${API}/p/sources?total=${total.toFixed(2)}`, { headers: cabeceras() });
+  const json = await res.json().catch(() => null) as { result?: boolean; data?: Fuente[] } | null;
+  if (!res.ok || !json?.result || !json.data) throw new Error(`Mobbex no informó los planes (${res.status})`);
+  const grupos = new Map<string, PlanTarjeta & { sources: string[]; installments: string[] }>();
+  for (const { source, installments } of json.data) {
+    for (const p of installments?.list ?? []) {
+      const cuotas = p.totals.installment.count, porcentaje = p.totals.financial?.percentage ?? 0;
+      const id = `${cuotas}:${porcentaje}`;
+      const g = grupos.get(id) ?? { id, cuotas, porcentaje, titulo: '', tarjetas: [], sources: [], installments: [] };
+      const marca = MARCAS[source.reference.split('.')[0]] ?? source.name;
+      if (!g.tarjetas.includes(marca)) g.tarjetas.push(marca);
+      if (!g.sources.includes(source.reference)) g.sources.push(source.reference);
+      if (!g.installments.includes(p.reference)) g.installments.push(p.reference);
+      grupos.set(id, g);
+    }
+  }
+  return [...grupos.values()].map((g) => ({
+    ...g,
+    titulo: g.cuotas > 1 ? `${g.cuotas} cuotas ${g.porcentaje > 0 ? 'fijas' : 'sin interés'}`
+      : g.sources.every((s) => /debit|prepaid|maestro/.test(s)) ? 'Débito o prepaga' : 'Crédito en 1 pago',
+  })).sort((a, b) => a.cuotas - b.cuotas || a.porcentaje - b.porcentaje);
 }
 
 export interface PagoMobbex {

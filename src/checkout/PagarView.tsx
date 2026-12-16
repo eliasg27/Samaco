@@ -12,6 +12,7 @@ import { useContenido } from '../contenido';
 import { LogosPago } from '../financiacion/logos';
 import { simular } from '../financiacion/simulador';
 import { fmtM2 } from '../lib/caja';
+import { totalConPlan, type PlanTarjeta } from '../lib/planes';
 import { api, cuentasDisponibles, haySesion, iniciarLogin } from '../lib/sesion';
 import { abrirMobbex } from './mobbex';
 
@@ -83,6 +84,29 @@ function PlanesTarjeta({ monto }: { monto: number }) {
   );
 }
 
+/** Con envío el plan se elige acá: el descuento no se aplica al envío, y Mobbex solo no puede separarlo. */
+function ElegirPlan({ productos, envio, planes, falla, elegido, onElegir }: {
+  productos: number; envio: number; planes: PlanTarjeta[]; falla: boolean; elegido: string; onElegir: (id: string) => void;
+}) {
+  return (
+    <div className="space-y-2 border-t border-blue-100 pt-3" role="radiogroup" aria-label="Plan de pago">
+      <p className="text-xs text-slate-600">Elegí el plan. El descuento es sobre los productos; el envío se paga completo. Después cargás la tarjeta en la ventana segura de Mobbex.</p>
+      {falla && <p className="text-xs text-red-600">No pudimos cargar los planes. Recargá la página o elegí otro medio de pago.</p>}
+      {!falla && !planes.length && <p className="text-xs text-slate-500">Cargando planes…</p>}
+      {planes.map(p => {
+        const total = totalConPlan(productos, envio, p.porcentaje);
+        return (
+          <Opcion key={p.id} nombre="plan" valor={p.id} elegido={elegido === p.id} onElegir={() => onElegir(p.id)} titulo={p.titulo}
+            detalle={p.tarjetas.join(', ')}
+            derecha={<>{fmt(Math.round(total))}
+              {p.cuotas > 1 && <span className="block text-[10px] font-bold text-slate-500">{p.cuotas} × {fmt(Math.round(total / p.cuotas))}</span>}
+              {p.porcentaje < 0 && <span className="block text-[10px] text-emerald-700">{-p.porcentaje}% OFF en productos</span>}</>} />
+        );
+      })}
+    </div>
+  );
+}
+
 /** pagado = aprobado o en espera. Si no se puede averiguar, 'pagado': la página de resultado sigue consultando. */
 async function estadoPago(resultado: string): Promise<'pagado' | 'rechazado' | 'sin-pago'> {
   try {
@@ -141,7 +165,21 @@ export function PagarView({ items }: { items: CartItem[] }) {
   const conDescuento = medio === 'transferencia' || medio === 'efectivo';
   const elegida = tipoEntrega === 'envio' ? envioPara(dir, lista) : undefined;
   const costoEntrega = elegida?.costo ?? 0;
-  const total = (conDescuento ? contado : lista) + costoEntrega;
+  const [planes, setPlanes] = useState<PlanTarjeta[]>([]);
+  const [planesFalla, setPlanesFalla] = useState(false);
+  const [planId, setPlanId] = useState('');
+  const eligePlan = medio === 'tarjeta' && costoEntrega > 0;
+  const plan = eligePlan ? planes.find(p => p.id === planId) : undefined;
+  const total = plan ? Math.round(totalConPlan(lista, costoEntrega, plan.porcentaje)) : (conDescuento ? contado : lista) + costoEntrega;
+  useEffect(() => {
+    if (!eligePlan) return;
+    let vigente = true;
+    setPlanesFalla(false);
+    fetch(`/api/checkout/crear?planes=${lista + costoEntrega}`).then(r => r.json())
+      .then((j: { ok: boolean; planes?: PlanTarjeta[] }) => { if (vigente) { setPlanes(j.planes ?? []); setPlanesFalla(!j.planes?.length); } })
+      .catch(() => { if (vigente) setPlanesFalla(true); });
+    return () => { vigente = false; };
+  }, [eligePlan, lista, costoEntrega]);
 
   const elegirEntrega = (t: 'retiro' | 'envio') => {
     setTipoEntrega(t);
@@ -159,6 +197,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
       if (e) return e;
     }
     if (!medio) return 'Elegí cómo querés pagar.';
+    if (eligePlan && !plan) return 'Elegí con qué plan querés pagar.';
     return null;
   };
 
@@ -171,7 +210,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
       const { body: json } = await api<{ ok: boolean; id?: string; url?: string; resultado?: string; pedido?: string; error?: string }>('/api/checkout/crear', {
         method: 'POST',
         body: JSON.stringify({
-          medio, lineas, subtotal: conDescuento ? contado : lista, cliente, facturacion: fact, intento,
+          medio, lineas, subtotal: conDescuento ? contado : lista, cliente, facturacion: fact, intento, ...(plan && { plan: plan.id }),
           entrega: tipoEntrega === 'retiro' ? { tipo: 'retiro', sucursal } : { tipo: 'envio', direccion: dir, costo: costoEntrega },
         }),
       });
@@ -320,7 +359,9 @@ export function PagarView({ items }: { items: CartItem[] }) {
               <Opcion nombre="medio" valor="tarjeta" elegido={medio === 'tarjeta'} onElegir={() => setMedio('tarjeta')}
                 icono={<CreditCard className="w-5 h-5" />} titulo="Tarjeta de débito o crédito" detalle="En 1 pago o en cuotas"
                 derecha={fmt(lista + costoEntrega)}>
-                <PlanesTarjeta monto={lista + costoEntrega} />
+                {eligePlan
+                  ? <ElegirPlan productos={lista} envio={costoEntrega} planes={planes} falla={planesFalla} elegido={planId} onElegir={setPlanId} />
+                  : <PlanesTarjeta monto={lista} />}
               </Opcion>
               <Opcion nombre="medio" valor="efectivo" elegido={medio === 'efectivo'} onElegir={() => setMedio('efectivo')} deshabilitado={tipoEntrega === 'envio'}
                 icono={<Banknote className="w-5 h-5" />} titulo="Efectivo en sucursal" detalle={tipoEntrega === 'envio' ? 'Solo con retiro en sucursal' : 'Pagás cuando retirás'}
@@ -342,15 +383,21 @@ export function PagarView({ items }: { items: CartItem[] }) {
           <dl className="text-sm border-t border-slate-200 mt-3 pt-3 space-y-1.5">
             <div className="flex justify-between"><dt className="text-slate-600">Subtotal</dt><dd>{fmt(lista)}</dd></div>
             {conDescuento && <div className="flex justify-between text-emerald-700 font-bold"><dt>15% OFF {medio === 'efectivo' ? 'efectivo' : 'transferencia'}</dt><dd>−{fmt(lista - contado)}</dd></div>}
+            {plan && plan.porcentaje !== 0 && (
+              <div className={`flex justify-between ${plan.porcentaje < 0 ? 'text-emerald-700 font-bold' : 'text-slate-600'}`}>
+                <dt>{plan.porcentaje < 0 ? `${-plan.porcentaje}% OFF en productos` : 'Interés del plan'}</dt>
+                <dd>{plan.porcentaje < 0 ? '−' : '+'}{fmt(Math.abs(total - lista - costoEntrega))}</dd>
+              </div>
+            )}
             <div className="flex justify-between"><dt className="text-slate-600">Entrega</dt>
               <dd>{tipoEntrega === 'retiro' ? 'Retiro gratis' : elegida ? (costoEntrega ? fmt(costoEntrega) : 'Gratis') : 'A definir'}</dd></div>
             <div className="flex justify-between items-baseline border-t border-slate-200 pt-2 text-slate-800"><dt className="font-black">Total</dt><dd className="font-black text-2xl">{fmt(total)}</dd></div>
           </dl>
-          {medio === 'tarjeta' && <p className="text-xs text-slate-500 mt-1">El total final depende del plan: los descuentos e intereses se aplican al elegir las cuotas.</p>}
+          {medio === 'tarjeta' && !plan && <p className="text-xs text-slate-500 mt-1">El total final depende del plan: los descuentos e intereses se aplican al elegir las cuotas.</p>}
           {error && <p role="alert" className="text-sm text-red-600 font-semibold mt-3">{error}</p>}
           <button onClick={pagar} disabled={enviando}
             className="w-full mt-4 py-3.5 bg-[#E8593C] hover:bg-[#d14a2f] disabled:bg-slate-300 text-white font-black rounded-2xl transition-colors">
-            {enviando ? 'Procesando…' : medio === 'tarjeta' ? 'Cargar tarjeta y elegir cuotas' : medio ? 'Confirmar pedido' : 'Pagar'}
+            {enviando ? 'Procesando…' : medio === 'tarjeta' ? (eligePlan ? 'Cargar tarjeta' : 'Cargar tarjeta y elegir cuotas') : medio ? 'Confirmar pedido' : 'Pagar'}
           </button>
         </aside>
       </div>

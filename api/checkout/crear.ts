@@ -1,13 +1,15 @@
 // POST /api/checkout/crear — con tarjeta, arma el pago en Mobbex; con transferencia o efectivo, crea el pedido pendiente de pago.
 // El navegador manda QUÉ compra (variante + cantidad) y sus datos; los precios se leen acá de Shopify,
 // nunca se confía en el precio que manda el navegador.
+// GET /api/checkout/crear?planes=<total> — planes de tarjeta vigentes en Mobbex (para elegir uno cuando hay envío).
 import { randomBytes } from 'node:crypto';
 import { admin, clienteLogueado, respuesta } from '../_lib/shopify.js';
-import { crearCheckout, sellar } from '../_lib/mobbex.js';
+import { crearCheckout, planesDisponibles, sellar } from '../_lib/mobbex.js';
 import { excedido, ipDe } from '../_lib/limite.js';
 import { aAtributos, dniValido, validarFacturacion, type DatosFacturacion } from '../../src/lib/facturacion.js';
 import { DIRECCION_VACIA, envioPara, errorDireccion, type Direccion, type MedioCheckout } from '../../src/lib/entrega.js';
 import { m2PorCaja, precioCaja } from '../../src/lib/caja.js';
+import { montoParaMobbex, totalConPlan } from '../../src/lib/planes.js';
 import { sucursalPorId } from '../../src/lib/sucursales.js';
 import { crearOrdenTransferencia, SinStock, type Entrega, type PedidoPendiente } from '../_lib/pedido.js';
 
@@ -20,6 +22,8 @@ interface Entrada {
   facturacion?: DatosFacturacion;
   /** Retiro (sucursal) o envío (dirección + costo que vio el cliente; se vuelve a calcular acá). */
   entrega?: { tipo?: 'retiro' | 'envio'; sucursal?: string; direccion?: Partial<Direccion>; costo?: number };
+  /** Tarjeta con envío: id del plan elegido (src/lib/planes.ts). El descuento no se aplica al envío. */
+  plan?: string;
   /** Id del intento (uuid del navegador): si se reenvía el mismo pedido por transferencia, no se duplica. */
   intento?: string;
 }
@@ -27,6 +31,18 @@ interface Entrada {
 interface Variante {
   id: string; price: string; inventoryQuantity: number | null; inventoryPolicy: 'DENY' | 'CONTINUE'; inventoryItem: { tracked: boolean };
   product: { title: string; status: string; contado: { value: string } | null; caja: { value: string } | null };
+}
+
+export async function GET(request: Request) {
+  const total = Number(new URL(request.url).searchParams.get('planes'));
+  if (!(total > 0) || total > 1e9) return respuesta(400, { ok: false });
+  if (excedido(`planes:${ipDe(request)}`, 60, 15 * 60_000)) return respuesta(429, { ok: false });
+  try {
+    return respuesta(200, { ok: true, planes: (await planesDisponibles(total)).map(({ sources, installments, ...p }) => p) });
+  } catch (e) {
+    console.error('[checkout/planes]', (e as Error).message);
+    return respuesta(502, { ok: false });
+  }
 }
 
 export async function POST(request: Request) {
@@ -117,6 +133,9 @@ export async function POST(request: Request) {
       if (!pedido) return respuesta(503, { ok: false, error: 'Tu pedido se está procesando. Esperá unos segundos y volvé a confirmar.' });
       return respuesta(200, { ok: true, pedido, total, medio, sucursal: sucursal?.name, instrucciones: medio === 'transferencia' ? (process.env.TRANSFERENCIA_DATOS ?? '').replace(/\\n/g, '\n') : '' });
     }
+    const costoEnvio = entrega.tipo === 'envio' ? entrega.opcion.costo : 0;
+    const plan = costoEnvio ? (await planesDisponibles(total)).find((p) => p.id === input.plan) : undefined;
+    if (costoEnvio && !plan) return respuesta(409, { ok: false, error: 'Elegí con qué plan querés pagar. Si ya lo elegiste, recargá la página: pueden haber cambiado.' });
     const sello = sellar(pendiente);
     // Mobbex exige URLs públicas: en local se fuerza con CHECKOUT_ORIGEN (ej. el dominio de la tienda).
     const origen = process.env.CHECKOUT_ORIGEN ?? new URL(request.url).origin;
@@ -124,7 +143,8 @@ export async function POST(request: Request) {
     let dominio = new URL(origen).host;
     try { dominio = new URL(request.headers.get('origin') ?? origen).host; } catch { /* origin inválido: queda el del sitio */ }
     const mobbex = await crearCheckout({
-      total,
+      total: plan ? montoParaMobbex(subtotal, costoEnvio, plan.porcentaje) : total,
+      ...(plan && { solo: { sources: plan.sources, installments: plan.installments } }),
       descripcion: `Samaco · ${lineas.reduce((a, l) => a + l.cantidad, 0)} producto(s)`,
       referencia: ref,
       cliente: { nombre: `${pendiente.cliente.nombre} ${pendiente.cliente.apellido}`, email: pendiente.cliente.email, dni, telefono: pendiente.cliente.telefono },
@@ -132,7 +152,7 @@ export async function POST(request: Request) {
       urlRetorno: `${origen}${resultado}`,
       urlWebhook: `${origen}/api/checkout/webhook?p=${encodeURIComponent(sello)}`,
     });
-    return respuesta(200, { ok: true, id: mobbex.id, url: mobbex.url, resultado, total });
+    return respuesta(200, { ok: true, id: mobbex.id, url: mobbex.url, resultado, total: plan ? totalConPlan(subtotal, costoEnvio, plan.porcentaje) : total });
   } catch (e) {
     if (e instanceof SinStock) return respuesta(409, { ok: false, error: 'Se acaba de agotar un producto de tu carrito. Revisalo para seguir.' });
     console.error('[checkout/crear]', (e as Error).message);
