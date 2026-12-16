@@ -78,7 +78,7 @@ Lo genera `node scripts/familias.mjs`.
 | 20 L | $142.633 | 19906 | MEMBRANA SINTEPLAST DE CURADO BASE ACUOSA X 20 LTS |
 | 200 L | $1.235.020 | 19907 | MEMBRANA SINTEPLAST DE CURADO BASE ACUOSA X 200 LTS |
 
-## Pastina Klaukol Porcelanato (22)
+## Pastina Klaukol Porcelanato (26)
 
 | Color | Medida | Precio | Código | Nombre en PalJet |
 |---|---|---|---|---|
@@ -88,6 +88,8 @@ Lo genera `node scripts/familias.mjs`.
 | Blanco | 5 kg | $34.320 | 22425 | PASTINA KLAUKOL PORCELANATO BLANCO X 5KG |
 | Cemento | 1 kg | $7.974 | 22441 | PASTINA KLAUKOL PORCELANATO CEMENTO X 1KG |
 | Cemento | 5 kg | $34.320 | 22446 | PASTINA KLAUKOL PORCELANATO CEMENTO X 5KG |
+| Chocolate | 1 kg | $7.974 | 35286 | PASTINA KLAUKOL PORCELANATO CHOCOLATE X 1KG |
+| Chocolate | 5 kg | $34.320 | 35315 | PASTINA KLAUKOL PORCELANATO CHOCOLATE X 5KG |
 | Gris azulado | 1 kg | $7.974 | 22418 | PASTINA KLAUKOL PORCELANATO GRIS AZULADO X 1KG |
 | Gris claro | 1 kg | $7.974 | 22420 | PASTINA KLAUKOL PORCELANATO GRIS CLARO X 1KG |
 | Gris claro | 5 kg | $34.320 | 22430 | PASTINA KLAUKOL PORCELANATO GRIS CLARO X 5KG |
@@ -97,6 +99,8 @@ Lo genera `node scripts/familias.mjs`.
 | Marfil | 5 kg | $34.320 | 22433 | PASTINA KLAUKOL PORCELANATO MARFIL X 5KG |
 | Musgo | 1 kg | $7.974 | 22421 | PASTINA KLAUKOL PORCELANATO MUSGO X 1KG |
 | Musgo | 5 kg | $34.320 | 22431 | PASTINA KLAUKOL PORCELANATO MUSGO X 5KG |
+| Nácar | 1 kg | $7.974 | 35720 | PASTINA KLAUKOL PORCELANATO NACAR X 1KG |
+| Nácar | 5 kg | $34.320 | 35721 | PASTINA KLAUKOL PORCELANATO NACAR X 5KG |
 | Negro | 1 kg | $7.974 | 22424 | PASTINA KLAUKOL PORCELANATO NEGRO X 1KG |
 | Negro | 5 kg | $34.320 | 22434 | PASTINA KLAUKOL PORCELANATO NEGRO X 5KG |
 | Siena | 1 kg | $7.974 | 22416 | PASTINA KLAUKOL PORCELANATO SIENA X 1KG |
@@ -124,7 +128,7 @@ Lo genera `node scripts/familias.mjs`.
 | 160 x 70 x 40 cm | $602.782 | 29809 | BANERA FERRUM ATUEL 160X70X40 BLANCO |
 | 170 x 75 x 40 cm | $676.200 | 29810 | BANERA FERRUM ATUEL 170X75X40 BLANCO |
 
-## Pastina Klaukol Impermeable (20)
+## Pastina Klaukol Impermeable (22)
 
 | Color | Medida | Precio | Código | Nombre en PalJet |
 |---|---|---|---|---|
@@ -134,6 +138,8 @@ Lo genera `node scripts/familias.mjs`.
 | Boreal | 5 kg | $19.467 | 27525 | PASTINA KLAUKOL IMPERMEABLE BOREAL X 5KG |
 | Bruma | 1 kg | $4.839 | 27465 | PASTINA KLAUKOL IMPERMEABLE BRUMA X 1KG |
 | Bruma | 5 kg | $19.467 | 27466 | PASTINA KLAUKOL IMPERMEABLE BRUMA X 5KG |
+| Caoba | 1 kg | $4.839 | 35931 | PASTINA KLAUKOL IMPERMEABLE CAOBA X 1KG |
+| Caoba | 5 kg | $19.467 | 35899 | PASTINA KLAUKOL IMPERMEABLE CAOBA X 5KG |
 | Cobre | 1 kg | $4.839 | 27445 | PASTINA KLAUKOL IMPERMEABLE COBRE X1KG |
 | Cobre | 5 kg | $19.467 | 27446 | PASTINA KLAUKOL IMPERMEABLE COBRE X 5KG |
 | Estaño | 5 kg | $19.467 | 27438 | PASTINA KLAUKOL IMPERMEABLE ESTANO X 5KG |

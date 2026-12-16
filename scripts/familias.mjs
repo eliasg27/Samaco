@@ -14,7 +14,7 @@ const litros = (m) => `${m} L`;
 const cm = (m) => `${m.replace(/X/g, ' x ')} cm`;
 
 // Tildes y ñ que PalJet no manda.
-const COLORES = { ESTANO: 'Estaño', OPALO: 'Ópalo', VISON: 'Visón' };
+const COLORES = { ESTANO: 'Estaño', OPALO: 'Ópalo', NACAR: 'Nácar', VISON: 'Visón' };
 const color = (t) => COLORES[t] ?? t.charAt(0) + t.slice(1).toLowerCase();
 
 // [familia, patrón del nombre de PalJet, qué captura cada paréntesis]
