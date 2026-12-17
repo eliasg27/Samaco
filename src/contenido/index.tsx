@@ -101,6 +101,7 @@ const imagenCompleta = (id: string, titulo: string, boton: string, destino: View
 
 export const BANNERS: Banner[] = [
   imagenCompleta('griferia', 'Grifería: 15% OFF con transferencia', 'Ver grifería', 'category', 'Grifería'),
+  imagenCompleta('financiacion', '9 cuotas sin interés', 'Ver financiación', 'financiacion'),
   imagenCompleta('pisos', 'Piso nuevo, casa nueva: 9 cuotas sin interés', 'Ver pisos y revestimientos', 'category', 'Pisos y revestimientos'),
   imagenCompleta('sanitarios', 'Estrená baño: 15% OFF con transferencia', 'Ver sanitarios', 'category', 'Sanitarios'),
 ];
