@@ -2037,8 +2037,8 @@ function CalculadoraView({ ctx }: { ctx: AppCtx }) {
             <p className="text-xs text-slate-500 bg-blue-50 px-3 py-2 rounded-lg">
               {{
                 hormigon: 'Para hormigón H-21 (losas, contrapisos, columnas)',
-                revoque:  'Basado en Weber Pro 30kg · Incluye 15% de desperdicio',
-                pintura:  'Basado en Látex Tersuave 20L · 80m²/balde por mano',
+                revoque:  'Mortero en bolsa de 30 kg · Incluye 15% de desperdicio',
+                pintura:  'Látex en balde de 20 L · 80 m² por balde y por mano',
                 pisos:    'Incluye desperdicio por cortes y roturas · Se vende por caja cerrada',
                 hierro:   'Fórmula estándar IRAM · Barras de 12m',
               }[activeCalc]}
