@@ -93,17 +93,19 @@ export interface Contenido {
 }
 
 /** Banners del lanzamiento: imagen completa (escritorio y celular, public/banners/lanzamiento). Todo el banner es un link. */
-const imagenCompleta = (id: string, titulo: string, boton: string, destino: View, categoria?: string): Banner => ({
+const imagenCompleta = (id: string, titulo: string, boton: string, destino: View, categoria?: string, vigencia = 'mensual'): Banner => ({
   id, diseno: 'imagen', titulo, bajada: '', boton, destino, ...(categoria ? { categoria } : {}),
   productos: [{ imagen: `/banners/lanzamiento/${id}-escritorio.webp` }, { imagen: `/banners/lanzamiento/${id}-celular.webp` }],
-  etiqueta: '', imagen: '', colorEtiqueta: '', vigencia: 'mensual',
+  etiqueta: '', imagen: '', colorEtiqueta: '', vigencia,
 });
 
 export const BANNERS: Banner[] = [
   imagenCompleta('griferia', 'Grifería: 15% OFF con transferencia', 'Ver grifería', 'category', 'Grifería'),
-  imagenCompleta('financiacion', '9 cuotas sin interés', 'Ver financiación', 'financiacion'),
+  imagenCompleta('cuotas', '9 cuotas sin interés', 'Ver financiación', 'financiacion'),
   imagenCompleta('pisos', 'Piso nuevo, casa nueva: 9 cuotas sin interés', 'Ver pisos y revestimientos', 'category', 'Pisos y revestimientos'),
   imagenCompleta('sanitarios', 'Estrená baño: 15% OFF con transferencia', 'Ver sanitarios', 'category', 'Sanitarios'),
+  // Promo de diciembre: se oculta sola después del 31/12.
+  imagenCompleta('financiacion', 'Financiación de diciembre', 'Ver financiación', 'financiacion', undefined, '2026-12-31'),
 ];
 
 /** Respaldo: si no hay vidrieras cargadas en Shopify. Una categoría que no existe o no tiene productos no se muestra. */
