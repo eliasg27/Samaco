@@ -3,7 +3,7 @@ import { View } from '../types';
 import {
   CINTA, LEGAL, MEDIOS_PAGO, MedioPago, PROMO_DESTACADA, PromoDestacada, Vigencia, estaVigente,
 } from '../financiacion/data';
-import { IMAGENES_BANNER, claveMarca } from './opciones';
+import { type DisenoBanner, PRODUCTOS_BANNER, claveMarca } from './opciones';
 import { LOGOS_MARCAS } from './marcas';
 export { imagenBannerPorDefecto } from './opciones';
 
@@ -22,8 +22,20 @@ export interface Banner {
   bajada: string;
   boton: string;
   destino: View;
+  /** Nombre de la categoría tal como está en el menú del sitio. Si está, el botón lleva ahí y no a `destino`. */
+  categoria?: string;
   imagen: string;
   colorEtiqueta: string;
+  /** Sin diseño = foto de fondo con el texto encima. Con diseño no se usan etiqueta, imagen ni colorEtiqueta. */
+  diseno?: DisenoBanner;
+  /** El número o descuento grande. Ej: "9", "15% OFF". */
+  promoNumero?: string;
+  /** Lo que acompaña a promoNumero. Ej: "con transferencia". */
+  promoTexto?: string;
+  /** Tarjetas o marcas (hasta 3). */
+  logos?: string[];
+  /** Productos recortados (PNG/WebP sin fondo) o, en el diseño de pisos, las piezas. */
+  productos?: { imagen: string; nombre?: string }[];
   vigencia: Vigencia;
   /** Fecha desde la que se muestra (YYYY-MM-DD). */
   desde?: string;
@@ -80,22 +92,17 @@ export interface Contenido {
   marcas: Record<string, string>;
 }
 
+/** Banners del lanzamiento: imagen completa (escritorio y celular, public/banners/lanzamiento). Todo el banner es un link. */
+const imagenCompleta = (id: string, titulo: string, boton: string, destino: View, categoria?: string): Banner => ({
+  id, diseno: 'imagen', titulo, bajada: '', boton, destino, ...(categoria ? { categoria } : {}),
+  productos: [{ imagen: `/banners/lanzamiento/${id}-escritorio.webp` }, { imagen: `/banners/lanzamiento/${id}-celular.webp` }],
+  etiqueta: '', imagen: '', colorEtiqueta: '', vigencia: 'mensual',
+});
+
 export const BANNERS: Banner[] = [
-  {
-    id: 'cuotas', etiqueta: 'Todos los días', titulo: '9 Cuotas\nSin Interés',
-    bajada: 'Con BNA+, Visa, Mastercard y Naranja X Visa, en todas las líneas de productos. Vigente hasta el {vigencia} o hasta agotar stock.',
-    boton: 'Ver financiación', destino: 'financiacion', imagen: IMAGENES_BANNER[0], colorEtiqueta: '#1B4F8C', vigencia: 'mensual',
-  },
-  {
-    id: 'transferencia', etiqueta: '15% OFF', titulo: 'Pagá con\nTransferencia',
-    bajada: 'Comprando en la web: 15% OFF con transferencia bancaria y 10% OFF con débito o crédito en 1 pago. Vigente hasta el {vigencia}.',
-    boton: 'Ver medios de pago', destino: 'financiacion', imagen: IMAGENES_BANNER[1], colorEtiqueta: '#E8593C', vigencia: 'mensual',
-  },
-  {
-    id: 'stock', etiqueta: 'Samaco', titulo: 'Stock\nGarantizado',
-    bajada: 'Acopio de materiales sin cargo, congelá el precio hoy y retirá cuando necesitás. Entrega en obra con flota propia.',
-    boton: 'Conocer más', destino: 'sucursales', imagen: IMAGENES_BANNER[2], colorEtiqueta: '#1B4F8C', vigencia: 'mensual',
-  },
+  imagenCompleta('pisos', 'Piso nuevo, casa nueva: 9 cuotas sin interés', 'Ver pisos y revestimientos', 'category', 'Pisos y revestimientos'),
+  imagenCompleta('griferia', 'Grifería: 15% OFF con transferencia', 'Ver grifería', 'category', 'Grifería'),
+  imagenCompleta('sanitarios', 'Estrená baño: 15% OFF con transferencia', 'Ver sanitarios', 'category', 'Sanitarios'),
 ];
 
 /** Respaldo: si no hay vidrieras cargadas en Shopify. Una categoría que no existe o no tiene productos no se muestra. */

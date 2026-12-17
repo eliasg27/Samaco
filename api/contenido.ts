@@ -4,7 +4,7 @@
 // Si falla, responde 503 y el sitio sigue con el contenido del código (src/financiacion/data.ts).
 import { admin, respuesta } from './_lib/shopify.js';
 import {
-  CANAL_OPCION, COLOR_ETIQUETA, COLOR_PROMO, DESTINO_OPCION, TIPO_PLAN_OPCION, VIGENCIA_OPCION, claveMarca, imagenBannerPorDefecto,
+  CANAL_OPCION, COLOR_ETIQUETA, COLOR_PROMO, DESTINO_OPCION, DISENO_OPCION, PRODUCTOS_BANNER, TIPO_PLAN_OPCION, VIGENCIA_OPCION, claveMarca, imagenBannerPorDefecto,
 } from '../src/contenido/opciones.js';
 import type { MedioPago, Plan, PromoDestacada, Vigencia } from '../src/financiacion/data.js';
 import type { BaldosaMosaico, Banner, Contenido, Vidriera } from '../src/contenido/index.js';
@@ -13,14 +13,14 @@ interface Campo {
   key: string;
   value: string | null;
   reference?: { image?: { url: string }; title?: string } | null;
-  references?: { nodes: { fields: Campo[] }[] } | null;
+  references?: { nodes: { fields?: Campo[]; image?: { url: string } | null }[] } | null;
 }
 interface Entrada { handle: string; fields: Campo[] }
 
 const CAMPOS = `handle fields {
   key value
   reference { ... on MediaImage { image { url } } ... on Collection { title } }
-  references(first: 20) { nodes { ... on Metaobject { fields { key value } } } }
+  references(first: 20) { nodes { ... on Metaobject { fields { key value } } ... on MediaImage { image { url } } } }
 }`;
 
 const lista = async (type: string) => {
@@ -60,7 +60,7 @@ function aMedio(e: Entrada): (MedioPago & { orden: number }) | null {
     beneficio: texto(f.beneficio),
     canal: CANAL_OPCION[texto(f.canal)] ?? 'ambos',
     tarjetas: listaTexto(f.tarjetas),
-    planes: (f.planes?.references?.nodes ?? []).map((n) => aPlan(n.fields)).filter((p): p is Plan => p !== null),
+    planes: (f.planes?.references?.nodes ?? []).map((n) => aPlan(n.fields ?? [])).filter((p): p is Plan => p !== null),
     notas: texto(f.notas).split('\n').map((l) => l.trim()).filter(Boolean),
     vigencia: vigencia(f.vigencia, f.fin),
     ...(texto(f.inicio) ? { desde: texto(f.inicio) } : {}),
@@ -69,8 +69,25 @@ function aMedio(e: Entrada): (MedioPago & { orden: number }) | null {
   };
 }
 
+/** Lo propio de un banner con diseño (nada si es "Foto con texto"). Sin imágenes cargadas van las del código. */
+function disenoDe(f: Record<string, Campo>): Partial<Banner> {
+  const diseno = DISENO_OPCION[texto(f.diseno)];
+  if (!diseno) return {};
+  const nombres = listaTexto(f.nombres_productos);
+  const imagenes = (f.productos?.references?.nodes ?? []).map((n) => n.image?.url).filter((u): u is string => !!u);
+  const base = imagenes.length ? imagenes.map((imagen) => ({ imagen })) : PRODUCTOS_BANNER[diseno];
+  return {
+    diseno,
+    promoNumero: texto(f.promo_numero),
+    promoTexto: texto(f.promo_texto),
+    logos: listaTexto(f.logos),
+    productos: base.map((p, i) => (nombres[i] ? { ...p, nombre: nombres[i] } : p)),
+  };
+}
+
 function aBanner(e: Entrada, i: number): (Banner & { orden: number }) | null {
   const f = mapa(e.fields);
+  const categoria = f.coleccion?.reference?.title?.trim();
   if (!visible(f.activo) || !texto(f.titulo)) return null;
   return {
     id: e.handle,
@@ -79,8 +96,10 @@ function aBanner(e: Entrada, i: number): (Banner & { orden: number }) | null {
     bajada: texto(f.bajada),
     boton: texto(f.boton) || 'Ver más',
     destino: DESTINO_OPCION[texto(f.destino)] ?? 'home',
+    ...(categoria ? { categoria } : {}),
     imagen: f.imagen?.reference?.image?.url ?? imagenBannerPorDefecto(i),
     colorEtiqueta: COLOR_ETIQUETA[texto(f.color_etiqueta)] ?? COLOR_ETIQUETA.Azul,
+    ...disenoDe(f),
     vigencia: vigencia(f.vigencia, f.fin),
     ...(texto(f.inicio) ? { desde: texto(f.inicio) } : {}),
     orden: numero(f.orden) ?? 99,
