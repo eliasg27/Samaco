@@ -4,7 +4,7 @@
 // Correrlo con el sitio ya publicado: los avisos van a la tienda en producción.
 import { admin } from './shopify-admin.mjs';
 
-const URL_AVISOS = 'https://samaco.com.ar/api/checkout/webhook';
+const URL_AVISOS = 'https://www.samaco.com.ar/api/checkout/webhook';
 const TEMAS = ['VARIANTS_OUT_OF_STOCK', 'VARIANTS_IN_STOCK'];
 
 const { webhookSubscriptions } = await admin('{ webhookSubscriptions(first: 50) { nodes { topic uri } } }');

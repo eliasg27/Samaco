@@ -4,7 +4,7 @@ import { boton, caja, color, fila, layout, notaSuave, parrafo, subtitulo, tablaF
 import { ENVIO_SIN_CARGO_DESDE, KM_SIN_CARGO } from '../../src/lib/entrega.js';
 import { WHATSAPP, waLink } from '../../src/contacto.js';
 
-export const SITIO = 'https://samaco.com.ar';
+export const SITIO = 'https://www.samaco.com.ar';
 
 export interface ProductoMail { nombre: string; imagen?: string; precio: number; cantidad?: string; url: string }
 export interface Contenido { asunto: string; html: string; texto: string }
@@ -31,7 +31,7 @@ function armar(asunto: string, preheader: string, cuerpo: string, motivo: string
       <p style="${f}margin:0 0 14px;font-size:14px;line-height:1.7;color:${color.suave};">
         <a href="https://wa.me/${WHATSAPP}" style="color:${color.primario};font-weight:bold;text-decoration:none;">WhatsApp</a>
         &nbsp;·&nbsp; <a href="${SITIO}/sucursales" style="color:${color.primario};text-decoration:none;">Sucursales</a>
-        &nbsp;·&nbsp; <a href="${SITIO}" style="color:${color.primario};text-decoration:none;">samaco.com.ar</a>
+        &nbsp;·&nbsp; <a href="${SITIO}" style="color:${color.primario};text-decoration:none;">www.samaco.com.ar</a>
       </p>
       <p style="${f}margin:0;font-size:12px;line-height:1.6;color:${color.suave};">
         ${motivo}${urlBaja ? ` <a href="${esc(urlBaja)}" style="color:${color.suave};">No quiero recibir más estos mails</a>.` : ''}
