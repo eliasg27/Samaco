@@ -219,8 +219,8 @@ const coleccion = async (handle) =>
   (await admin(`query($h: String!) { collectionByIdentifier(identifier: { handle: $h }) { id } }`, { h: handle })).collectionByIdentifier?.id;
 const lanzamiento = [
   ['lanzamiento-pisos', { diseno: 'Imagen completa', titulo: 'Piso nuevo, casa nueva: 9 cuotas sin interés', boton: 'Ver pisos y revestimientos', destino: 'Catálogo', coleccion: await coleccion('pisos-y-revestimientos'), orden: '2' }],
-  ['lanzamiento-griferia', { diseno: 'Imagen completa', titulo: 'Grifería: 15% OFF con transferencia', boton: 'Ver grifería', destino: 'Catálogo', coleccion: await coleccion('griferia'), orden: '3' }],
-  ['lanzamiento-sanitarios', { diseno: 'Imagen completa', titulo: 'Estrená baño: 15% OFF con transferencia', boton: 'Ver sanitarios', destino: 'Catálogo', coleccion: await coleccion('sanitarios'), orden: '4' }],
+  ['lanzamiento-griferia', { diseno: 'Imagen completa', titulo: 'Grifería: 15% OFF con transferencia', boton: 'Ver grifería', destino: 'Catálogo', coleccion: await coleccion('griferia'), orden: '1' }],
+  ['lanzamiento-sanitarios', { diseno: 'Imagen completa', titulo: 'Estrená baño: 15% OFF con transferencia', boton: 'Ver sanitarios', destino: 'Catálogo', coleccion: await coleccion('sanitarios'), orden: '3' }],
 ];
 for (const [handle, b] of lanzamiento) {
   await entrada('samaco_banner', handle, { ...b, vigencia: 'Se renueva cada mes', activo: 'false' });
