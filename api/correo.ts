@@ -1,8 +1,9 @@
 // Mails que manda el sitio (carrito sin terminar, opinión, "te extrañamos"). La lógica está en _lib/envios.ts.
 //   POST /api/correo?carrito        guarda el carrito de quien escribió su email en /pagar
 //   GET  /api/correo?enviar         tarea diaria (cron de vercel.json)
+//   GET  /api/correo?estado         si Gmail está configurado y acepta la conexión. No manda nada.
 //   GET/POST /api/correo?baja=…     página para dejar de recibir mails / confirmación (también el botón de Gmail)
-import { correoListo } from './_lib/correo.js';
+import { correoListo, probarConexion } from './_lib/correo.js';
 import { darDeBaja, emailValido, enviarPendientes, guardarCarrito, leerBaja, nombreLimpio } from './_lib/envios.js';
 import { excedido, ipDe } from './_lib/limite.js';
 import { respuesta } from './_lib/shopify.js';
@@ -68,8 +69,22 @@ async function baja(token: string, confirmar: boolean) {
   }
 }
 
+/** Para comprobar la configuración después de cargar las variables. Solo dice sí o no: nunca muestra datos. */
+async function estado(request: Request) {
+  if (excedido(`correo-estado:${ipDe(request)}`, 5, 10 * 60_000)) return respuesta(429, { ok: false });
+  if (!correoListo()) return respuesta(200, { configurado: false });
+  try {
+    await probarConexion();
+    return respuesta(200, { configurado: true, conexion: 'ok' });
+  } catch (e) {
+    console.error('[correo] conexión', (e as Error).message);
+    return respuesta(200, { configurado: true, conexion: 'rechazada' });
+  }
+}
+
 export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;
+  if (q.has('estado')) return estado(request);
   if (q.has('baja')) return baja(q.get('baja')!, false);
   return q.has('enviar') ? tareaDiaria() : respuesta(404, { ok: false });
 }
