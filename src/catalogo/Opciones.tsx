@@ -31,6 +31,28 @@ function Opcion({ texto, destino, elegida }: { key?: string; texto: string; dest
   );
 }
 
+/** Muchas opciones: desplegable en vez de una fila larga de botones. */
+const MAX_BOTONES = 4;
+
+function Desplegable({ titulo, valores, actual, destino }: {
+  titulo: string; valores: string[]; actual?: string; destino: (v: string) => Product | undefined;
+}) {
+  const navigate = useNavigate();
+  return (
+    <select aria-label={titulo} value={actual ?? ''}
+      onChange={e => {
+        const p = destino(e.target.value);
+        if (p?.handle) navigate(paths.producto(p.handle), { replace: true, state: CAMBIO_DE_OPCION });
+      }}
+      className="w-full sm:w-auto min-w-64 min-h-11 px-4 py-2 rounded-xl border-2 border-slate-200 bg-white text-sm font-bold text-slate-800 hover:border-[#1B4F8C] focus:border-[#1B4F8C] focus:outline-none cursor-pointer">
+      {valores.map(v => {
+        const p = destino(v);
+        return <option key={v} value={v} disabled={!p}>{v}{!p ? ' (no disponible)' : p.stockStatus === 'out_of_stock' ? ' (sin stock)' : ''}</option>;
+      })}
+    </select>
+  );
+}
+
 export function SelectorOpciones({ producto }: { producto: Product }) {
   const { data: familia, loading } = useFamilia(producto.familia);
   const colores = coloresDe(familia);
@@ -47,9 +69,11 @@ export function SelectorOpciones({ producto }: { producto: Product }) {
       {grupos.map(g => (
         <div key={g.titulo} role="group" aria-label={g.titulo}>
           <p className="text-sm text-slate-600 mb-2">{g.titulo}: <span className="font-black text-slate-800">{g.actual}</span></p>
-          <div className="flex flex-wrap gap-2">
-            {g.valores.map(v => <Opcion key={v} texto={v} destino={g.destino(v)} elegida={v === g.actual} />)}
-          </div>
+          {g.valores.length > MAX_BOTONES ? <Desplegable {...g} /> : (
+            <div className="flex flex-wrap gap-2">
+              {g.valores.map(v => <Opcion key={v} texto={v} destino={g.destino(v)} elegida={v === g.actual} />)}
+            </div>
+          )}
         </div>
       ))}
     </div>

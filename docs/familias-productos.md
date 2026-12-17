@@ -11,19 +11,15 @@ Lo genera `node scripts/familias.mjs`.
 | 150 x 70 cm | $437.621 | 3363 | Bañera Serena Ferrum 150x70 |
 | 160 x 70 cm | $444.797 | 3366 | Bañera Serena Ferrum 160x70 |
 
-## Reja Casal con Marco para Piso (9)
+## Reja Casal con Marco para Piso · Liviana (5)
 
 | Medida | Precio | Código | Nombre en PalJet |
 |---|---|---|---|
-| 10 x 10 cm · Liviana | $14.376 | 5058 | Reja Casal con Marco para Piso 10x10 Liv.cro |
-| 10 x 10 cm · Pesada | $26.053 | 5059 | Reja Casal con Marco para Piso 10 Pes.cro |
-| 12 x 12 cm · Liviana pulida | $15.550 | 5016 | Reja Casal con Marco para Piso 12 x 12 Liv.pul |
-| 12 x 12 cm · Liviana | $17.919 | 5060 | Reja Casal con Marco para Piso 12 Liv.cro |
-| 12 x 12 cm · Pesada | $31.038 | 5061 | Reja Casal con Marco para Piso 12 Pes.cro |
-| 15 x 15 cm · Liviana | $22.593 | 5063 | Reja Casal con Marco para Piso 15 Liv.cro |
-| 15 x 15 cm · Pesada | $44.272 | 5064 | Reja Casal con Marco para Piso 15 Pes.cro |
-| 20 x 20 cm · Liviana | $37.994 | 5066 | Reja Casal con Marco para Piso 20 Liv.cro |
-| 20 x 20 cm · Pesada | $94.647 | 5067 | Reja Casal con Marco para Piso 20 Pes.cro |
+| 10 x 10 cm | $14.376 | 5058 | Reja Casal con Marco para Piso 10x10 Liv.cro |
+| 12 x 12 cm pulida | $15.550 | 5016 | Reja Casal con Marco para Piso 12 x 12 Liv.pul |
+| 12 x 12 cm | $17.919 | 5060 | Reja Casal con Marco para Piso 12 Liv.cro |
+| 15 x 15 cm | $22.593 | 5063 | Reja Casal con Marco para Piso 15 Liv.cro |
+| 20 x 20 cm | $37.994 | 5066 | Reja Casal con Marco para Piso 20 Liv.cro |
 
 ## Reja Casal para Piso Acero Giratoria (2)
 
@@ -31,6 +27,15 @@ Lo genera `node scripts/familias.mjs`.
 |---|---|---|---|
 | 10 x 10 cm | $16.405 | 5018 | Reja Casal para Piso 10x10 Acero Giratoria |
 | 12 x 12 cm | $15.728 | 5021 | Reja Casal para Piso 12x12 Acero Giratoria |
+
+## Reja Casal con Marco para Piso · Pesada (4)
+
+| Medida | Precio | Código | Nombre en PalJet |
+|---|---|---|---|
+| 10 x 10 cm | $26.053 | 5059 | Reja Casal con Marco para Piso 10 Pes.cro |
+| 12 x 12 cm | $31.038 | 5061 | Reja Casal con Marco para Piso 12 Pes.cro |
+| 15 x 15 cm | $44.272 | 5064 | Reja Casal con Marco para Piso 15 Pes.cro |
+| 20 x 20 cm | $94.647 | 5067 | Reja Casal con Marco para Piso 20 Pes.cro |
 
 ## Reja con Marco para Piso Inox (5)
 

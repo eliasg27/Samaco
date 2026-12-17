@@ -35,9 +35,11 @@ const REGLAS = [
   ['Termotanque Sherman Multi Gas de Pie', `^TERMOTANQUE SHERMAN ${N} LTS. MULTI GAS DE PIE$`, (m) => ({ medida: litros(m) })],
   ['Bañera Atuel Blanco', '^BANERA (?:FERRUM )?ATUEL (\\d+X\\d+X\\d+) BLANCO$', (m) => ({ medida: cm(m) })],
   ['Bañera Serena Ferrum', '^BANERA SERENA FERRUM (\\d+X\\d+)$', (m) => ({ medida: cm(m) })],
-  // Liviana o pesada va junto con la medida: el selector tiene un solo grupo de opciones además del color.
-  ['Reja Casal con Marco para Piso', '^REJA CASAL CON MARCO PARA PISO (\\d+)(?: ?X ?\\d+)? (LIV|PES)\\.(CRO|PUL)$',
-    (n, t, a) => ({ medida: `${n} x ${n} cm · ${t === 'LIV' ? 'Liviana' : 'Pesada'}${a === 'PUL' ? ' pulida' : ''}` })],
+  // Liviana y pesada son productos distintos. Lo que va después de " · " no tiene que estar en el nombre (src/lib/familia.ts).
+  ['Reja Casal con Marco para Piso · Liviana', '^REJA CASAL CON MARCO PARA PISO (\\d+)(?: ?X ?\\d+)? LIV\\.(CRO|PUL)$',
+    (n, a) => ({ medida: `${n} x ${n} cm${a === 'PUL' ? ' pulida' : ''}` })],
+  ['Reja Casal con Marco para Piso · Pesada', '^REJA CASAL CON MARCO PARA PISO (\\d+)(?: ?X ?\\d+)? PES\\.(CRO|PUL)$',
+    (n, a) => ({ medida: `${n} x ${n} cm${a === 'PUL' ? ' pulida' : ''}` })],
   ['Reja Casal para Piso Acero Giratoria', '^REJA CASAL PARA PISO (\\d+X\\d+) ACERO GIRATORIA$', (m) => ({ medida: cm(m) })],
   ['Reja con Marco para Piso Inox', '^REJA CON MARCO PARA PISO (\\d+)(?:X\\d+)? INOX$', (n) => ({ medida: `${n} x ${n} cm` })],
 ].map(([familia, patron, datos]) => ({ familia, re: new RegExp(patron), datos }));
@@ -65,7 +67,7 @@ for (const p of productos) {
     const m = re.exec(titulo);
     if (!m) continue;
     // El sitio busca a la familia por las palabras de su nombre: tienen que estar en el de cada producto.
-    const faltan = tokens(familia).filter((t) => !tokens(p.title).includes(t));
+    const faltan = tokens(familia.split('·')[0]).filter((t) => !tokens(p.title).includes(t));
     if (faltan.length) throw new Error(`"${familia}": ${faltan.join(', ')} no está en "${p.title}"`);
     grupos.set(familia, [...(grupos.get(familia) ?? []), { ...p, ...datos(...m.slice(1)) }]);
     break;

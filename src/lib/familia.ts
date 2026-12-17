@@ -9,9 +9,11 @@ export const mismaFamilia = (a?: string, b?: string) => Boolean(a && b && slugif
 /**
  * Palabras del nombre de la familia para buscar a sus productos por título (Shopify no busca por metafield).
  * Con tildes y ñ como están: la búsqueda de Shopify no encuentra "Bañera" si se le pide "banera".
+ * Lo que va después de " · " no se busca: sirve para separar familias cuyo nombre en PalJet viene abreviado
+ * ("Reja Casal con Marco para Piso · Liviana" agrupa los "… Liv.cro"); la familia exacta se filtra después.
  */
 export const palabrasFamilia = (familia: string) =>
-  familia.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(p => [...p].length >= 3);
+  familia.split('·')[0].toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(p => [...p].length >= 3);
 
 const UNIDADES: Record<string, number> = { g: 1, gr: 1, kg: 1000, ml: 1, cc: 1, l: 1000, lt: 1000, lts: 1000, litros: 1000, cm: 1, m: 100 };
 /** "5 kg" → 5000: sirve para ordenar las medidas de menor a mayor. */
