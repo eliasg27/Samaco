@@ -2,6 +2,8 @@
 
 Front de la tienda online de Samaco (materiales de construcción, Mendoza). React 19 + Vite + Tailwind 4 + Motion.
 
+**Dominio (lanzamiento 17/12/2026):** `www.samaco.com.ar` es el principal (proyecto Vercel `samaco`). `samaco.com.ar`, `samacoonline.com.ar` (la web vieja de WordPress) y sus `www` redirigen ahí; `tienda.samaco.com.ar` también debería redirigir. DNS en Vitanet: solo cambiaron el A de `@` y el `www`; el mail (`mail.*`, MX, TXT) no se toca. Los avisos de stock de Shopify van a `www.samaco.com.ar/api/checkout/webhook` (Shopify no sigue redirecciones: si cambia el dominio, correr `scripts/stock-setup.mjs --aplicar` y borrar los viejos).
+
 ## Arquitectura objetivo
 
 **Shopify headless.** Decidido el 2026-10-14.
@@ -66,7 +68,7 @@ React Router (`BrowserRouter`) + `vercel.json` con rewrite a `index.html`. Todas
 
 - **Dos entradas separadas en el header:** la personita es la cuenta del cliente (`/cuenta`); el logo CPS es el Círculo. Comparten el mismo login de Shopify (código por mail, sin contraseña, `src/lib/sesion.ts`) y la misma sesión.
 - **El mail se pide una sola vez, en la página de Shopify:** la personita va directo ahí; las pantallas de ingreso del sitio solo tienen un botón.
-- Shopify vuelve siempre a `/CPS/acceso` (registrada para `tienda.samaco.com.ar` en Headless → API Customer Account → Configuración de la aplicación, junto con `/CPS` para el cierre de sesión): `samaco_login_destino` en `sessionStorage` dice si seguir en `/cuenta`, `/favoritos`, etc. (`VueltaCuenta`) o en el Círculo (`AccesoView`). El login real solo funciona en el dominio registrado, no en localhost ni en previews.
+- Shopify vuelve siempre a `/CPS/acceso` (registrada para `www.samaco.com.ar` y `tienda.samaco.com.ar` en Headless → API Customer Account → Configuración de la aplicación, junto con `/CPS` para el cierre de sesión): `samaco_login_destino` en `sessionStorage` dice si seguir en `/cuenta`, `/favoritos`, etc. (`VueltaCuenta`) o en el Círculo (`AccesoView`). El login real solo funciona en el dominio registrado, no en localhost ni en previews.
 - **Mis compras:** `GET /api/cuenta/pedidos` valida el token contra Shopify y lee los pedidos de ese cliente (los del checkout se asocian por email). Los pagos de Mobbex **en revisión** todavía no tienen pedido: `api/_lib/revision.ts` los anota en metafields de la app (por email hasheado) y consulta su estado a Mobbex.
 - **La compra queda en la cuenta:** con sesión, `/pagar` fija el email de la cuenta y `crear` usa el del token (ignora el del formulario). Sin sesión, queda en el email escrito y "Seguir mi pedido" abre el ingreso con ese mail.
 - **Pasos y novedades** (`seguimientoDe` en `api/_lib/compras.ts`): salen del pedido de Shopify. "Marcar como pagado" → Pago aprobado; "Marcar como preparado" → Listo para retirar (retiro) o En camino (envío); envío marcado como entregado, o el campo **"Entregado al cliente (fecha)"** del pedido (`samaco.entregado`; en los retiros es la única forma) → Entregado. La campanita del header (`src/cuenta/Campanita.tsx`) y "Mis compras" comparten los datos (`src/cuenta/compras.ts`), que se actualizan cada minuto y al volver a la pestaña; las vistas se recuerdan en `localStorage`.
@@ -219,3 +221,8 @@ Decidido por Samaco: el checkout de Shopify no puede mostrar el total con el des
 - Tienda Shopify (dominio `*.myshopify.com`) y token de Storefront API.
 - Quién arma la sync Paljet → Shopify y con qué documentación de la API de Paljet.
 - Cómo modelar en Shopify los precios débito/transferencia y cuotas, los kits y los datos de la calculadora (metafields).
+
+## Lanzamiento (17/12/2026)
+
+- **Banners de la home:** diseño "Imagen completa" de `samaco_banner` (en Productos, 1° escritorio 2000×778 y 2° celular 1155×1362; todo el banner es un link a la categoría). Orden: grifería, pisos, sanitarios. Respaldo en `public/banners/lanzamiento/`. Los banners viejos quedaron ocultos en Shopify.
+- **Círculo de Profesionales en "Próximamente":** `CIRCULO_ABIERTO = false` en `src/profesionales/Proximamente.tsx` hace que todas las páginas de `/CPS` muestren esa pantalla. Para abrirlo, pasarlo a `true`.
