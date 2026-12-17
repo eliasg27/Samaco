@@ -1,5 +1,5 @@
 // Política de postventa que se muestra en /ayuda y /arrepentimiento.
-// BORRADOR: Samaco tiene que aprobarla antes de publicarla.
+// Aprobada el 16/12/2026. Cualquier cambio lo tiene que aprobar Samaco.
 export const ARREPENTIMIENTO = [
   'Tenés 10 días corridos para arrepentirte de una compra hecha en la web. Se cuentan desde que recibís el producto.',
   'No hace falta que expliques el motivo y no tiene ningún costo: la devolución corre por nuestra cuenta.',
