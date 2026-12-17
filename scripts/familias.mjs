@@ -35,6 +35,11 @@ const REGLAS = [
   ['Termotanque Sherman Multi Gas de Pie', `^TERMOTANQUE SHERMAN ${N} LTS. MULTI GAS DE PIE$`, (m) => ({ medida: litros(m) })],
   ['Bañera Atuel Blanco', '^BANERA (?:FERRUM )?ATUEL (\\d+X\\d+X\\d+) BLANCO$', (m) => ({ medida: cm(m) })],
   ['Bañera Serena Ferrum', '^BANERA SERENA FERRUM (\\d+X\\d+)$', (m) => ({ medida: cm(m) })],
+  // Liviana o pesada va junto con la medida: el selector tiene un solo grupo de opciones además del color.
+  ['Reja Casal con Marco para Piso', '^REJA CASAL CON MARCO PARA PISO (\\d+)(?: ?X ?\\d+)? (LIV|PES)\\.(CRO|PUL)$',
+    (n, t, a) => ({ medida: `${n} x ${n} cm · ${t === 'LIV' ? 'Liviana' : 'Pesada'}${a === 'PUL' ? ' pulida' : ''}` })],
+  ['Reja Casal para Piso Acero Giratoria', '^REJA CASAL PARA PISO (\\d+X\\d+) ACERO GIRATORIA$', (m) => ({ medida: cm(m) })],
+  ['Reja con Marco para Piso Inox', '^REJA CON MARCO PARA PISO (\\d+)(?:X\\d+)? INOX$', (n) => ({ medida: `${n} x ${n} cm` })],
 ].map(([familia, patron, datos]) => ({ familia, re: new RegExp(patron), datos }));
 
 const CAMPOS = [['familia', 'Familia (agrupa colores y medidas)'], ['color', 'Color'], ['medida', 'Medida']];

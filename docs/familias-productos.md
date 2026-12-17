@@ -7,164 +7,134 @@ Lo genera `node scripts/familias.mjs`.
 
 | Medida | Precio | Código | Nombre en PalJet |
 |---|---|---|---|
-| 140 x 70 cm | $395.130 | 3362 | BANERA SERENA FERRUM 140X70 |
-| 150 x 70 cm | $437.621 | 3363 | BANERA SERENA FERRUM 150X70 |
-| 160 x 70 cm | $444.797 | 3366 | BANERA SERENA FERRUM 160X70 |
+| 140 x 70 cm | $395.130 | 3362 | Bañera Serena Ferrum 140x70 |
+| 150 x 70 cm | $437.621 | 3363 | Bañera Serena Ferrum 150x70 |
+| 160 x 70 cm | $444.797 | 3366 | Bañera Serena Ferrum 160x70 |
 
-## Termotanque Sherman Multi Gas de Pie (2)
+## Reja Casal con Marco para Piso (9)
 
 | Medida | Precio | Código | Nombre en PalJet |
 |---|---|---|---|
-| 80 L | $545.833 | 6798 | TERMOTANQUE SHERMAN 80 Lts. MULTI GAS DE PIE |
-| 120 L | $597.013 | 6799 | TERMOTANQUE SHERMAN 120 Lts. MULTI GAS DE PIE |
+| 10 x 10 cm · Liviana | $14.376 | 5058 | Reja Casal con Marco para Piso 10x10 Liv.cro |
+| 10 x 10 cm · Pesada | $26.053 | 5059 | Reja Casal con Marco para Piso 10 Pes.cro |
+| 12 x 12 cm · Liviana pulida | $15.550 | 5016 | Reja Casal con Marco para Piso 12 x 12 Liv.pul |
+| 12 x 12 cm · Liviana | $17.919 | 5060 | Reja Casal con Marco para Piso 12 Liv.cro |
+| 12 x 12 cm · Pesada | $31.038 | 5061 | Reja Casal con Marco para Piso 12 Pes.cro |
+| 15 x 15 cm · Liviana | $22.593 | 5063 | Reja Casal con Marco para Piso 15 Liv.cro |
+| 15 x 15 cm · Pesada | $44.272 | 5064 | Reja Casal con Marco para Piso 15 Pes.cro |
+| 20 x 20 cm · Liviana | $37.994 | 5066 | Reja Casal con Marco para Piso 20 Liv.cro |
+| 20 x 20 cm · Pesada | $94.647 | 5067 | Reja Casal con Marco para Piso 20 Pes.cro |
+
+## Reja Casal para Piso Acero Giratoria (2)
+
+| Medida | Precio | Código | Nombre en PalJet |
+|---|---|---|---|
+| 10 x 10 cm | $16.405 | 5018 | Reja Casal para Piso 10x10 Acero Giratoria |
+| 12 x 12 cm | $15.728 | 5021 | Reja Casal para Piso 12x12 Acero Giratoria |
+
+## Reja con Marco para Piso Inox (5)
+
+| Medida | Precio | Código | Nombre en PalJet |
+|---|---|---|---|
+| 8 x 8 cm | $7.421 | 5120 | Reja con Marco para Piso 8x8 Inox |
+| 10 x 10 cm | $8.439 | 5115 | Reja con Marco para Piso 10 Inox |
+| 12 x 12 cm | $9.345 | 5116 | Reja con Marco para Piso 12 Inox |
+| 15 x 15 cm | $13.639 | 5117 | Reja con Marco para Piso 15 Inox |
+| 20 x 20 cm | $17.187 | 5118 | Reja con Marco para Piso 20 Inox |
 
 ## Termotanque Rheem Eléctrico de Pie (2)
 
 | Medida | Precio | Código | Nombre en PalJet |
 |---|---|---|---|
-| 125 L | $856.302 | 11483 | TERMOTANQUE RHEEM 125 LITROS ELECTRICO DE PIE |
-| 155 L | $950.704 | 11484 | TERMOTANQUE RHEEM 155 LITROS ELECTRICO DE PIE |
-
-## Termotanque Rheem G/N de Pie (2)
-
-| Medida | Precio | Código | Nombre en PalJet |
-|---|---|---|---|
-| 120 L | $1.090.647 | 11487 | TERMOTANQUE RHEEM 120 Lts. G/N DE PIE |
-| 150 L | $1.178.116 | 11489 | TERMOTANQUE RHEEM 150 Lts. G/N DE PIE |
-
-## Tanque Rotoplas Multicapa c/Flotante (3)
-
-| Medida | Precio | Código | Nombre en PalJet |
-|---|---|---|---|
-| 400 L | $358.146 | 23372 | TANQUE ROTOPLAS MULTICAPA 400L C/FLOTANTE |
-| 600 L | $421.982 | 19041 | TANQUE ROTOPLAS MULTICAPA 600L C/FLOTANTE |
-| 850 L | $615.456 | 25749 | TANQUE ROTOPLAS MULTICAPA 850 LITROS C/FLOTANTE |
+| 125 L | $856.302 | 11483 | Termotanque Rheem 125 Litros Electrico de Pie |
+| 155 L | $950.704 | 11484 | Termotanque Rheem 155 Litros Electrico de Pie |
 
 ## Hidrófugo Sinteplast (4)
 
 | Medida | Precio | Código | Nombre en PalJet |
 |---|---|---|---|
-| 1 kg | $2.921 | 19747 | HIDROFUGO SINTEPLAST 1 KG |
-| 5 kg | $9.489 | 19748 | HIDROFUGO SINTEPLAST 5 KG |
-| 20 kg | $35.511 | 19749 | HIDROFUGO SINTEPLAST 20 KG |
-| 200 kg | $269.305 | 19750 | HIDROFUGO SINTEPLAST 200 KG |
-
-## Ligante Vinílico Sinteplast (2)
-
-| Medida | Precio | Código | Nombre en PalJet |
-|---|---|---|---|
-| 1 L | $9.182 | 19806 | LIGANTE VINILICO SINTEPLAST X 1 LT |
-| 20 L | $152.711 | 19810 | LIGANTE VINILICO SINTEPLAST X 20 LTS |
-
-## Potenciador Sinteplast Látex (3)
-
-| Medida | Precio | Código | Nombre en PalJet |
-|---|---|---|---|
-| 1 L | $18.377 | 19913 | POTENCIADOR SINTEPLAST LATEX X 1 LTS |
-| 5 L | $91.415 | 19811 | POTENCIADOR SINTEPLAST LATEX X 5 LTS |
-| 20 L | $362.708 | 19914 | POTENCIADOR SINTEPLAST LATEX X 20 LTS |
-
-## Infiltración Sinteplast (2)
-
-| Medida | Precio | Código | Nombre en PalJet |
-|---|---|---|---|
-| 5 L | $25.153 | 19815 | INFILTRACION SINTEPLAST X 5 LT |
-| 10 L | $43.448 | 19889 | INFILTRACION SINTEPLAST X 10 LT |
-
-## Membrana Sinteplast de Curado Base Acuosa (2)
-
-| Medida | Precio | Código | Nombre en PalJet |
-|---|---|---|---|
-| 20 L | $142.633 | 19906 | MEMBRANA SINTEPLAST DE CURADO BASE ACUOSA X 20 LTS |
-| 200 L | $1.235.020 | 19907 | MEMBRANA SINTEPLAST DE CURADO BASE ACUOSA X 200 LTS |
+| 1 kg | $2.921 | 19747 | Hidrofugo Sinteplast 1 kg |
+| 5 kg | $9.489 | 19748 | Hidrofugo Sinteplast 5 kg |
+| 20 kg | $35.511 | 19749 | Hidrofugo Sinteplast 20 kg |
+| 200 kg | $269.305 | 19750 | Hidrofugo Sinteplast 200 kg |
 
 ## Pastina Klaukol Porcelanato (26)
 
 | Color | Medida | Precio | Código | Nombre en PalJet |
 |---|---|---|---|---|
-| Arena | 1 kg | $7.974 | 22417 | PASTINA KLAUKOL PORCELANATO ARENA X 1KG |
-| Arena | 5 kg | $34.320 | 22427 | PASTINA KLAUKOL PORCELANATO ARENA X 5KG |
-| Blanco | 1 kg | $7.974 | 22415 | PASTINA KLAUKOL PORCELANATO BLANCO X 1KG |
-| Blanco | 5 kg | $34.320 | 22425 | PASTINA KLAUKOL PORCELANATO BLANCO X 5KG |
-| Cemento | 1 kg | $7.974 | 22441 | PASTINA KLAUKOL PORCELANATO CEMENTO X 1KG |
-| Cemento | 5 kg | $34.320 | 22446 | PASTINA KLAUKOL PORCELANATO CEMENTO X 5KG |
-| Chocolate | 1 kg | $7.974 | 35286 | PASTINA KLAUKOL PORCELANATO CHOCOLATE X 1KG |
-| Chocolate | 5 kg | $34.320 | 35315 | PASTINA KLAUKOL PORCELANATO CHOCOLATE X 5KG |
-| Gris azulado | 1 kg | $7.974 | 22418 | PASTINA KLAUKOL PORCELANATO GRIS AZULADO X 1KG |
-| Gris claro | 1 kg | $7.974 | 22420 | PASTINA KLAUKOL PORCELANATO GRIS CLARO X 1KG |
-| Gris claro | 5 kg | $34.320 | 22430 | PASTINA KLAUKOL PORCELANATO GRIS CLARO X 5KG |
-| Gris plomo | 1 kg | $7.974 | 22419 | PASTINA KLAUKOL PORCELANATO GRIS PLOMO X 1KG |
-| Gris plomo | 5 kg | $34.320 | 22429 | PASTINA KLAUKOL PORCELANATO GRIS PLOMO X 5KG |
-| Marfil | 1 kg | $7.974 | 22423 | PASTINA KLAUKOL PORCELANATO MARFIL X 1KG |
-| Marfil | 5 kg | $34.320 | 22433 | PASTINA KLAUKOL PORCELANATO MARFIL X 5KG |
-| Musgo | 1 kg | $7.974 | 22421 | PASTINA KLAUKOL PORCELANATO MUSGO X 1KG |
-| Musgo | 5 kg | $34.320 | 22431 | PASTINA KLAUKOL PORCELANATO MUSGO X 5KG |
-| Nácar | 1 kg | $7.974 | 35720 | PASTINA KLAUKOL PORCELANATO NACAR X 1KG |
-| Nácar | 5 kg | $34.320 | 35721 | PASTINA KLAUKOL PORCELANATO NACAR X 5KG |
-| Negro | 1 kg | $7.974 | 22424 | PASTINA KLAUKOL PORCELANATO NEGRO X 1KG |
-| Negro | 5 kg | $34.320 | 22434 | PASTINA KLAUKOL PORCELANATO NEGRO X 5KG |
-| Siena | 1 kg | $7.974 | 22416 | PASTINA KLAUKOL PORCELANATO SIENA X 1KG |
-| Terracota | 1 kg | $7.974 | 22422 | PASTINA KLAUKOL PORCELANATO TERRACOTA X 1KG |
-| Terracota | 5 kg | $34.320 | 22432 | PASTINA KLAUKOL PORCELANATO TERRACOTA X 5KG |
-| Visón | 1 kg | $7.974 | 22440 | PASTINA KLAUKOL PORCELANATO VISON X 1KG |
-| Visón | 5 kg | $34.320 | 22444 | PASTINA KLAUKOL PORCELANATO VISON X 5KG |
-
-## Tanque Tinacos Tricapa c/Flot. (5)
-
-| Medida | Precio | Código | Nombre en PalJet |
-|---|---|---|---|
-| 400 L | $210.734 | 24410 | TANQUE TINACOS TRICAPA 400 LTS. C/FLOT. |
-| 600 L | $264.569 | 24411 | TANQUE TINACOS TRICAPA 600 LTS. C/FLOT. |
-| 850 L | $302.420 | 24412 | TANQUE TINACOS TRICAPA 850 LTS. C/FLOT. |
-| 1100 L | $358.261 | 24413 | TANQUE TINACOS TRICAPA 1100 LTS. C/FLOT. |
-| 2750 L | $822.880 | 24414 | TANQUE TINACOS TRICAPA 2750 LTS. C/FLOT. |
+| Arena | 1 kg | $7.974 | 22417 | Pastina Klaukol Porcelanato Arena x 1 kg |
+| Arena | 5 kg | $34.320 | 22427 | Pastina Klaukol Porcelanato Arena x 5 kg |
+| Blanco | 1 kg | $7.974 | 22415 | Pastina Klaukol Porcelanato Blanco x 1 kg |
+| Blanco | 5 kg | $34.320 | 22425 | Pastina Klaukol Porcelanato Blanco x 5 kg |
+| Cemento | 1 kg | $7.974 | 22441 | Pastina Klaukol Porcelanato Cemento x 1 kg |
+| Cemento | 5 kg | $34.320 | 22446 | Pastina Klaukol Porcelanato Cemento x 5 kg |
+| Chocolate | 1 kg | $7.974 | 35286 | Pastina Klaukol Porcelanato Chocolate x 1 kg |
+| Chocolate | 5 kg | $34.320 | 35315 | Pastina Klaukol Porcelanato Chocolate x 5 kg |
+| Gris azulado | 1 kg | $7.974 | 22418 | Pastina Klaukol Porcelanato Gris Azulado x 1 kg |
+| Gris claro | 1 kg | $7.974 | 22420 | Pastina Klaukol Porcelanato Gris Claro x 1 kg |
+| Gris claro | 5 kg | $34.320 | 22430 | Pastina Klaukol Porcelanato Gris Claro x 5 kg |
+| Gris plomo | 1 kg | $7.974 | 22419 | Pastina Klaukol Porcelanato Gris Plomo x 1 kg |
+| Gris plomo | 5 kg | $34.320 | 22429 | Pastina Klaukol Porcelanato Gris Plomo x 5 kg |
+| Marfil | 1 kg | $7.974 | 22423 | Pastina Klaukol Porcelanato Marfil x 1 kg |
+| Marfil | 5 kg | $34.320 | 22433 | Pastina Klaukol Porcelanato Marfil x 5 kg |
+| Musgo | 1 kg | $7.974 | 22421 | Pastina Klaukol Porcelanato Musgo x 1 kg |
+| Musgo | 5 kg | $34.320 | 22431 | Pastina Klaukol Porcelanato Musgo x 5 kg |
+| Nácar | 1 kg | $7.974 | 35720 | Pastina Klaukol Porcelanato Nacar x 1 kg |
+| Nácar | 5 kg | $34.320 | 35721 | Pastina Klaukol Porcelanato Nacar x 5 kg |
+| Negro | 1 kg | $7.974 | 22424 | Pastina Klaukol Porcelanato Negro x 1 kg |
+| Negro | 5 kg | $34.320 | 22434 | Pastina Klaukol Porcelanato Negro x 5 kg |
+| Siena | 1 kg | $7.974 | 22416 | Pastina Klaukol Porcelanato Siena x 1 kg |
+| Terracota | 1 kg | $7.974 | 22422 | Pastina Klaukol Porcelanato Terracota x 1 kg |
+| Terracota | 5 kg | $34.320 | 22432 | Pastina Klaukol Porcelanato Terracota x 5 kg |
+| Visón | 1 kg | $7.974 | 22440 | Pastina Klaukol Porcelanato Vison x 1 kg |
+| Visón | 5 kg | $34.320 | 22444 | Pastina Klaukol Porcelanato Vison x 5 kg |
 
 ## Bañera Atuel Blanco (4)
 
 | Medida | Precio | Código | Nombre en PalJet |
 |---|---|---|---|
-| 140 x 70 x 40 cm | $523.647 | 29808 | BANERA ATUEL 140X70X40 BLANCO |
-| 150 x 70 x 40 cm | $527.332 | 25378 | BANERA FERRUM  ATUEL 150X70X40 BLANCO |
-| 160 x 70 x 40 cm | $602.782 | 29809 | BANERA FERRUM ATUEL 160X70X40 BLANCO |
-| 170 x 75 x 40 cm | $676.200 | 29810 | BANERA FERRUM ATUEL 170X75X40 BLANCO |
+| 140 x 70 x 40 cm | $523.647 | 29808 | Bañera Atuel 140x70x40 Blanco |
+| 150 x 70 x 40 cm | $527.332 | 25378 | Bañera Ferrum Atuel 150x70x40 Blanco |
+| 160 x 70 x 40 cm | $602.782 | 29809 | Bañera Ferrum Atuel 160x70x40 Blanco |
+| 170 x 75 x 40 cm | $676.200 | 29810 | Bañera Ferrum Atuel 170x75x40 Blanco |
 
 ## Pastina Klaukol Impermeable (22)
 
 | Color | Medida | Precio | Código | Nombre en PalJet |
 |---|---|---|---|---|
-| Blenda | 1 kg | $4.839 | 27435 | PASTINA KLAUKOL IMPERMEABLE BLENDA X 1KG |
-| Blenda | 5 kg | $19.467 | 27436 | PASTINA KLAUKOL IMPERMEABLE BLENDA X 5KG |
-| Boreal | 1 kg | $4.839 | 27524 | PASTINA KLAUKOL IMPERMEABLE BOREAL X 1KG |
-| Boreal | 5 kg | $19.467 | 27525 | PASTINA KLAUKOL IMPERMEABLE BOREAL X 5KG |
-| Bruma | 1 kg | $4.839 | 27465 | PASTINA KLAUKOL IMPERMEABLE BRUMA X 1KG |
-| Bruma | 5 kg | $19.467 | 27466 | PASTINA KLAUKOL IMPERMEABLE BRUMA X 5KG |
-| Caoba | 1 kg | $4.839 | 35931 | PASTINA KLAUKOL IMPERMEABLE CAOBA X 1KG |
-| Caoba | 5 kg | $19.467 | 35899 | PASTINA KLAUKOL IMPERMEABLE CAOBA X 5KG |
-| Cobre | 1 kg | $4.839 | 27445 | PASTINA KLAUKOL IMPERMEABLE COBRE X1KG |
-| Cobre | 5 kg | $19.467 | 27446 | PASTINA KLAUKOL IMPERMEABLE COBRE X 5KG |
-| Estaño | 5 kg | $19.467 | 27438 | PASTINA KLAUKOL IMPERMEABLE ESTANO X 5KG |
-| Hulla | 1 kg | $4.839 | 27463 | PASTINA KLAUKOL IMPERMEABLE HULLA X 1KG |
-| Hulla | 5 kg | $19.467 | 27464 | PASTINA KLAUKOL IMPERMEABLE HULLA X 5KG |
-| Mercurio | 1 kg | $4.839 | 27459 | PASTINA KLAUKOL IMPERMEABLE MERCURIO X 1KG |
-| Mercurio | 5 kg | $19.467 | 27460 | PASTINA KLAUKOL IMPERMEABLE MERCURIO X 5KG |
-| Olivina | 1 kg | $4.839 | 27457 | PASTINA KLAUKOL IMPERMEABLE OLIVINA X 1KG |
-| Olivina | 5 kg | $19.467 | 27458 | PASTINA KLAUKOL IMPERMEABLE OLIVINA X 5KG |
-| Ópalo | 1 kg | $4.839 | 27443 | PASTINA KLAUKOL IMPERMEABLE OPALO X 1KG |
-| Ópalo | 5 kg | $19.467 | 27444 | PASTINA KLAUKOL IMPERMEABLE OPALO X 5KG |
-| Talco | 1 kg | $4.839 | 27433 | PASTINA KLAUKOL IMPERMEABLE TALCO X 1KG |
-| Talco | 5 kg | $19.467 | 27434 | PASTINA KLAUKOL IMPERMEABLE TALCO X 5KG |
-| Teja | 1 kg | $4.839 | 27453 | PASTINA KLAUKOL IMPERMEABLE TEJA X 1KG |
+| Blenda | 1 kg | $4.839 | 27435 | Pastina Klaukol Impermeable Blenda x 1 kg |
+| Blenda | 5 kg | $19.467 | 27436 | Pastina Klaukol Impermeable Blenda x 5 kg |
+| Boreal | 1 kg | $4.839 | 27524 | Pastina Klaukol Impermeable Boreal x 1 kg |
+| Boreal | 5 kg | $19.467 | 27525 | Pastina Klaukol Impermeable Boreal x 5 kg |
+| Bruma | 1 kg | $4.839 | 27465 | Pastina Klaukol Impermeable Bruma x 1 kg |
+| Bruma | 5 kg | $19.467 | 27466 | Pastina Klaukol Impermeable Bruma x 5 kg |
+| Caoba | 1 kg | $4.839 | 35931 | Pastina Klaukol Impermeable Caoba x 1 kg |
+| Caoba | 5 kg | $19.467 | 35899 | Pastina Klaukol Impermeable Caoba x 5 kg |
+| Cobre | 1 kg | $4.839 | 27445 | Pastina Klaukol Impermeable Cobre X1 kg |
+| Cobre | 5 kg | $19.467 | 27446 | Pastina Klaukol Impermeable Cobre x 5 kg |
+| Estaño | 5 kg | $19.467 | 27438 | Pastina Klaukol Impermeable Estano x 5 kg |
+| Hulla | 1 kg | $4.839 | 27463 | Pastina Klaukol Impermeable Hulla x 1 kg |
+| Hulla | 5 kg | $19.467 | 27464 | Pastina Klaukol Impermeable Hulla x 5 kg |
+| Mercurio | 1 kg | $4.839 | 27459 | Pastina Klaukol Impermeable Mercurio x 1 kg |
+| Mercurio | 5 kg | $19.467 | 27460 | Pastina Klaukol Impermeable Mercurio x 5 kg |
+| Olivina | 1 kg | $4.839 | 27457 | Pastina Klaukol Impermeable Olivina x 1 kg |
+| Olivina | 5 kg | $19.467 | 27458 | Pastina Klaukol Impermeable Olivina x 5 kg |
+| Ópalo | 1 kg | $4.839 | 27443 | Pastina Klaukol Impermeable Opalo x 1 kg |
+| Ópalo | 5 kg | $19.467 | 27444 | Pastina Klaukol Impermeable Opalo x 5 kg |
+| Talco | 1 kg | $4.839 | 27433 | Pastina Klaukol Impermeable Talco x 1 kg |
+| Talco | 5 kg | $19.467 | 27434 | Pastina Klaukol Impermeable Talco x 5 kg |
+| Teja | 1 kg | $4.839 | 27453 | Pastina Klaukol Impermeable Teja x 1 kg |
 
 ## Tanque Rotoplas Multicapa Flat (2)
 
 | Medida | Precio | Código | Nombre en PalJet |
 |---|---|---|---|
-| 500 L | $492.075 | 29213 | TANQUE ROTOPLAS MULTICAPA FLAT 500 LITROS |
-| 1000 L | $791.524 | 29214 | TANQUE ROTOPLAS MULTICAPA FLAT 1000 LITROS |
+| 500 L | $492.075 | 29213 | Tanque Rotoplas Multicapa Flat 500 Litros |
+| 1000 L | $791.524 | 29214 | Tanque Rotoplas Multicapa Flat 1000 Litros |
 
 ## Pintura Asfáltica Koverpaint (2)
 
 | Medida | Precio | Código | Nombre en PalJet |
 |---|---|---|---|
-| 4 L | $31.870 | 31274 | PINTURA ASFALTICA KOVERPAINT X 4 LITROS |
-| 18 L | $113.630 | 31275 | PINTURA ASFALTICA KOVERPAINT X 18 LITROS |
+| 4 L | $31.870 | 31274 | Pintura Asfaltica Koverpaint x 4 Litros |
+| 18 L | $113.630 | 31275 | Pintura Asfaltica Koverpaint x 18 Litros |
