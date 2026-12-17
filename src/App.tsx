@@ -30,6 +30,7 @@ import { AccesoView } from './profesionales/AccesoView';
 import { PanelView } from './profesionales/PanelView';
 import { EventoView } from './profesionales/EventoView';
 import { CPS_LOGO } from './profesionales/ui';
+import { CIRCULO_ABIERTO, CirculoProximamente } from './profesionales/Proximamente';
 import { CarruselMediosPago } from './financiacion/CarruselMediosPago';
 import { PostventaView } from './postventa/PostventaView';
 import { FinanciacionView } from './financiacion/FinanciacionView';
@@ -2596,15 +2597,17 @@ export default function App() {
           {route.view === 'favoritos'   && <FavoritosView   key="favs"          ctx={ctx} />}
           {route.view === 'pagar'           && <PagarView key="pagar" items={cartItems} />}
           {route.view === 'pagar-resultado' && <ResultadoView key="pagar-res" onPagado={() => setCartItems([])} />}
-          {route.view === 'profesionales' && <CirculoView key="circulo" ir={v => navigateTo(v)} />}
+          {!CIRCULO_ABIERTO && ['profesionales', 'pro-ingresar', 'pro-registro', 'panel', 'evento'].includes(route.view) && !vueltaA &&
+            <CirculoProximamente key="circulo-pronto" volver={() => navigateTo('home')} />}
+          {CIRCULO_ABIERTO && route.view === 'profesionales' && <CirculoView key="circulo" ir={v => navigateTo(v)} />}
           {route.view === 'cuenta'        && <CuentaView key="cuenta" />}
           {route.view === 'ayuda'           && <PostventaView key="ayuda" />}
           {route.view === 'arrepentimiento' && <PostventaView key="arrep" arrepentimiento />}
           {vueltaA && <VueltaCuenta key="vuelta" destino={vueltaA} />}
-          {route.view === 'pro-ingresar' && !vueltaA && <AccesoView  key="acceso"  modo="ingresar" ir={v => navigateTo(v)} />}
-          {route.view === 'pro-registro'  && <AccesoView  key="acceso"  modo="registro" ir={v => navigateTo(v)} />}
-          {route.view === 'panel'         && <PanelView   key="panel"   tab={route.tab} ir={v => navigateTo(v)} />}
-          {route.view === 'evento'        && <EventoView  key={`ev-${route.id}`} id={route.id} ir={v => navigateTo(v)} />}
+          {CIRCULO_ABIERTO && route.view === 'pro-ingresar' && !vueltaA && <AccesoView  key="acceso"  modo="ingresar" ir={v => navigateTo(v)} />}
+          {CIRCULO_ABIERTO && route.view === 'pro-registro'  && <AccesoView  key="acceso"  modo="registro" ir={v => navigateTo(v)} />}
+          {CIRCULO_ABIERTO && route.view === 'panel'         && <PanelView   key="panel"   tab={route.tab} ir={v => navigateTo(v)} />}
+          {CIRCULO_ABIERTO && route.view === 'evento'        && <EventoView  key={`ev-${route.id}`} id={route.id} ir={v => navigateTo(v)} />}
           {route.view === 'not-found'     && <NotFoundView key="404" ctx={ctx} />}
           {route.view === 'product' && !routeProduct && (
             productLoading ? <PagePlaceholder key="prod-loading" /> : <NotFoundView key="404" ctx={ctx} />
