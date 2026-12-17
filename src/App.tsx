@@ -1939,6 +1939,7 @@ const Slider = ({ label, val, set, unit, min, max, step }: { label: string; val:
 function CalculadoraView({ ctx }: { ctx: AppCtx }) {
   const { navigateTo, addToCart } = ctx;
   const { categoria: categoriaPisos, pisos } = usePisos();
+  const { data: categoriasSitio } = useCategories();
   type CalcId = 'hormigon' | 'revoque' | 'pintura' | 'pisos' | 'hierro';
   const [activeCalc, setActiveCalc] = useState<CalcId>('hormigon');
   const [hLargo,   setHLargo]   = useState(5);
@@ -1975,7 +1976,33 @@ function CalculadoraView({ ctx }: { ctx: AppCtx }) {
     { id: 'hierro'   as CalcId, label: 'Hierro',   icon: '🔩' },
   ];
 
-  const categoryForCalc = activeCalc === 'hierro' || activeCalc === 'hormigon' || activeCalc === 'revoque' ? 'Obra Gruesa' : activeCalc === 'pintura' ? 'Pinturas' : categoriaPisos;
+  // Materiales genéricos (sin marca): el catálogo cambia y no siempre está el producto puntual.
+  const materiales: Record<CalcId, { label: string; value: string; hi?: boolean }[]> = {
+    hormigon: [
+      { label: 'Cemento (bolsa de 50 kg)', value: `${resHormigon.cemento} bolsas`, hi: true },
+      { label: 'Arena gruesa', value: `${resHormigon.arena} m³` },
+      { label: 'Piedra / canto rodado', value: `${resHormigon.piedra} m³` },
+    ],
+    revoque: [{ label: 'Mortero para revoque (bolsa de 30 kg)', value: `${resRevoque.bolsas} bolsas`, hi: true }],
+    pintura: [
+      { label: 'Látex exterior (balde de 20 L)', value: `${resPintura.baldes} baldes`, hi: true },
+      { label: 'Fijador sellador (lata de 4 L)', value: `${resPintura.fijador} latas` },
+    ],
+    pisos: [],
+    hierro: [
+      { label: `Barras de hierro Ø${hierroDiametro} mm x 12 m`, value: `${resHierro.barras} barras`, hi: true },
+      { label: 'Peso total', value: `${resHierro.kgTotal} kg` },
+      { label: 'Peso por metro lineal', value: `${resHierro.kgPorMetro} kg` },
+    ],
+  };
+  // Categoría relacionada solo si existe en el menú y tiene productos (useCategories ya oculta las vacías).
+  const BUSCAR_CATEGORIA: Record<CalcId, RegExp> = {
+    hormigon: /cement|hormig/i, revoque: /revoque|mortero|cement/i, pintura: /pintur/i, pisos: /^$/, hierro: /hierro/i,
+  };
+  const categoryForCalc = activeCalc === 'pisos'
+    ? categoriaPisos
+    : aplanarCategorias(categoriasSitio).find(c => BUSCAR_CATEGORIA[activeCalc].test(c.name))?.name;
+  const consultaCalc = waLink(`Hola Samaco! Usé la calculadora y necesito cotizar:\n${materiales[activeCalc].filter(m => m.hi || activeCalc !== 'hierro').map(m => `- ${m.label}: ${m.value}`).join('\n')}`);
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -2056,57 +2083,29 @@ function CalculadoraView({ ctx }: { ctx: AppCtx }) {
               <p className="text-[10px] font-black uppercase tracking-widest text-blue-300 mb-1">Resultado estimado</p>
               <h3 className="text-xl font-black mb-6">Lo que necesitás comprar</h3>
               <div className="space-y-3">
-                {activeCalc === 'hormigon' && <>
-                  <p className="text-xs text-blue-200 opacity-80 mb-4">Volumen total: {resHormigon.volumen} m³</p>
-                  {[
-                    { label:'Cemento Portland 50kg', value:`${resHormigon.cemento} bolsas`, hi: true  },
-                    { label:'Arena gruesa',          value:`${resHormigon.arena} m³`,       hi: false },
-                    { label:'Piedra / Canto rodado', value:`${resHormigon.piedra} m³`,      hi: false },
-                  ].map(({ label, value, hi }) => (
-                    <div key={label} className={`flex justify-between items-center p-3 rounded-xl ${hi ? 'bg-white/20' : 'bg-white/10'}`}>
-                      <span className="text-sm">{label}</span>
-                      <span className={`font-black text-lg ${hi ? 'text-[#E8593C]' : ''}`}>{value}</span>
-                    </div>
-                  ))}
-                </>}
-                {activeCalc === 'revoque' && (
-                  <div className="flex justify-between items-center p-4 rounded-xl bg-white/20">
-                    <span className="text-sm">Weber Pro Revoque 30kg</span>
-                    <span className="font-black text-3xl text-[#E8593C]">{resRevoque.bolsas} <span className="text-base">bolsas</span></span>
+                {activeCalc === 'hormigon' && <p className="text-xs text-blue-200 opacity-80 mb-4">Volumen total: {resHormigon.volumen} m³</p>}
+                {materiales[activeCalc].map(({ label, value, hi }) => (
+                  <div key={label} className={`flex justify-between items-center p-3 rounded-xl ${hi ? 'bg-white/20' : 'bg-white/10'}`}>
+                    <span className="text-sm">{label}</span>
+                    <span className={`font-black text-lg whitespace-nowrap ${hi ? 'text-[#E8593C]' : ''}`}>{value}</span>
                   </div>
-                )}
-                {activeCalc === 'pintura' && <>
-                  {[
-                    { label:'Látex Exterior Tersuave 20L', value:`${resPintura.baldes} baldes`, hi: true  },
-                    { label:'Fijador Consolidante 4L',     value:`${resPintura.fijador} latas`, hi: false },
-                  ].map(({ label, value, hi }) => (
-                    <div key={label} className={`flex justify-between items-center p-3 rounded-xl ${hi ? 'bg-white/20' : 'bg-white/10'}`}>
-                      <span className="text-sm">{label}</span>
-                      <span className={`font-black text-xl ${hi ? 'text-[#E8593C]' : ''}`}>{value}</span>
-                    </div>
-                  ))}
-                  <p className="text-xs text-blue-200 opacity-70">Total: {resPintura.litros} litros de pintura</p>
-                </>}
+                ))}
+                {activeCalc === 'pintura' && <p className="text-xs text-blue-200 opacity-70">Total: {resPintura.litros} litros de pintura</p>}
                 {activeCalc === 'pisos' && <ResultadoPisos superficie={pisoM2} desperdicio={pisoDesperc} pisos={pisos} onAgregar={addToCart} />}
-                {activeCalc === 'hierro' && <>
-                  {[
-                    { label:`Barras Ø${hierroDiametro}mm x12m`, value:`${resHierro.barras} barras`, hi: true  },
-                    { label:'Peso total',                        value:`${resHierro.kgTotal} kg`,    hi: false },
-                    { label:'Peso/metro lineal',                 value:`${resHierro.kgPorMetro} kg`, hi: false },
-                  ].map(({ label, value, hi }) => (
-                    <div key={label} className={`flex justify-between items-center p-3 rounded-xl ${hi ? 'bg-white/20' : 'bg-white/10'}`}>
-                      <span className="text-sm">{label}</span>
-                      <span className={`font-black text-xl ${hi ? 'text-[#E8593C]' : ''}`}>{value}</span>
-                    </div>
-                  ))}
-                </>}
               </div>
             </div>
             <div className="mt-8 space-y-3">
-              <button onClick={() => navigateTo('category', undefined, categoryForCalc)}
-                className="w-full py-3.5 bg-[#E8593C] hover:bg-[#d14a2f] text-white font-black rounded-xl transition-colors text-sm">
-                Ver productos relacionados →
-              </button>
+              {categoryForCalc ? (
+                <Enlace ir={['category', undefined, categoryForCalc]}
+                  className="block w-full py-3.5 bg-[#E8593C] hover:bg-[#d14a2f] text-white font-black rounded-xl transition-colors text-sm text-center">
+                  Ver {categoryForCalc} →
+                </Enlace>
+              ) : (
+                <a href={consultaCalc} target="_blank" rel="noopener noreferrer"
+                  className="block w-full py-3.5 bg-[#E8593C] hover:bg-[#d14a2f] text-white font-black rounded-xl transition-colors text-sm text-center">
+                  Cotizar estos materiales por WhatsApp →
+                </a>
+              )}
               <p className="text-[10px] text-center text-blue-300 opacity-60">* Valores estimativos. Consultá con un técnico para cantidades exactas.</p>
             </div>
           </div>
