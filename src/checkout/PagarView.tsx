@@ -421,7 +421,15 @@ export function ResultadoView({ onPagado }: { onPagado: () => void }) {
       } catch { setR('error'); }
       return;
     }
-    const p = q.get('p');
+    // `p` lleva los datos del comprador: se saca de la dirección enseguida para que no llegue a Google (lib/medicion.ts).
+    // Queda en la sesión, así recargar la página sigue funcionando.
+    let p = q.get('p');
+    try {
+      if (p) {
+        sessionStorage.setItem('samaco_resultado', p);
+        window.history.replaceState(window.history.state, '', window.location.pathname);
+      } else p = sessionStorage.getItem('samaco_resultado');
+    } catch { /* sin sessionStorage: se deja en la dirección */ }
     if (!p) { setR('error'); return; }
     let intentos = 0;
     const consultar = async () => {

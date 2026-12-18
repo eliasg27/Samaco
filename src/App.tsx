@@ -19,6 +19,7 @@ import { cerrarSesion, cuentasDisponibles, destinoLogin, haySesion, iniciarLogin
 import { CPS, parseRoute, paths, Route, VIEW_PATHS } from './routes';
 import { slugify } from './lib/slug';
 import { aplanarCategorias } from './lib/categorias';
+import { medirPagina } from './lib/medicion';
 import { limpiarHtml } from './lib/html';
 import { View, Product, CartItem, Category } from './types';
 import { SelectorOpciones } from './catalogo/Opciones';
@@ -2518,6 +2519,12 @@ export default function App() {
     const t = titles[route.view];
     document.title = t ? `${t} | Samaco` : 'Samaco - Materiales de Construcción | Mendoza';
   }, [route.view, routeCategory?.name, routeMarca?.nombre, routeProduct?.name]);
+
+  // Página vista para Google: con una espera corta, así el título del producto o la categoría ya cargó.
+  useEffect(() => {
+    const t = setTimeout(() => medirPagina(location.pathname), 800);
+    return () => clearTimeout(t);
+  }, [location.pathname]);
 
   const addToCart = (product: Product, qty = 1) => {
     setCartItems(prev => {
