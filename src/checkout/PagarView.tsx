@@ -324,7 +324,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
                 </div>
               </Opcion>
               <Opcion nombre="entrega" valor="envio" elegido={tipoEntrega === 'envio'} onElegir={() => elegirEntrega('envio')}
-                icono={<Truck className="w-5 h-5" />} titulo="Envío a domicilio" detalle="Solo en la provincia de Mendoza">
+                icono={<Truck className="w-5 h-5" />} titulo="Envío a domicilio" detalle="Solo en la provincia de Mendoza · Despacho en 48 hs">
                 <div className="space-y-3 border-t border-blue-100 pt-3">
                   <div className="grid grid-cols-[1fr_96px] gap-2">
                     <input className={campo} placeholder="Calle" aria-label="Calle" autoComplete="address-line1" value={dir.calle} onChange={setD('calle')} onBlur={separarNumero} />

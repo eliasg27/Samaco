@@ -98,7 +98,7 @@ export const TERMINOS: Seccion[] = [
   ] },
   { titulo: 'Entrega', items: [
     'Retiro en sucursal: elegís la sucursal al comprar y te avisamos cuando el pedido está listo. Para retirar, presentá el número de pedido y tu DNI.',
-    'Envío a domicilio: solo dentro de la provincia de Mendoza. El costo se calcula según la dirección y el monto de la compra y se muestra antes de pagar.',
+    'Envío a domicilio: solo dentro de la provincia de Mendoza. El costo se calcula según la dirección y el monto de la compra y se muestra antes de pagar. Lo despachamos dentro de las 48 hs de la compra; si pagás por transferencia, desde que se acredita el pago.',
     'Al recibir el pedido revisalo. Si algo llegó dañado o falta algo, avisanos cuanto antes y no lo instales.',
   ] },
   { titulo: 'Facturación', parrafos: [
