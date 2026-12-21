@@ -2134,7 +2134,7 @@ function SucursalesView({ ctx }: { ctx: AppCtx }) {
         <div className="container mx-auto px-6 max-w-5xl text-center">
           <MapPin className="w-12 h-12 text-[#E8593C] mx-auto mb-5" />
           <h1 className="text-3xl md:text-4xl font-black mb-3">Nuestras sucursales</h1>
-          <p className="text-slate-300 max-w-xl mx-auto">4 puntos de venta en Mendoza. Visitanos, llamanos o escribinos por WhatsApp.</p>
+          <p className="text-slate-300 max-w-xl mx-auto">{SUCURSALES.length} sucursales en Mendoza. Visitanos, llamanos o escribinos por WhatsApp.</p>
         </div>
       </section>
 
