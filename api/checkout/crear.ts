@@ -3,7 +3,7 @@
 // nunca se confía en el precio que manda el navegador.
 // GET /api/checkout/crear?planes=<total> — planes de tarjeta vigentes en Mobbex (para elegir uno cuando hay envío).
 import { randomBytes } from 'node:crypto';
-import { admin, clienteLogueado, respuesta } from '../_lib/shopify.js';
+import { admin, clienteLogueado, respuesta, SE_VENDE } from '../_lib/shopify.js';
 import { crearCheckout, planesDisponibles, sellar } from '../_lib/mobbex.js';
 import { excedido, ipDe } from '../_lib/limite.js';
 import { aAtributos, dniValido, validarFacturacion, type DatosFacturacion } from '../../src/lib/facturacion.js';
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
     for (const [variantId, cantidad] of cantidades) {
       const v = nodes.find((n) => n?.id === variantId);
       if (!v) return respuesta(409, { ok: false, error: 'Un producto del carrito ya no está disponible. Sacalo del carrito para seguir.' });
-      if (v.product.status !== 'ACTIVE') { faltantes.push(`${v.product.title}: ya no está disponible`); continue; }
+      if (!SE_VENDE.includes(v.product.status)) { faltantes.push(`${v.product.title}: ya no está disponible`); continue; }
       // Cerámicos: precio y stock vienen por m²; la cantidad del carrito son cajas enteras.
       const m2 = m2PorCaja(v.product.title, v.product.caja?.value);
       const stock = Math.max(0, Math.floor((v.inventoryQuantity ?? 0) / (m2 ?? 1)));

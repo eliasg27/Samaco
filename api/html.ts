@@ -52,6 +52,8 @@ async function storefront<T>(query: string, variables: Record<string, unknown>):
 
 interface DatosProducto {
   nombre: string; descripcion: string; imagen?: string; marca: string; sku: string; precio: number; disponible: boolean;
+  /** Producto interno de prueba (tag `prueba`): la ficha anda pero no se indexa. */
+  prueba?: boolean;
 }
 
 async function producto(handle: string): Promise<DatosProducto | null> {
@@ -60,20 +62,20 @@ async function producto(handle: string): Promise<DatosProducto | null> {
     return p ? { nombre: p.name, descripcion: p.description, imagen: p.image, marca: p.brand, sku: p.sku, precio: p.price, disponible: p.stock } : null;
   }
   const { product: p } = await storefront<{ product: {
-    title: string; description: string; vendor: string; availableForSale: boolean;
+    title: string; description: string; vendor: string; availableForSale: boolean; tags: string[];
     seo: { title: string | null; description: string | null };
     featuredImage: { url: string } | null;
     variants: { nodes: { sku: string | null; price: { amount: string } }[] };
     caja: { value: string } | null;
   } | null }>(`query($h: String!) { product(handle: $h) {
-      title description vendor availableForSale seo { title description } featuredImage { url }
+      title description vendor availableForSale tags seo { title description } featuredImage { url }
       caja: metafield(namespace: "samaco", key: "m2_por_caja") { value }
       variants(first: 1) { nodes { sku price { amount } } } } }`, { h: handle });
   if (!p) return null;
   return {
     nombre: p.seo.title || p.title, descripcion: p.seo.description || p.description, imagen: p.featuredImage?.url,
     marca: p.vendor, sku: p.variants.nodes[0]?.sku ?? '', precio: precioCaja(Number(p.variants.nodes[0]?.price.amount ?? 0), m2PorCaja(p.title, p.caja?.value) ?? 1),
-    disponible: p.availableForSale,
+    disponible: p.availableForSale, prueba: p.tags.includes('prueba'),
   };
 }
 
@@ -135,7 +137,7 @@ async function metaDe(pathname: string, origen: string): Promise<Meta> {
       const descripcion = recortar(p.descripcion || `${p.nombre}${p.marca ? ` de ${p.marca}` : ''} en Samaco Mendoza.`)
         + (p.precio ? ` Precio ${pesos(p.precio)}.` : '');
       return {
-        status: 200, titulo: `${p.nombre} | ${NOMBRE}`, descripcion: recortar(descripcion, 200), imagen: p.imagen, indexar: true, tipo: 'product',
+        status: 200, titulo: `${p.nombre} | ${NOMBRE}`, descripcion: recortar(descripcion, 200), imagen: p.imagen, indexar: !p.prueba, tipo: 'product',
         jsonLd: [{
           '@context': 'https://schema.org', '@type': 'Product', name: p.nombre, description: recortar(p.descripcion, 500) || undefined,
           image: p.imagen, sku: p.sku || undefined, ...(p.marca ? { brand: { '@type': 'Brand', name: p.marca } } : {}),

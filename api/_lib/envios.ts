@@ -9,7 +9,7 @@ import { enviar, probarConexion } from './correo.js';
 import { borrarNotas, escribirNota, leerNota, listarNotas } from './notas.js';
 import { mailCarrito, mailExtranamos, mailOpinion, SITIO, type Contenido, type ProductoMail } from './plantillas.js';
 import { pagosSinPedido } from './revision.js';
-import { admin } from './shopify.js';
+import { admin, SE_VENDE } from './shopify.js';
 
 const HORA = 3600_000, DIA = 24 * HORA;
 /** Gmail admite unos 500 por día: lo que no entra hoy sale mañana. */
@@ -71,7 +71,7 @@ const CAMPOS_VARIANTE = `id price inventoryQuantity inventoryPolicy inventoryIte
 
 /** Con precio y stock de hoy; null si no se puede comprar. */
 function aProducto(v: Variante | null, cantidad: number): (ProductoMail & { contado: number; id: string }) | null {
-  if (!v?.product || v.product.status !== 'ACTIVE') return null;
+  if (!v?.product || !SE_VENDE.includes(v.product.status)) return null;
   const m2 = m2PorCaja(v.product.title, v.product.caja?.value);
   const stock = Math.floor((v.inventoryQuantity ?? 0) / (m2 ?? 1));
   if (v.inventoryItem.tracked && v.inventoryPolicy === 'DENY' && stock < cantidad) return null;

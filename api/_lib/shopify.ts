@@ -66,5 +66,8 @@ export async function clienteLogueado(authorization: string | null): Promise<{ i
   return c ? { id: c.id, email: c.emailAddress?.emailAddress ?? '' } : null;
 }
 
+/** Estados de producto que se pueden comprar. UNLISTED = no listado: solo por link directo (p. ej. el producto de prueba). */
+export const SE_VENDE = ['ACTIVE', 'UNLISTED'];
+
 export const respuesta = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
