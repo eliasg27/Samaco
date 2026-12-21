@@ -5,7 +5,8 @@ export const SITIO = 'https://samaco-phi.vercel.app'; // Cambiar por el dominio 
 export const LOGO = `${SITIO}/logo-samaco-blanco-mail.png`;
 export const LOGO_CPS = `${SITIO}/cps/cps-horizontal-blanco-mail.png`;
 export const WHATSAPP = '5492617231255'; // Bot de atención de Samaco (mismo que src/contacto.ts).
-export const MAIL_VENTAS = 'ventas@samacoonline.com.ar';
+/** Igual que EMAIL en src/contacto.ts. */
+export const MAIL_VENTAS = 'ecommercesamaco@gmail.com';
 
 export const color = {
   primario: '#1B4F8C',

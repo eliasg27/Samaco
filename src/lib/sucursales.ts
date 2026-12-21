@@ -1,6 +1,6 @@
 // Sucursales de Samaco. Las usan el sitio (página Sucursales, footer) y el checkout propio (dónde retira el cliente;
 // la API valida el id contra esta lista).
-import { WHATSAPP_VISIBLE } from '../contacto.js';
+import { EMAIL, WHATSAPP_VISIBLE } from '../contacto.js';
 
 export const SUCURSALES = [
   {
@@ -9,7 +9,7 @@ export const SUCURSALES = [
     address: 'Ciudad de Mendoza',
     phone: WHATSAPP_VISIBLE,
     hours: 'Lun–Vie 8:00–18:00 / Sáb 8:00–13:00',
-    email: 'central@samacoonline.com.ar',
+    email: EMAIL,
     mapUrl: 'https://maps.app.goo.gl/67mCwa9A3cpLL5P7A',
     icon: '🏢',
     color: 'bg-[#1B4F8C]',
@@ -22,7 +22,7 @@ export const SUCURSALES = [
     address: 'Acceso Sur (lateral este), Carrodilla, Luján de Cuyo',
     phone: WHATSAPP_VISIBLE,
     hours: 'Lun–Vie 8:00–18:00 / Sáb 8:00–13:00',
-    email: 'lujan@samacoonline.com.ar',
+    email: EMAIL,
     mapUrl: 'https://maps.app.goo.gl/MVVnYhWcSxibKigC9',
     icon: '🏗️',
     color: 'bg-emerald-600',
@@ -35,7 +35,7 @@ export const SUCURSALES = [
     address: 'Mayor Drummond, Luján de Cuyo',
     phone: WHATSAPP_VISIBLE,
     hours: 'Lun–Vie 8:00–18:00 / Sáb 9:00–13:00',
-    email: 'instalaciones@samacoonline.com.ar',
+    email: EMAIL,
     mapUrl: 'https://maps.app.goo.gl/U5KZ17fJMqZrybPK8',
     icon: '🔧',
     color: 'bg-[#E8593C]',

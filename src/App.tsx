@@ -44,7 +44,7 @@ import { nombreMarca, type Marca } from './lib/marcas';
 import { useContenido, useLogoMarca, type BaldosaMosaico, type Banner, type Vidriera } from './contenido';
 import { BannerDiseno } from './home/BannerDiseno';
 import { LogosPago } from './financiacion/logos';
-import { WHATSAPP, WHATSAPP_VISIBLE, waLink } from './contacto';
+import { EMAIL, WHATSAPP, WHATSAPP_VISIBLE, waLink } from './contacto';
 
 // ─────────────────────────────────────────────
 // CONSTANTS
@@ -835,7 +835,7 @@ const Footer = ({ navigateTo }: { navigateTo: (v: View, p?: Product, c?: string)
         <h4 className="font-black text-sm uppercase tracking-widest mb-5 text-slate-300">Contacto</h4>
         <ul className="space-y-3 text-sm mb-5">
           <li className="flex items-start gap-2.5 text-slate-400"><Phone className="w-4 h-4 mt-0.5 text-[#E8593C] shrink-0" />{WHATSAPP_VISIBLE} (WhatsApp)</li>
-          <li className="flex items-start gap-2.5 text-slate-400"><Mail  className="w-4 h-4 mt-0.5 text-[#E8593C] shrink-0" />ventas@samacoonline.com.ar</li>
+          <li className="flex items-start gap-2.5 text-slate-400"><Mail  className="w-4 h-4 mt-0.5 text-[#E8593C] shrink-0" /><a href={`mailto:${EMAIL}`} className="hover:text-white transition-colors">{EMAIL}</a></li>
           <li className="flex items-start gap-2.5 text-slate-400"><Clock className="w-4 h-4 mt-0.5 text-[#E8593C] shrink-0" /><span>Lun–Vie 8:00–18:00<br />Sáb 8:00–13:00</span></li>
         </ul>
         <a href={waLink()} target="_blank" rel="noreferrer"

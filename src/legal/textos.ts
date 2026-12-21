@@ -1,6 +1,8 @@
 // Política de privacidad (/privacidad) y Términos y condiciones (/terminos).
 // Datos de la empresa: legajo impositivo 2026 (ARCA / Convenio Multilateral).
 // Borrador del 21/12/2026: cualquier cambio lo tiene que aprobar Samaco.
+import { EMAIL } from '../contacto.js';
+
 // Si cambia algo de lo que hace el sitio (datos que se piden, proveedores, medición, envíos), actualizar acá.
 
 export const EMPRESA = {
@@ -8,7 +10,7 @@ export const EMPRESA = {
   razonSocial: 'Samaco Sociedad Anónima Com. Ind. Construc. y Agr.',
   cuit: '30-55797504-3',
   domicilio: 'Remedios Escalada de San Martín 2197, Ciudad de Mendoza (5500), Mendoza, Argentina',
-  email: 'samaco@samacomendoza.com.ar',
+  email: EMAIL,
 };
 
 export const ACTUALIZADO = '21 de diciembre de 2026';
