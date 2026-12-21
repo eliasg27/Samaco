@@ -14,6 +14,7 @@ import { agruparMarcas } from '../src/lib/marcas.js';
 import { slugify } from '../src/lib/slug.js';
 import { CATEGORIES, PRODUCTS } from '../src/services/mock-data.js';
 import { EVENTOS } from '../src/profesionales/mock-data.js';
+import { redireccionVieja } from './_lib/urls-viejas.js';
 
 const NOMBRE = 'Samaco';
 const TITULO_HOME = 'Samaco - Materiales de Construcción | Mendoza';
@@ -232,6 +233,15 @@ export async function GET(request: Request) {
   const proto = request.headers.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https');
   const origen = `${proto}://${host}`;
   const pathname = (url.searchParams.get('ruta') || '/').replace(/\/+$/, '') || '/';
+
+  // URLs de la web vieja (WooCommerce): 301 a su equivalente (api/_lib/urls-viejas.ts).
+  const vieja = await redireccionVieja(pathname);
+  if (vieja) {
+    return new Response(null, {
+      status: 301,
+      headers: { Location: `${origen}${vieja}`, 'Cache-Control': 'public, max-age=3600, s-maxage=86400' },
+    });
+  }
 
   let m: Meta;
   try {

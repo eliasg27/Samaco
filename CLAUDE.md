@@ -64,6 +64,9 @@ React Router (`BrowserRouter`) + `vercel.json` con rewrite a `index.html`. Todas
 - `/cps` en cualquier combinación de mayúsculas redirige a `/CPS`.
 - Cada vista dentro de `<AnimatePresence>` tiene que tener como raíz un `motion.div`, incluso en estados de carga o vacíos; si no, la transición queda colgada.
 
+- **URLs de la web vieja (WooCommerce):** `/producto/<slug>/`, `/categoria-producto/…`, `/tienda`, `/mi-cuenta`, etc. redirigen con 301 (`api/_lib/urls-viejas.ts`, llamado al principio de `api/html.ts`). La tabla `urls-viejas-datos.ts` sale de `cruce-wordpress.xlsx` (slug viejo → código de PalJet) y no se edita a mano. Con el código va a la ficha si el producto está publicado; si no, a su categoría; un slug desconocido va al producto más parecido o a `/buscar`. Nunca a la home.
+- **Medición (`src/lib/medicion.ts`), solo en `www.samaco.com.ar`:** Tag Manager `GTM-TRWCV5FG` (GA4 `G-VT16FTSM20`), Google Ads `AW-16929487827` y píxel de Meta `1695489058915087`. Las páginas vistas las cuentan solas las etiquetas: no mandarlas a mano. Eventos `view_item`, `add_to_cart`, `begin_checkout` y `purchase` (y sus equivalentes de Meta) con `item_id` = SKU; la compra se guarda al pagar y se mide una vez por número de pedido en `/pagar/resultado`. Sin datos personales. Para ver los eventos en local: `localStorage.samaco_medicion = '1'`. Las verificaciones de Merchant Center y Search Console están en `index.html`: no sacarlas.
+
 ## Cuenta del cliente (`src/cuenta/`, `src/lib/sesion.ts`)
 
 - **Dos entradas separadas en el header:** la personita es la cuenta del cliente (`/cuenta`); el logo CPS es el Círculo. Comparten el mismo login de Shopify (código por mail, sin contraseña, `src/lib/sesion.ts`) y la misma sesión.

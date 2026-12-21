@@ -19,7 +19,7 @@ import { cerrarSesion, cuentasDisponibles, destinoLogin, haySesion, iniciarLogin
 import { CPS, parseRoute, paths, Route, VIEW_PATHS } from './routes';
 import { slugify } from './lib/slug';
 import { aplanarCategorias } from './lib/categorias';
-import { medirPagina } from './lib/medicion';
+import { medirAgregarCarrito, medirPagina, medirVistaProducto } from './lib/medicion';
 import { limpiarHtml } from './lib/html';
 import { View, Product, CartItem, Category } from './types';
 import { SelectorOpciones } from './catalogo/Opciones';
@@ -1666,6 +1666,8 @@ function ProductDetailView({ product, ctx, quantity, setQuantity, activeTab, set
   const imgActual = images[Math.min(activeImg, images.length - 1)];
 
   useEffect(() => setActiveImg(0), [product.id]);
+  // Al cambiar de color o medida también cambia el producto: cada uno cuenta como una vista.
+  useEffect(() => medirVistaProducto(product), [product.id]);
 
   const { data: relacionados } = useRelacionados(product);
 
@@ -2532,6 +2534,7 @@ export default function App() {
       if (existing) return prev.map(i => i.product.id === product.id ? { ...i, quantity: i.quantity + qty } : i);
       return [...prev, { product, quantity: qty }];
     });
+    medirAgregarCarrito(product, qty);
     setCartOpen(true);
   };
 

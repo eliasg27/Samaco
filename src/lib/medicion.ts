@@ -1,22 +1,43 @@
-// Etiqueta de Google (gtag) y píxel de Meta. Van en el código y no pegados en index.html porque la política de seguridad
-// de vercel.json no permite scripts sueltos. Si se suma otro servicio de medición, hay que habilitar sus dominios ahí.
-const ID = 'AW-16929487827';
+// Medición: Google Tag Manager (Analytics GA4, propiedad "Samaco E-commerce"), etiqueta de Google Ads y píxel de Meta.
+// Van en el código y no pegados en index.html porque la política de seguridad de vercel.json no permite scripts sueltos.
+// Si se suma otro servicio de medición, hay que habilitar sus dominios ahí.
+//
+// Páginas vistas: ninguna a mano. GA4 (desde Tag Manager), Google Ads y Meta detectan solos la navegación sin recarga;
+// si se mandaran también acá se contarían dos veces.
+// Datos personales: ningún evento lleva nombre, email, teléfono ni DNI, y las etiquetas no se cargan mientras la
+// dirección tenga datos del pago (/pagar/resultado?p=, que la página saca enseguida) o el código del login (/CPS/acceso).
+import type { Product } from '../types';
+
+const GTM = 'GTM-TRWCV5FG';
+const ADS = 'AW-16929487827';
+const GA4 = 'G-VT16FTSM20';
 const PIXEL_META = '1695489058915087';
 /** Solo se mide el sitio real: ni local ni previews. */
 const DOMINIO = 'www.samaco.com.ar';
 
-type Fbq = ((...args: unknown[]) => void) & { queue: unknown[][]; callMethod?: (...a: unknown[]) => void; loaded?: boolean; version?: string; push?: unknown; };
+type Fbq = ((...args: unknown[]) => void) & { queue: unknown[][]; callMethod?: (...a: unknown[]) => void; loaded?: boolean; version?: string; push?: unknown };
 
 declare global {
-  interface Window { dataLayer?: unknown[]; fbq?: Fbq; _fbq?: Fbq }
+  interface Window { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void; fbq?: Fbq; _fbq?: Fbq }
 }
 
-// gtag necesita el objeto `arguments`, no un array.
+const enSitio = () => window.location.hostname === DOMINIO;
+/** En local o en un preview: `localStorage.samaco_medicion = '1'` muestra en la consola los eventos que se mandarían. */
+const depurar = () => { try { return localStorage.getItem('samaco_medicion') === '1'; } catch { return false; } };
+
+// Una sola función gtag y un solo dataLayer, globales (los usa también Tag Manager). gtag necesita `arguments`.
 function gtag(..._: unknown[]) {
   (window.dataLayer ??= []).push(arguments);
 }
 
-/** Carga el píxel de Meta (lo mismo que su código oficial, sin script suelto) y cuenta la primera página. */
+function cargarScript(src: string) {
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = src;
+  document.head.append(s);
+}
+
+/** Lo mismo que el código oficial del píxel, sin script suelto. Cuenta la primera página. */
 function cargarMeta() {
   const fbq = function (...args: unknown[]) {
     if (fbq.callMethod) fbq.callMethod(...args); else fbq.queue.push(args);
@@ -26,43 +47,102 @@ function cargarMeta() {
   fbq.loaded = true;
   fbq.version = '2.0';
   window.fbq = window._fbq = fbq;
-  const s = document.createElement('script');
-  s.async = true;
-  s.src = 'https://connect.facebook.net/en_US/fbevents.js';
-  document.head.append(s);
+  cargarScript('https://connect.facebook.net/en_US/fbevents.js');
   fbq('init', PIXEL_META);
   fbq('track', 'PageView');
 }
 
 let cargada = false;
-let ultima = '';
+/** Eventos que llegan antes de que carguen las etiquetas (p. ej. la compra en la página del resultado). */
+const pendientes: (() => void)[] = [];
 
-/** Dirección que se informa: en el pago y la cuenta va sin parámetros, que llevan datos del pedido o del ingreso. */
-const direccion = (pathname: string) =>
-  window.location.origin + pathname + (/^\/(pagar|cuenta|cps)/i.test(pathname) ? '' : window.location.search);
-
-/** Informa una página vista. La primera carga la etiqueta y el píxel; las demás son navegación interna, sin recargar. */
+/** Se llama en cada cambio de página: la primera vez carga las etiquetas. */
 export function medirPagina(pathname: string) {
+  if (cargada || !enSitio()) return;
   // /CPS/acceso es la vuelta del login de Shopify: trae el código de ingreso en la URL y redirige enseguida.
-  if (window.location.hostname !== DOMINIO || /\/acceso\/?$/i.test(pathname) || pathname === ultima) return;
-  // Última defensa: si los datos del pago siguen en la dirección, no se mide.
+  if (/\/acceso\/?$/i.test(pathname)) return;
   if (/^\/pagar/i.test(pathname) && new URLSearchParams(window.location.search).has('p')) return;
-  ultima = pathname;
-  const pagina = { page_location: direccion(pathname), page_title: document.title };
-  if (!cargada) {
-    cargada = true;
-    gtag('js', new Date());
-    gtag('set', pagina);
-    gtag('config', ID);
-    const s = document.createElement('script');
-    s.async = true;
-    s.src = `https://www.googletagmanager.com/gtag/js?id=${ID}`;
-    document.head.append(s);
-    cargarMeta();
-    return;
-  }
-  // Sin 'page_view' a mano: la etiqueta ya detecta la navegación interna y se contaría doble.
-  gtag('set', pagina);
-  // Meta tampoco: el píxel cuenta solo cada cambio de dirección (y si se le avisa a mano, lo ignora).
-  // Los datos del pago no le llegan: /pagar/resultado?p= se abre con recarga, sin píxel, y la página los saca de la dirección.
+  cargada = true;
+  window.gtag = gtag;
+  gtag('js', new Date());
+  gtag('config', ADS);
+  cargarScript(`https://www.googletagmanager.com/gtag/js?id=${ADS}`);
+  // Tag Manager: el contenedor ya trae la etiqueta de GA4 (que mide las páginas, también sin recarga).
+  window.dataLayer!.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+  cargarScript(`https://www.googletagmanager.com/gtm.js?id=${GTM}`);
+  cargarMeta();
+  pendientes.splice(0).forEach(f => f());
+}
+
+// ── Eventos de compra ──────────────────────────────────────────────────────
+
+export type MedioPago = 'transferencia' | 'tarjeta' | 'efectivo';
+
+/** Un renglón tal como lo piden GA4 y Meta. `price` es el de la unidad con el descuento que corresponda. */
+export interface ItemMedido {
+  item_id: string; item_name: string; item_brand: string; item_category: string; price: number; quantity: number;
+}
+
+const redondear = (n: number) => Math.round(n * 100) / 100;
+
+/** item_id es el código del producto (SKU de PalJet), igual en todos los eventos. */
+export const itemMedido = (p: Product, quantity: number, price = p.price): ItemMedido => ({
+  item_id: p.sku || p.id, item_name: p.name, item_brand: p.brand, item_category: p.category, price: redondear(price), quantity,
+});
+
+const valorDe = (items: ItemMedido[]) => redondear(items.reduce((a, i) => a + i.price * i.quantity, 0));
+
+const META: Record<string, string> = {
+  view_item: 'ViewContent', add_to_cart: 'AddToCart', begin_checkout: 'InitiateCheckout', purchase: 'Purchase',
+};
+
+function enviar(evento: keyof typeof META, items: ItemMedido[], extra: Record<string, unknown> = {}) {
+  if (!items.length) return;
+  const value = valorDe(items);
+  const ga = { send_to: GA4, currency: 'ARS', value, items, ...extra };
+  const meta = {
+    currency: 'ARS', value, content_type: 'product',
+    content_ids: items.map(i => i.item_id),
+    contents: items.map(i => ({ id: i.item_id, quantity: i.quantity, item_price: i.price })),
+    num_items: items.reduce((a, i) => a + i.quantity, 0),
+  };
+  // El mismo id en el navegador y, si algún día se manda desde el servidor, Meta no lo cuenta dos veces.
+  const idMeta = extra.transaction_id ? { eventID: `compra-${extra.transaction_id}` } : undefined;
+  if (depurar()) console.info('[medición]', evento, ga, META[evento], meta);
+  if (!enSitio()) return;
+  const mandar = () => {
+    window.gtag?.('event', evento, ga);
+    window.fbq?.('track', META[evento], meta, idMeta);
+  };
+  if (cargada) mandar(); else pendientes.push(mandar);
+}
+
+export const medirVistaProducto = (p: Product) => enviar('view_item', [itemMedido(p, 1)]);
+export const medirAgregarCarrito = (p: Product, cantidad: number) => enviar('add_to_cart', [itemMedido(p, cantidad)]);
+export const medirInicioPago = (items: ItemMedido[]) => enviar('begin_checkout', items);
+
+// Compra: los datos se guardan al confirmar el pago (la página del resultado ya no tiene el carrito) y se miden una sola
+// vez por número de pedido, aunque se recargue la confirmación.
+const COMPRA = 'samaco_compra_medir';
+const MEDIDAS = 'samaco_compras_medidas';
+
+export interface CompraMedida { items: ItemMedido[]; shipping: number; payment_type: MedioPago }
+
+/** Antes de ir al pago: qué se está comprando, con el precio de cada producto según el medio elegido. */
+export function guardarCompra(c: CompraMedida) {
+  try { sessionStorage.setItem(COMPRA, JSON.stringify(c)); } catch { /* sin storage: no se mide la compra */ }
+}
+
+/** Con el pedido confirmado (tarjeta aprobada, o transferencia/efectivo creado). value = productos con descuento, sin envío. */
+export function medirCompra(pedido: string) {
+  if (!pedido) return;
+  try {
+    const medidas: string[] = JSON.parse(localStorage.getItem(MEDIDAS) ?? '[]');
+    if (medidas.includes(pedido)) return;
+    const c: CompraMedida | null = JSON.parse(sessionStorage.getItem(COMPRA) ?? 'null');
+    if (!c?.items?.length) return;
+    localStorage.setItem(MEDIDAS, JSON.stringify([...medidas, pedido].slice(-30)));
+    sessionStorage.removeItem(COMPRA);
+    enviar('purchase', c.items, { transaction_id: pedido, shipping: redondear(c.shipping), payment_type: c.payment_type });
+  } catch { /* storage bloqueado: sin medición antes que una compra doble */ }
 }

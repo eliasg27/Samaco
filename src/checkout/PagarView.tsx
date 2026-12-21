@@ -15,6 +15,7 @@ import { fmtM2 } from '../lib/caja';
 import { totalConPlan, type PlanTarjeta } from '../lib/planes';
 import { api, cuentasDisponibles, haySesion, iniciarLogin } from '../lib/sesion';
 import { abrirMobbex } from './mobbex';
+import { guardarCompra, itemMedido, medirCompra, medirInicioPago } from '../lib/medicion';
 
 const fmt = (n: number) => '$' + n.toLocaleString('es-AR');
 const campo = 'w-full bg-white border-2 border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-[#1B4F8C]';
@@ -147,6 +148,9 @@ export function PagarView({ items }: { items: CartItem[] }) {
 
   const lineas = useMemo(() => items.map(i => ({ variantId: i.product.variantId, cantidad: i.quantity })), [items]);
 
+  // Inicio del pago, una vez por visita a /pagar, a precio de lista (todavía no eligió el medio).
+  useEffect(() => { medirInicioPago(items.map(i => itemMedido(i.product, i.quantity))); }, []);
+
   // Si deja la compra por la mitad, Samaco le manda un recordatorio (api/correo.ts). Nunca frena ni demora el pago.
   useEffect(() => {
     if (!lineas.length || !/^\S+@\S+\.[a-z]{2,}$/i.test(cliente.email)) return;
@@ -216,6 +220,11 @@ export function PagarView({ items }: { items: CartItem[] }) {
       });
       if (!json.ok) throw new Error(json.error ?? 'No pudimos iniciar el pago.');
       try { localStorage.setItem('samaco_facturacion', JSON.stringify(fact)); } catch { /* storage bloqueado */ }
+      // Para medir la compra en la confirmación: cada producto al precio que paga (contado o lista), sin el envío.
+      guardarCompra({
+        items: items.map(i => itemMedido(i.product, i.quantity, conDescuento ? i.product.cashPrice : i.product.price)),
+        shipping: costoEntrega, payment_type: medio as MedioCheckout,
+      });
       if (json.pedido) {
         // Transferencia o efectivo: el pedido ya está creado, queda pendiente de pago.
         sessionStorage.setItem('samaco_transferencia', JSON.stringify(json));
@@ -418,6 +427,8 @@ export function ResultadoView({ onPagado }: { onPagado: () => void }) {
         if (!t?.pedido) throw new Error();
         onPagado();
         setR({ estado: 'transferencia', pedido: t.pedido, total: t.total, sucursal: t.sucursal, cuotas: t.instrucciones ?? '', medio: t.medio });
+        // Transferencia o efectivo: la compra cuenta con el pedido confirmado.
+        medirCompra(String(t.pedido));
       } catch { setR('error'); }
       return;
     }
@@ -440,6 +451,8 @@ export function ResultadoView({ onPagado }: { onPagado: () => void }) {
         if ((json.estado === 'pendiente' || json.estado === 'procesando') && ++intentos < 6) return void setTimeout(consultar, 2500);
         // Pendiente con total = Mobbex tiene el pago (ej. en revisión antifraude): se vacía el carrito para que no pague dos veces.
         if (['creado', 'existente', 'procesando'].includes(json.estado) || (json.estado === 'pendiente' && json.total !== undefined)) onPagado();
+        // Tarjeta: la compra cuenta solo con el pago aprobado y el pedido creado (con su número).
+        if ((json.estado === 'creado' || json.estado === 'existente') && json.pedido) medirCompra(String(json.pedido));
         setR(json);
       } catch { setR('error'); }
     };
