@@ -408,6 +408,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
             className="w-full mt-4 py-3.5 bg-[#E8593C] hover:bg-[#d14a2f] disabled:bg-slate-300 text-white font-black rounded-2xl transition-colors">
             {enviando ? 'Procesando…' : medio === 'tarjeta' ? (eligePlan ? 'Cargar tarjeta' : 'Cargar tarjeta y elegir cuotas') : medio ? 'Confirmar pedido' : 'Pagar'}
           </button>
+          <p className="text-[11px] text-slate-500 mt-2 text-center leading-snug">Al confirmar aceptás los <a href="/terminos" target="_blank" rel="noreferrer" className="underline">Términos y condiciones</a> y la <a href="/privacidad" target="_blank" rel="noreferrer" className="underline">Política de privacidad</a>.</p>
         </aside>
       </div>
     </motion.div>

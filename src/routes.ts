@@ -25,6 +25,8 @@ export const paths = {
   cuenta:      () => '/cuenta',
   ayuda:       (pedido?: string) => (pedido ? `/ayuda?pedido=${pedido.replace(/\D/g, '')}` : '/ayuda'),
   arrepentimiento: () => '/arrepentimiento',
+  privacidad:  () => '/privacidad',
+  terminos:    () => '/terminos',
   cps:         () => CPS,
   ingresar:    () => `${CPS}/ingresar`,
   registro:    () => `${CPS}/registro`,
@@ -45,6 +47,8 @@ export const VIEW_PATHS: Partial<Record<View, string>> = {
   'cuenta':        paths.cuenta(),
   'ayuda':         paths.ayuda(),
   'arrepentimiento': paths.arrepentimiento(),
+  'privacidad':    paths.privacidad(),
+  'terminos':      paths.terminos(),
   'profesionales': paths.cps(),
   'pro-ingresar':  paths.ingresar(),
   'pro-registro':  paths.registro(),
@@ -67,6 +71,8 @@ export type Route =
   | { view: 'cuenta' }
   | { view: 'ayuda' }
   | { view: 'arrepentimiento' }
+  | { view: 'privacidad' }
+  | { view: 'terminos' }
   | { view: 'profesionales' }
   | { view: 'pro-ingresar' }
   | { view: 'pro-registro' }
@@ -94,6 +100,8 @@ export function parseRoute(pathname: string): Route {
   if (m('/cuenta', pathname))                   return { view: 'cuenta' };
   if (m('/ayuda', pathname))                    return { view: 'ayuda' };
   if (m('/arrepentimiento', pathname))          return { view: 'arrepentimiento' };
+  if (m('/privacidad', pathname))               return { view: 'privacidad' };
+  if (m('/terminos', pathname))                 return { view: 'terminos' };
   if (m(CPS, pathname))                         return { view: 'profesionales' };
   if (m(`${CPS}/ingresar`, pathname))           return { view: 'pro-ingresar' };
   // Vuelta del login con código de Shopify (Customer Account API): la resuelve la vista de ingreso.

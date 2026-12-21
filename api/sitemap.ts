@@ -12,7 +12,7 @@ const MENU = process.env.VITE_SHOPIFY_MENU_HANDLE ?? 'categorias-sitio';
 // Mismo criterio que src/services/index.ts.
 const conShopify = Boolean(DOMINIO && TOKEN) && process.env.VITE_COMMERCE_PROVIDER !== 'mock';
 
-const FIJAS = ['/', '/categorias', '/marcas', '/financiacion', '/sucursales', '/calculadora', '/ayuda', '/arrepentimiento', '/CPS', '/CPS/registro'];
+const FIJAS = ['/', '/categorias', '/marcas', '/financiacion', '/sucursales', '/calculadora', '/ayuda', '/arrepentimiento', '/privacidad', '/terminos', '/CPS', '/CPS/registro'];
 
 interface Url { ruta: string; lastmod?: string }
 

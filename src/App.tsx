@@ -34,6 +34,7 @@ import { CPS_LOGO } from './profesionales/ui';
 import { CIRCULO_ABIERTO, CirculoProximamente } from './profesionales/Proximamente';
 import { CarruselMediosPago } from './financiacion/CarruselMediosPago';
 import { PostventaView } from './postventa/PostventaView';
+import { LegalView } from './legal/LegalView';
 import { FinanciacionView } from './financiacion/FinanciacionView';
 import { CalculadoraCuotas, sinImpuestosNacionales } from './financiacion/simulador';
 import { conVigencia, descuentoTransferencia } from './financiacion/data';
@@ -845,10 +846,10 @@ const Footer = ({ navigateTo }: { navigateTo: (v: View, p?: Product, c?: string)
     </div>
     <div className="border-t border-white/10">
       <div className="container mx-auto px-6 md:px-8 max-w-7xl py-5 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-500">
-        <p>© {new Date().getFullYear()} Samaco Materiales S.A. — Todos los derechos reservados</p>
+        <p>© {new Date().getFullYear()} Samaco S.A. · CUIT 30-55797504-3 — Todos los derechos reservados</p>
         <div className="flex gap-5 flex-wrap justify-center">
-          <a href="#" className="hover:text-white transition-colors">Política de privacidad</a>
-          <a href="#" className="hover:text-white transition-colors">Términos y condiciones</a>
+          <Enlace ir={['privacidad']} className="hover:text-white transition-colors">Política de privacidad</Enlace>
+          <Enlace ir={['terminos']} className="hover:text-white transition-colors">Términos y condiciones</Enlace>
           <a href="https://autogestion.produccion.gob.ar/consumidores" target="_blank" rel="noreferrer" className="hover:text-white transition-colors">Defensa al consumidor</a>
         </div>
       </div>
@@ -2511,6 +2512,8 @@ export default function App() {
       'cuenta':        'Mi cuenta',
       'ayuda':         'Cambios, devoluciones y garantía',
       'arrepentimiento': 'Botón de arrepentimiento',
+      'privacidad':    'Política de privacidad',
+      'terminos':      'Términos y condiciones',
       'profesionales': 'Círculo de Profesionales',
       'pro-ingresar':  'Ingresar · Círculo de Profesionales',
       'pro-registro':  'Alta · Círculo de Profesionales',
@@ -2612,6 +2615,8 @@ export default function App() {
           {route.view === 'cuenta'        && <CuentaView key="cuenta" />}
           {route.view === 'ayuda'           && <PostventaView key="ayuda" />}
           {route.view === 'arrepentimiento' && <PostventaView key="arrep" arrepentimiento />}
+          {route.view === 'privacidad'      && <LegalView key="privacidad" doc="privacidad" />}
+          {route.view === 'terminos'        && <LegalView key="terminos" doc="terminos" />}
           {vueltaA && <VueltaCuenta key="vuelta" destino={vueltaA} />}
           {CIRCULO_ABIERTO && route.view === 'pro-ingresar' && !vueltaA && <AccesoView  key="acceso"  modo="ingresar" ir={v => navigateTo(v)} />}
           {CIRCULO_ABIERTO && route.view === 'pro-registro'  && <AccesoView  key="acceso"  modo="registro" ir={v => navigateTo(v)} />}
