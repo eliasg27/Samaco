@@ -2,7 +2,7 @@
 
 Front de la tienda online de Samaco (materiales de construcción, Mendoza). React 19 + Vite + Tailwind 4 + Motion.
 
-**Dominio (lanzamiento 17/12/2026):** `www.samaco.com.ar` es el principal (proyecto Vercel `samaco`). `samaco.com.ar`, `samacoonline.com.ar` (la web vieja de WordPress) y sus `www` redirigen ahí; `tienda.samaco.com.ar` también debería redirigir. DNS en Vitanet: solo cambiaron el A de `@` y el `www`; el mail (`mail.*`, MX, TXT) no se toca. Los avisos de stock de Shopify van a `www.samaco.com.ar/api/checkout/webhook` (Shopify no sigue redirecciones: si cambia el dominio, correr `scripts/stock-setup.mjs --aplicar` y borrar los viejos).
+**Dominio (lanzamiento 17/12/2026):** `www.samaco.com.ar` es el principal (proyecto Vercel `samaco`). `samaco.com.ar`, `samacoonline.com.ar` (la web vieja de WordPress) y sus `www` redirigen ahí; `tienda.samaco.com.ar` también debería redirigir. DNS en Vitanet: solo cambiaron el A de `@` y el `www`; el mail (`mail.*`, MX, TXT) no se toca. `samacoonline.com.ar` usa los DNS `ns5`/`ns6.vitanet.com.ar` (158.69.52.77): hasta el 18/12 NIC publicaba una IP vieja de `ns5` que no respondía, Vercel no veía el dominio y no daba el certificado. Ya está resuelto y el certificado se renueva solo. Si vuelve a fallar el https, revisar primero la delegación de `vitanet.com.ar` en NIC. Los avisos de stock de Shopify van a `www.samaco.com.ar/api/checkout/webhook` (Shopify no sigue redirecciones: si cambia el dominio, correr `scripts/stock-setup.mjs --aplicar` y borrar los viejos).
 
 ## Arquitectura objetivo
 
@@ -190,7 +190,8 @@ Shopify no puede mandar el de carrito abandonado porque el pago es propio. Salen
 
 - PalJet manda un producto por cada color y medida. **En Shopify siguen separados** (fusionarlos como variantes rompería el connector); el sitio los junta en una tarjeta por familia ("Desde $…", "Elegir opciones") y la ficha tiene el selector (`src/catalogo/Opciones.tsx`).
 - Los datos son tres metafields de producto: `samaco.familia`, `samaco.color` y `samaco.medida`. Los carga `scripts/familias.mjs` con reglas por nombre: sin opciones solo genera `docs/familias-productos.md`; con `--aplicar` escribe en Shopify. **Correrlo de nuevo cuando entren productos nuevos** y agregar reglas ahí para más familias.
-- Lógica en `src/lib/familia.ts`. Shopify no busca por metafield: los hermanos se buscan por título con las palabras del nombre de la familia (de 3 letras o más), que **tienen que estar en el nombre de todos sus productos** (el script lo controla).
+- Lógica en `src/lib/familia.ts`. Shopify no busca por metafield: los hermanos se buscan por título con las palabras del nombre de la familia (de 3 letras o más), que **tienen que estar en el nombre de todos sus productos** (el script lo controla). La búsqueda respeta acentos y ñ ("banera" no encuentra "Bañera"). Lo que va después de ` · ` en el nombre de la familia no se busca: sirve para separar dos familias con el mismo nombre (ej. `Reja Casal con Marco para Piso · Liviana` y `· Pesada`).
+- Selector: hasta 4 opciones son botones; con más, un desplegable (`MAX_BOTONES` en `Opciones.tsx`).
 - `getProducts` y `searchProducts` devuelven tarjetas agrupadas (`product.grupo`); para la lista sin agrupar, `{ agrupar: false }`. Al carrito, favoritos y pedido siempre va el producto puntual.
 
 ## Filtro "Acabado" y productos relacionados
@@ -227,5 +228,9 @@ Decidido por Samaco: el checkout de Shopify no puede mostrar el total con el des
 
 ## Lanzamiento (17/12/2026)
 
-- **Banners de la home:** diseño "Imagen completa" de `samaco_banner` (en Productos, 1° escritorio 2000×778 y 2° celular 1155×1362; todo el banner es un link a la categoría). Orden: grifería, pisos, sanitarios. Respaldo en `public/banners/lanzamiento/`. Los banners viejos quedaron ocultos en Shopify.
+- **Banners de la home:** diseño "Imagen completa" de `samaco_banner` (en Productos, 1° escritorio 2000×778 y 2° celular 1155×1362; todo el banner es un link a la categoría). Hoy son 5, en este orden: grifería, 9 cuotas, pisos, sanitarios y financiación de diciembre (este último con fin 31/12/2026, "Termina en una fecha"). Respaldo en `public/banners/lanzamiento/` y `BANNERS` (`src/contenido/index.tsx`). Antes de publicar uno de promo, controlar que coincida con la promo vigente de "Promoción de pago". Los banners viejos quedaron ocultos en Shopify.
+- **Calculadora de materiales:** genérica, sin marcas. Solo recomienda productos si la categoría del cálculo tiene productos publicados (se busca por nombre en el menú); si no, ofrece pedir el presupuesto por WhatsApp con la lista calculada.
+- **Política de seguridad (CSP en `vercel.json`):** bloquea cualquier dominio que no esté en la lista, también los de las etiquetas, y no avisa: los datos simplemente no llegan. Al sumar o cambiar una etiqueta, probar en `www.samaco.com.ar` que no haya errores de "Content Security Policy" en la consola. Ojo: `*.analytics.google.com` no incluye `analytics.google.com` (GA4 manda ahí), y el píxel de Meta necesita `www.facebook.com` en `connect-src`, `img-src`, `form-action` y `frame-src`.
+- **Medición, verificado el 21/12 en producción:** GA4 recibe `page_view`, `view_item` y `add_to_cart`, y Meta las páginas vistas. Falta probar `begin_checkout` y `purchase` con un pago real. El contenedor de Tag Manager también manda visitas a otra propiedad, `G-X7PHBY53KY`, que no es la del pedido: definir con quien administra el GTM si se saca.
+- **Probar el build de producción en local:** configuración `build-produccion` de `.claude/launch.json` (puerto 3011, `npm run build` antes). En `npm run dev` React corre en modo estricto y los efectos se ejecutan dos veces, así que los eventos de medición aparecen duplicados: no es un error.
 - **Círculo de Profesionales en "Próximamente":** `CIRCULO_ABIERTO = false` en `src/profesionales/Proximamente.tsx` hace que todas las páginas de `/CPS` muestren esa pantalla. Para abrirlo, pasarlo a `true`.
