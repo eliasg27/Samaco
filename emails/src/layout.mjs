@@ -1,7 +1,7 @@
 // Diseño base de todos los mails: header azul con logo, cuerpo blanco y pie con contacto.
 // Todo con estilos en línea y tablas, que es lo único que respetan Gmail, Outlook y los celulares.
 
-export const SITIO = 'https://samaco-phi.vercel.app'; // Cambiar por el dominio definitivo.
+export const SITIO = 'https://www.samaco.com.ar';
 export const LOGO = `${SITIO}/logo-samaco-blanco-mail.png`;
 export const LOGO_CPS = `${SITIO}/cps/cps-horizontal-blanco-mail.png`;
 export const WHATSAPP = '5492617231255'; // Bot de atención de Samaco (mismo que src/contacto.ts).
@@ -98,7 +98,7 @@ export function layout({ preheader, cuerpo, marca = 'tienda', sitio = SITIO, pie
       </p>
       <p style="${fuente}margin:0;font-size:12px;line-height:1.6;color:${color.suave};">
         Samaco · Materiales para la construcción · Mendoza y San Juan<br>
-        <a href="${sitio}" style="color:${color.suave};">samaco-phi.vercel.app</a>
+        <a href="${sitio}" style="color:${color.suave};">www.samaco.com.ar</a>
       </p>`);
 
   return `<!DOCTYPE html>
