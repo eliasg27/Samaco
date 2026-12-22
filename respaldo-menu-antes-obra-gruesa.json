@@ -1,0 +1,419 @@
+{
+  "id": "gid://shopify/Menu/262087540885",
+  "title": "Categorias sitio",
+  "handle": "categorias-sitio",
+  "items": [
+    {
+      "id": "gid://shopify/MenuItem/660583973013",
+      "title": "Pisos y revestimientos",
+      "type": "COLLECTION",
+      "resourceId": "gid://shopify/Collection/517652611221",
+      "url": "/collections/pisos-y-revestimientos",
+      "tags": [],
+      "items": [
+        {
+          "id": "gid://shopify/MenuItem/660584005781",
+          "title": "Porcelanatos",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517652807829",
+          "url": "/collections/porcelanatos",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584038549",
+          "title": "Cerámicas",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517652775061",
+          "url": "/collections/ceramicas",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584071317",
+          "title": "Revestimientos de pared",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517652840597",
+          "url": "/collections/revestimientos-de-pared",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584104085",
+          "title": "Mallas y mosaicos",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517652709525",
+          "url": "/collections/mallas-y-mosaicos",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584136853",
+          "title": "Pisos flotantes y vinílicos",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517652742293",
+          "url": "/collections/pisos-flotantes",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584169621",
+          "title": "Bordes y piezas para exterior",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517652676757",
+          "url": "/collections/bordes-y-exterior",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584202389",
+          "title": "Perfiles, guardas y zócalos",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517652643989",
+          "url": "/collections/perfiles-guardas-y-zocalos",
+          "tags": [],
+          "items": []
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/MenuItem/660584235157",
+      "title": "Grifería",
+      "type": "COLLECTION",
+      "resourceId": "gid://shopify/Collection/517652873365",
+      "url": "/collections/griferia",
+      "tags": [],
+      "items": [
+        {
+          "id": "gid://shopify/MenuItem/660584267925",
+          "title": "Grifería de lavatorio",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653037205",
+          "url": "/collections/griferia-de-lavatorio",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584300693",
+          "title": "Grifería de ducha y bañera",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653004437",
+          "url": "/collections/griferia-de-ducha",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584333461",
+          "title": "Grifería de bidet",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517652971669",
+          "url": "/collections/griferia-de-bidet",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584366229",
+          "title": "Grifería de cocina",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517652938901",
+          "url": "/collections/griferia-de-cocina",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584398997",
+          "title": "Kits y repuestos de grifería",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517652906133",
+          "url": "/collections/kits-y-repuestos-de-griferia",
+          "tags": [],
+          "items": []
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/MenuItem/660584431765",
+      "title": "Sanitarios",
+      "type": "COLLECTION",
+      "resourceId": "gid://shopify/Collection/517653069973",
+      "url": "/collections/sanitarios",
+      "tags": [],
+      "items": [
+        {
+          "id": "gid://shopify/MenuItem/660584464533",
+          "title": "Inodoros",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653299349",
+          "url": "/collections/inodoros",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584497301",
+          "title": "Bidets",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653266581",
+          "url": "/collections/bidets",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584530069",
+          "title": "Bachas y lavatorios",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653233813",
+          "url": "/collections/bachas-y-lavatorios",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584562837",
+          "title": "Depósitos y accionamientos",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653168277",
+          "url": "/collections/depositos",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584595605",
+          "title": "Asientos y tapas",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653201045",
+          "url": "/collections/asientos-y-tapas",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584628373",
+          "title": "Bañeras, platos y box de ducha",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653135509",
+          "url": "/collections/baneras-y-duchas",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584661141",
+          "title": "Conjuntos de baño",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653102741",
+          "url": "/collections/conjuntos-de-bano",
+          "tags": [],
+          "items": []
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/MenuItem/660584693909",
+      "title": "Baño",
+      "type": "COLLECTION",
+      "resourceId": "gid://shopify/Collection/517653332117",
+      "url": "/collections/bano",
+      "tags": [],
+      "items": [
+        {
+          "id": "gid://shopify/MenuItem/660584726677",
+          "title": "Vanitorys y muebles",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653397653",
+          "url": "/collections/vanitorys-y-muebles",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584759445",
+          "title": "Espejos",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653364885",
+          "url": "/collections/espejos",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584792213",
+          "title": "Accesorios de baño",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653430421",
+          "url": "/collections/accesorios-de-bano",
+          "tags": [],
+          "items": []
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/MenuItem/660584824981",
+      "title": "Cocina",
+      "type": "COLLECTION",
+      "resourceId": "gid://shopify/Collection/517653463189",
+      "url": "/collections/cocina",
+      "tags": [],
+      "items": [
+        {
+          "id": "gid://shopify/MenuItem/660584857749",
+          "title": "Piletas",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653495957",
+          "url": "/collections/piletas",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584890517",
+          "title": "Accesorios para piletas",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653528725",
+          "url": "/collections/accesorios-para-piletas",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584923285",
+          "title": "Anafes, hornos y campanas",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653561493",
+          "url": "/collections/anafes-hornos-y-campanas",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660584956053",
+          "title": "Electrodomésticos",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653594261",
+          "url": "/collections/electrodomesticos",
+          "tags": [],
+          "items": []
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/MenuItem/660584988821",
+      "title": "Instalaciones",
+      "type": "COLLECTION",
+      "resourceId": "gid://shopify/Collection/517653627029",
+      "url": "/collections/instalaciones",
+      "tags": [],
+      "items": [
+        {
+          "id": "gid://shopify/MenuItem/660585021589",
+          "title": "Termotanques",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653659797",
+          "url": "/collections/termotanques",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660585054357",
+          "title": "Calefacción",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653692565",
+          "url": "/collections/calefaccion",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660585087125",
+          "title": "Tanques y cisternas",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653725333",
+          "url": "/collections/tanques",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660585119893",
+          "title": "Bombas de agua",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653758101",
+          "url": "/collections/bombas",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660585152661",
+          "title": "Rejas, válvulas y desagües",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653790869",
+          "url": "/collections/rejas-valvulas-y-desagues",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660585185429",
+          "title": "Caños y conexiones",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653823637",
+          "url": "/collections/canos-y-conexiones",
+          "tags": [],
+          "items": []
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/MenuItem/660585218197",
+      "title": "Construcción",
+      "type": "COLLECTION",
+      "resourceId": "gid://shopify/Collection/517653856405",
+      "url": "/collections/construccion",
+      "tags": [],
+      "items": [
+        {
+          "id": "gid://shopify/MenuItem/660585250965",
+          "title": "Construcción en seco",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653889173",
+          "url": "/collections/construccion-en-seco",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660585283733",
+          "title": "Pastinas",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653921941",
+          "url": "/collections/pastinas",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660585316501",
+          "title": "Membranas e impermeabilizantes",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653954709",
+          "url": "/collections/impermeabilizantes",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660585349269",
+          "title": "Pinturas y enduidos",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517653987477",
+          "url": "/collections/pinturas-y-enduidos",
+          "tags": [],
+          "items": []
+        },
+        {
+          "id": "gid://shopify/MenuItem/660585382037",
+          "title": "Adhesivos, cementos y aditivos",
+          "type": "COLLECTION",
+          "resourceId": "gid://shopify/Collection/517654020245",
+          "url": "/collections/adhesivos-y-cementos",
+          "tags": [],
+          "items": []
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/MenuItem/660585414805",
+      "title": "Ofertas",
+      "type": "COLLECTION",
+      "resourceId": "gid://shopify/Collection/513021837461",
+      "url": "/collections/ofertas",
+      "tags": [],
+      "items": []
+    }
+  ]
+}

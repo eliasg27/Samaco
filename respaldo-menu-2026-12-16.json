@@ -1,0 +1,647 @@
+{
+ "menu": {
+  "id": "gid://shopify/Menu/262087540885",
+  "title": "Categorias sitio",
+  "handle": "categorias-sitio",
+  "items": [
+   {
+    "id": "gid://shopify/MenuItem/658748932245",
+    "title": "Revestimientos",
+    "type": "COLLECTION",
+    "resourceId": "gid://shopify/Collection/513021902997"
+   },
+   {
+    "id": "gid://shopify/MenuItem/658748965013",
+    "title": "Sanitarios",
+    "type": "COLLECTION",
+    "resourceId": "gid://shopify/Collection/513021771925"
+   },
+   {
+    "id": "gid://shopify/MenuItem/658748997781",
+    "title": "Griferia",
+    "type": "COLLECTION",
+    "resourceId": "gid://shopify/Collection/513021804693"
+   },
+   {
+    "id": "gid://shopify/MenuItem/658749030549",
+    "title": "Instalaciones",
+    "type": "COLLECTION",
+    "resourceId": "gid://shopify/Collection/517012193429"
+   },
+   {
+    "id": "gid://shopify/MenuItem/658749063317",
+    "title": "Ofertas",
+    "type": "COLLECTION",
+    "resourceId": "gid://shopify/Collection/513021837461"
+   }
+  ]
+ },
+ "cols": [
+  {
+   "id": "gid://shopify/Collection/512697794709",
+   "handle": "frontpage",
+   "title": "Página de inicio",
+   "ruleSet": null
+  },
+  {
+   "id": "gid://shopify/Collection/513021083797",
+   "handle": "pisos",
+   "title": "Pisos",
+   "ruleSet": null
+  },
+  {
+   "id": "gid://shopify/Collection/513021771925",
+   "handle": "sanitarios",
+   "title": "Sanitarios",
+   "ruleSet": null
+  },
+  {
+   "id": "gid://shopify/Collection/513021804693",
+   "handle": "griferia",
+   "title": "Griferia",
+   "ruleSet": null
+  },
+  {
+   "id": "gid://shopify/Collection/513021837461",
+   "handle": "ofertas",
+   "title": "Ofertas",
+   "ruleSet": null
+  },
+  {
+   "id": "gid://shopify/Collection/513021902997",
+   "handle": "revestiminetos",
+   "title": "Revestimientos",
+   "ruleSet": null
+  },
+  {
+   "id": "gid://shopify/Collection/517012193429",
+   "handle": "instalaciones",
+   "title": "Instalaciones",
+   "ruleSet": null
+  },
+  {
+   "id": "gid://shopify/Collection/517547163797",
+   "handle": "paljet-cat-2375",
+   "title": "Sanitarios",
+   "ruleSet": null
+  },
+  {
+   "id": "gid://shopify/Collection/517547196565",
+   "handle": "paljet-cat-2376",
+   "title": "Inodoros",
+   "ruleSet": null
+  },
+  {
+   "id": "gid://shopify/Collection/517652611221",
+   "handle": "pisos-y-revestimientos",
+   "title": "Pisos y revestimientos",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TYPE"
+     },
+     {
+      "column": "TYPE"
+     },
+     {
+      "column": "TYPE"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517652643989",
+   "handle": "perfiles-guardas-y-zocalos",
+   "title": "Perfiles, guardas y zócalos",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517652676757",
+   "handle": "bordes-y-exterior",
+   "title": "Bordes y piezas para exterior",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517652709525",
+   "handle": "mallas-y-mosaicos",
+   "title": "Mallas y mosaicos",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517652742293",
+   "handle": "pisos-flotantes",
+   "title": "Pisos flotantes y vinílicos",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517652775061",
+   "handle": "ceramicas",
+   "title": "Cerámicas",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517652807829",
+   "handle": "porcelanatos",
+   "title": "Porcelanatos",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517652840597",
+   "handle": "revestimientos-de-pared",
+   "title": "Revestimientos de pared",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517652873365",
+   "handle": "griferia-nueva",
+   "title": "Grifería",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TYPE"
+     },
+     {
+      "column": "TYPE"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517652906133",
+   "handle": "kits-y-repuestos-de-griferia",
+   "title": "Kits y repuestos de grifería",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517652938901",
+   "handle": "griferia-de-cocina",
+   "title": "Grifería de cocina",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517652971669",
+   "handle": "griferia-de-bidet",
+   "title": "Grifería de bidet",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653004437",
+   "handle": "griferia-de-ducha",
+   "title": "Grifería de ducha y bañera",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653037205",
+   "handle": "griferia-de-lavatorio",
+   "title": "Grifería de lavatorio",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653069973",
+   "handle": "sanitarios-nueva",
+   "title": "Sanitarios",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TYPE"
+     },
+     {
+      "column": "TYPE"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653102741",
+   "handle": "conjuntos-de-bano",
+   "title": "Conjuntos de baño",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653135509",
+   "handle": "baneras-y-duchas",
+   "title": "Bañeras, platos y box de ducha",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653168277",
+   "handle": "depositos",
+   "title": "Depósitos y accionamientos",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653201045",
+   "handle": "asientos-y-tapas",
+   "title": "Asientos y tapas",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653233813",
+   "handle": "bachas-y-lavatorios",
+   "title": "Bachas y lavatorios",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653266581",
+   "handle": "bidets",
+   "title": "Bidets",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653299349",
+   "handle": "inodoros",
+   "title": "Inodoros",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653332117",
+   "handle": "bano",
+   "title": "Baño",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TYPE"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653364885",
+   "handle": "espejos",
+   "title": "Espejos",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653397653",
+   "handle": "vanitorys-y-muebles",
+   "title": "Vanitorys y muebles",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653430421",
+   "handle": "accesorios-de-bano",
+   "title": "Accesorios de baño",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653463189",
+   "handle": "cocina",
+   "title": "Cocina",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TYPE"
+     },
+     {
+      "column": "TYPE"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653495957",
+   "handle": "piletas",
+   "title": "Piletas",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653528725",
+   "handle": "accesorios-para-piletas",
+   "title": "Accesorios para piletas",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653561493",
+   "handle": "anafes-hornos-y-campanas",
+   "title": "Anafes, hornos y campanas",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653594261",
+   "handle": "electrodomesticos",
+   "title": "Electrodomésticos",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653627029",
+   "handle": "instalaciones-nueva",
+   "title": "Instalaciones",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TYPE"
+     },
+     {
+      "column": "TYPE"
+     },
+     {
+      "column": "TYPE"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653659797",
+   "handle": "termotanques",
+   "title": "Termotanques",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653692565",
+   "handle": "calefaccion",
+   "title": "Calefacción",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653725333",
+   "handle": "tanques",
+   "title": "Tanques y cisternas",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653758101",
+   "handle": "bombas",
+   "title": "Bombas de agua",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653790869",
+   "handle": "rejas-valvulas-y-desagues",
+   "title": "Rejas, válvulas y desagües",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653823637",
+   "handle": "canos-y-conexiones",
+   "title": "Caños y conexiones",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653856405",
+   "handle": "construccion",
+   "title": "Construcción",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TYPE"
+     },
+     {
+      "column": "TYPE"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653889173",
+   "handle": "construccion-en-seco",
+   "title": "Construcción en seco",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653921941",
+   "handle": "pastinas",
+   "title": "Pastinas",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653954709",
+   "handle": "impermeabilizantes",
+   "title": "Membranas e impermeabilizantes",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517653987477",
+   "handle": "pinturas-y-enduidos",
+   "title": "Pinturas y enduidos",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gid://shopify/Collection/517654020245",
+   "handle": "adhesivos-y-cementos",
+   "title": "Adhesivos, cementos y aditivos",
+   "ruleSet": {
+    "rules": [
+     {
+      "column": "TAG"
+     }
+    ]
+   }
+  }
+ ]
+}

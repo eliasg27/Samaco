@@ -1,0 +1,658 @@
+[
+  {
+    "id": "gid://shopify/Metaobject/637423517845",
+    "handle": "cuotas",
+    "fields": [
+      {
+        "key": "etiqueta",
+        "value": "Todos los días"
+      },
+      {
+        "key": "titulo",
+        "value": "9 Cuotas\nSin Interés"
+      },
+      {
+        "key": "bajada",
+        "value": "Con BNA+, Visa, Mastercard y Naranja X Visa, en todas las líneas de productos. Vigente hasta el {vigencia} o hasta agotar stock."
+      },
+      {
+        "key": "boton",
+        "value": "Ver financiación"
+      },
+      {
+        "key": "destino",
+        "value": "Financiación"
+      },
+      {
+        "key": "imagen",
+        "value": null
+      },
+      {
+        "key": "color_etiqueta",
+        "value": "Azul"
+      },
+      {
+        "key": "vigencia",
+        "value": "Termina en una fecha"
+      },
+      {
+        "key": "fin",
+        "value": "2026-10-31"
+      },
+      {
+        "key": "orden",
+        "value": "1"
+      },
+      {
+        "key": "activo",
+        "value": "false"
+      },
+      {
+        "key": "inicio",
+        "value": null
+      },
+      {
+        "key": "coleccion",
+        "value": null
+      },
+      {
+        "key": "diseno",
+        "value": null
+      },
+      {
+        "key": "promo_numero",
+        "value": null
+      },
+      {
+        "key": "promo_texto",
+        "value": null
+      },
+      {
+        "key": "logos",
+        "value": null
+      },
+      {
+        "key": "productos",
+        "value": null
+      },
+      {
+        "key": "nombres_productos",
+        "value": null
+      }
+    ]
+  },
+  {
+    "id": "gid://shopify/Metaobject/637423583381",
+    "handle": "transferencia",
+    "fields": [
+      {
+        "key": "etiqueta",
+        "value": "15% OFF"
+      },
+      {
+        "key": "titulo",
+        "value": "Pagá con\nTransferencia"
+      },
+      {
+        "key": "bajada",
+        "value": "Comprando en la web: 15% OFF con transferencia bancaria y 10% OFF con débito o crédito en 1 pago. Vigente hasta el {vigencia}."
+      },
+      {
+        "key": "boton",
+        "value": "Ver medios de pago"
+      },
+      {
+        "key": "destino",
+        "value": "Financiación"
+      },
+      {
+        "key": "imagen",
+        "value": null
+      },
+      {
+        "key": "color_etiqueta",
+        "value": "Naranja"
+      },
+      {
+        "key": "vigencia",
+        "value": "Termina en una fecha"
+      },
+      {
+        "key": "fin",
+        "value": "2026-10-31"
+      },
+      {
+        "key": "orden",
+        "value": "2"
+      },
+      {
+        "key": "activo",
+        "value": "false"
+      },
+      {
+        "key": "inicio",
+        "value": null
+      },
+      {
+        "key": "coleccion",
+        "value": null
+      },
+      {
+        "key": "diseno",
+        "value": null
+      },
+      {
+        "key": "promo_numero",
+        "value": null
+      },
+      {
+        "key": "promo_texto",
+        "value": null
+      },
+      {
+        "key": "logos",
+        "value": null
+      },
+      {
+        "key": "productos",
+        "value": null
+      },
+      {
+        "key": "nombres_productos",
+        "value": null
+      }
+    ]
+  },
+  {
+    "id": "gid://shopify/Metaobject/637423648917",
+    "handle": "stock",
+    "fields": [
+      {
+        "key": "etiqueta",
+        "value": "Samaco"
+      },
+      {
+        "key": "titulo",
+        "value": "Stock\nGarantizado"
+      },
+      {
+        "key": "bajada",
+        "value": "Acopio de materiales sin cargo, congelá el precio hoy y retirá cuando necesitás. Entrega en obra con flota propia."
+      },
+      {
+        "key": "boton",
+        "value": "Conocer más"
+      },
+      {
+        "key": "destino",
+        "value": "Sucursales"
+      },
+      {
+        "key": "imagen",
+        "value": null
+      },
+      {
+        "key": "color_etiqueta",
+        "value": "Azul"
+      },
+      {
+        "key": "vigencia",
+        "value": "Se renueva cada mes"
+      },
+      {
+        "key": "fin",
+        "value": null
+      },
+      {
+        "key": "orden",
+        "value": "3"
+      },
+      {
+        "key": "activo",
+        "value": "false"
+      },
+      {
+        "key": "inicio",
+        "value": null
+      },
+      {
+        "key": "coleccion",
+        "value": null
+      },
+      {
+        "key": "diseno",
+        "value": null
+      },
+      {
+        "key": "promo_numero",
+        "value": null
+      },
+      {
+        "key": "promo_texto",
+        "value": null
+      },
+      {
+        "key": "logos",
+        "value": null
+      },
+      {
+        "key": "productos",
+        "value": null
+      },
+      {
+        "key": "nombres_productos",
+        "value": null
+      }
+    ]
+  },
+  {
+    "id": "gid://shopify/Metaobject/662127771797",
+    "handle": "cuotas-2026-11",
+    "fields": [
+      {
+        "key": "etiqueta",
+        "value": "Todos los días"
+      },
+      {
+        "key": "titulo",
+        "value": "9 Cuotas\nSin Interés"
+      },
+      {
+        "key": "bajada",
+        "value": "Con BNA+, Visa y Mastercard, en todas las líneas de productos. Vigente hasta el {vigencia} o hasta agotar stock."
+      },
+      {
+        "key": "boton",
+        "value": "Ver financiación"
+      },
+      {
+        "key": "destino",
+        "value": "Financiación"
+      },
+      {
+        "key": "imagen",
+        "value": null
+      },
+      {
+        "key": "color_etiqueta",
+        "value": "Azul"
+      },
+      {
+        "key": "vigencia",
+        "value": "Se renueva cada mes"
+      },
+      {
+        "key": "fin",
+        "value": null
+      },
+      {
+        "key": "orden",
+        "value": "1"
+      },
+      {
+        "key": "activo",
+        "value": "false"
+      },
+      {
+        "key": "inicio",
+        "value": "2026-11-01"
+      },
+      {
+        "key": "coleccion",
+        "value": null
+      },
+      {
+        "key": "diseno",
+        "value": null
+      },
+      {
+        "key": "promo_numero",
+        "value": null
+      },
+      {
+        "key": "promo_texto",
+        "value": null
+      },
+      {
+        "key": "logos",
+        "value": null
+      },
+      {
+        "key": "productos",
+        "value": null
+      },
+      {
+        "key": "nombres_productos",
+        "value": null
+      }
+    ]
+  },
+  {
+    "id": "gid://shopify/Metaobject/662127837333",
+    "handle": "transferencia-2026-11",
+    "fields": [
+      {
+        "key": "etiqueta",
+        "value": "15% OFF"
+      },
+      {
+        "key": "titulo",
+        "value": "Pagá con\nTransferencia"
+      },
+      {
+        "key": "bajada",
+        "value": "En la web y en sucursales: 15% OFF con transferencia o débito y 10% OFF con crédito en 1 pago. Vigente hasta el {vigencia}."
+      },
+      {
+        "key": "boton",
+        "value": "Ver medios de pago"
+      },
+      {
+        "key": "destino",
+        "value": "Financiación"
+      },
+      {
+        "key": "imagen",
+        "value": null
+      },
+      {
+        "key": "color_etiqueta",
+        "value": "Naranja"
+      },
+      {
+        "key": "vigencia",
+        "value": "Se renueva cada mes"
+      },
+      {
+        "key": "fin",
+        "value": null
+      },
+      {
+        "key": "orden",
+        "value": "2"
+      },
+      {
+        "key": "activo",
+        "value": "false"
+      },
+      {
+        "key": "inicio",
+        "value": "2026-11-01"
+      },
+      {
+        "key": "coleccion",
+        "value": null
+      },
+      {
+        "key": "diseno",
+        "value": null
+      },
+      {
+        "key": "promo_numero",
+        "value": null
+      },
+      {
+        "key": "promo_texto",
+        "value": null
+      },
+      {
+        "key": "logos",
+        "value": null
+      },
+      {
+        "key": "productos",
+        "value": null
+      },
+      {
+        "key": "nombres_productos",
+        "value": null
+      }
+    ]
+  },
+  {
+    "id": "gid://shopify/Metaobject/694523429013",
+    "handle": "lanzamiento-pisos",
+    "fields": [
+      {
+        "key": "etiqueta",
+        "value": null
+      },
+      {
+        "key": "titulo",
+        "value": "Piso nuevo, casa nueva: 9 cuotas sin interés"
+      },
+      {
+        "key": "bajada",
+        "value": null
+      },
+      {
+        "key": "boton",
+        "value": "Ver pisos y revestimientos"
+      },
+      {
+        "key": "destino",
+        "value": "Catálogo"
+      },
+      {
+        "key": "imagen",
+        "value": null
+      },
+      {
+        "key": "color_etiqueta",
+        "value": null
+      },
+      {
+        "key": "vigencia",
+        "value": "Se renueva cada mes"
+      },
+      {
+        "key": "fin",
+        "value": null
+      },
+      {
+        "key": "orden",
+        "value": "2"
+      },
+      {
+        "key": "activo",
+        "value": "true"
+      },
+      {
+        "key": "inicio",
+        "value": null
+      },
+      {
+        "key": "coleccion",
+        "value": "gid://shopify/Collection/517652611221"
+      },
+      {
+        "key": "diseno",
+        "value": "Imagen completa"
+      },
+      {
+        "key": "promo_numero",
+        "value": null
+      },
+      {
+        "key": "promo_texto",
+        "value": null
+      },
+      {
+        "key": "logos",
+        "value": null
+      },
+      {
+        "key": "productos",
+        "value": "[\"gid://shopify/MediaImage/47835102216341\",\"gid://shopify/MediaImage/47835103756437\"]"
+      },
+      {
+        "key": "nombres_productos",
+        "value": null
+      }
+    ]
+  },
+  {
+    "id": "gid://shopify/Metaobject/694523461781",
+    "handle": "lanzamiento-griferia",
+    "fields": [
+      {
+        "key": "etiqueta",
+        "value": null
+      },
+      {
+        "key": "titulo",
+        "value": "Grifería: 15% OFF con transferencia"
+      },
+      {
+        "key": "bajada",
+        "value": null
+      },
+      {
+        "key": "boton",
+        "value": "Ver grifería"
+      },
+      {
+        "key": "destino",
+        "value": "Catálogo"
+      },
+      {
+        "key": "imagen",
+        "value": null
+      },
+      {
+        "key": "color_etiqueta",
+        "value": null
+      },
+      {
+        "key": "vigencia",
+        "value": "Se renueva cada mes"
+      },
+      {
+        "key": "fin",
+        "value": null
+      },
+      {
+        "key": "orden",
+        "value": "1"
+      },
+      {
+        "key": "activo",
+        "value": "true"
+      },
+      {
+        "key": "inicio",
+        "value": null
+      },
+      {
+        "key": "coleccion",
+        "value": "gid://shopify/Collection/517652873365"
+      },
+      {
+        "key": "diseno",
+        "value": "Imagen completa"
+      },
+      {
+        "key": "promo_numero",
+        "value": null
+      },
+      {
+        "key": "promo_texto",
+        "value": null
+      },
+      {
+        "key": "logos",
+        "value": null
+      },
+      {
+        "key": "productos",
+        "value": "[\"gid://shopify/MediaImage/47835104706709\",\"gid://shopify/MediaImage/47835106246805\"]"
+      },
+      {
+        "key": "nombres_productos",
+        "value": null
+      }
+    ]
+  },
+  {
+    "id": "gid://shopify/Metaobject/694523494549",
+    "handle": "lanzamiento-sanitarios",
+    "fields": [
+      {
+        "key": "etiqueta",
+        "value": null
+      },
+      {
+        "key": "titulo",
+        "value": "Estrená baño: 15% OFF con transferencia"
+      },
+      {
+        "key": "bajada",
+        "value": null
+      },
+      {
+        "key": "boton",
+        "value": "Ver sanitarios"
+      },
+      {
+        "key": "destino",
+        "value": "Catálogo"
+      },
+      {
+        "key": "imagen",
+        "value": null
+      },
+      {
+        "key": "color_etiqueta",
+        "value": null
+      },
+      {
+        "key": "vigencia",
+        "value": "Se renueva cada mes"
+      },
+      {
+        "key": "fin",
+        "value": null
+      },
+      {
+        "key": "orden",
+        "value": "3"
+      },
+      {
+        "key": "activo",
+        "value": "true"
+      },
+      {
+        "key": "inicio",
+        "value": null
+      },
+      {
+        "key": "coleccion",
+        "value": "gid://shopify/Collection/517653069973"
+      },
+      {
+        "key": "diseno",
+        "value": "Imagen completa"
+      },
+      {
+        "key": "promo_numero",
+        "value": null
+      },
+      {
+        "key": "promo_texto",
+        "value": null
+      },
+      {
+        "key": "logos",
+        "value": null
+      },
+      {
+        "key": "productos",
+        "value": "[\"gid://shopify/MediaImage/47835107852437\",\"gid://shopify/MediaImage/47835109490837\"]"
+      },
+      {
+        "key": "nombres_productos",
+        "value": null
+      }
+    ]
+  }
+]

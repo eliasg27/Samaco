@@ -1,0 +1,135 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "samaco",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "samaco-mock",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3005",
+        "--strictPort"
+      ],
+      "env": {
+        "VITE_COMMERCE_PROVIDER": "mock"
+      },
+      "port": 3005
+    },
+    {
+      "name": "checkout-propio",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "../samaco-checkout-propio",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3006",
+        "--strictPort"
+      ],
+      "port": 3006,
+      "env": {
+        "CHECKOUT_ORIGEN": "https://samaco-946ei4qw5-elias-1325s-projects.vercel.app"
+      }
+    },
+    {
+      "name": "checkout-propio-mock",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "../samaco-checkout-propio",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3007",
+        "--strictPort"
+      ],
+      "env": {
+        "VITE_COMMERCE_PROVIDER": "mock"
+      },
+      "port": 3007
+    },
+    {
+      "name": "circulo-demo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3008",
+        "--strictPort"
+      ],
+      "env": {
+        "VITE_COMMERCE_PROVIDER": "mock",
+        "VITE_CPS_PROVIDER": "mock"
+      },
+      "port": 3008
+    },
+    {
+      "name": "banners",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3009",
+        "--strictPort"
+      ],
+      "env": {
+        "SHOPIFY_CLIENT_SECRET": "sin-contenido"
+      },
+      "port": 3009
+    },
+    {
+      "name": "lanzamiento",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "../samaco-checkout-propio",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3010",
+        "--strictPort"
+      ],
+      "port": 3010,
+      "env": {
+        "CHECKOUT_ORIGEN": "https://samaco-946ei4qw5-elias-1325s-projects.vercel.app",
+        "SHOPIFY_CLIENT_SECRET": "sin-contenido"
+      }
+    },
+    {
+      "name": "build-produccion",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "../samaco-checkout-propio",
+        "exec",
+        "--",
+        "vite",
+        "preview",
+        "../samaco-checkout-propio",
+        "--port",
+        "3011",
+        "--strictPort"
+      ],
+      "port": 3011
+    }
+  ]
+}
