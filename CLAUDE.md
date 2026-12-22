@@ -201,6 +201,11 @@ Shopify no puede mandar el de carrito abandonado porque el pago es propio. Salen
 - **Acabado** (`src/lib/acabado.ts`): se lee del nombre según la subcategoría (metal en grifería, color en sanitarios). El filtro aparece solo donde hay al menos dos y la mayoría de los nombres lo dice; en pisos no, porque 7 de cada 10 porcelanatos no aclaran si son pulidos.
 - **Relacionados de la ficha** (`src/lib/relacionados.ts`): "Completá tu compra" (qué subcategoría completa a cuál, en `COMPLEMENTOS`; prioriza misma línea, marca y acabado) y "Productos similares" (mismo tipo y precio parecido). Los complementarios cargados a mano en la app Search & Discovery de Shopify van primero. Usan el tag `sub:…` del producto.
 
+## Orden de los productos
+
+- **Orden comercial** según el análisis de competidores de `docs/orden-productos.md` (Victor Gullo, Hipercerámico, Easy, Blaisten): marca líder, líneas que se buscan por nombre, stock, precio de entrada/medio; complementos y tornillería al final.
+- `scripts/orden-productos.mjs` (sin opciones solo genera `docs/orden-productos-lista.md`; con `--aplicar` pone las colecciones en **orden manual** y carga el metafield `samaco.orden`, que ordena el catálogo completo en `shopify.ts`). Las categorías salen en el orden manual de su colección. **Correrlo de nuevo cuando se activen productos** (lo nuevo queda al final).
+
 ## Checkout propio (Mobbex) — reemplaza al de Shopify (2026-12-15)
 
 Decidido por Samaco: el checkout de Shopify no puede mostrar el total con el descuento/interés de cada plan de cuotas de Mobbex, así que el pago es propio. **Esto reemplaza la regla anterior de "checkout de Shopify intocable".** Shopify sigue siendo catálogo, precios, stock y registro de pedidos.
