@@ -67,6 +67,7 @@ const LIST_FIELDS = /* GraphQL */ `
     familia:      metafield(namespace: "samaco", key: "familia")         { value }
     color:        metafield(namespace: "samaco", key: "color")           { value }
     medida:       metafield(namespace: "samaco", key: "medida")          { value }
+    orden:        metafield(namespace: "samaco", key: "orden")           { value }
     installments: metafield(namespace: "samaco", key: "cuotas")          { value }
   }
 `;
@@ -96,6 +97,7 @@ interface ShopifyProduct {
   familia: { value: string } | null;
   color: { value: string } | null;
   medida: { value: string } | null;
+  orden: { value: string } | null;
   installments: { value: string } | null;
   // Solo con PRODUCT_FIELDS:
   description?: string;
@@ -143,6 +145,7 @@ function toProduct(p: ShopifyProduct): Product {
     familia: p.familia?.value || undefined,
     color: p.color?.value || undefined,
     medida: p.medida?.value || undefined,
+    orden: p.orden?.value ? Number(p.orden.value) : undefined,
     brand: p.vendor,
     category: p.productType,
     sub: p.tags.find(t => t.startsWith('sub:'))?.slice(4),
@@ -351,15 +354,18 @@ export const shopifyCommerce: CommerceService = {
     const { limit } = filter;
     // Las búsquedas de Shopify son aproximadas: se vuelve a controlar acá.
     const sirve = (p: Product) => (!filter.vendors || filter.vendors.includes(p.brand)) && (!filter.featured || p.isFeatured === true);
+    // Fuera de una categoría, el orden comercial lo da samaco.orden (scripts/orden-productos.mjs); sin número, al final.
+    // Las categorías no lo necesitan: Shopify ya las devuelve en el orden manual de cada colección.
+    const ordenar = (lista: Product[]) => filter.category ? lista : [...lista].sort((x, y) => (x.orden ?? Infinity) - (y.orden ?? Infinity));
     const traer = (tanda: PedirTanda) => {
       if (!limit) {
         return traerTodo(tanda, lista => {
-          const ok = lista.filter(sirve);
+          const ok = ordenar(lista.filter(sirve));
           return filter.agrupar === false ? ok : agruparFamilias(ok);
         }, onParcial);
       }
       const n = Math.min(limit, MAX_PAGE);
-      const pedir = async (cuantos: number) => (await primeros(tanda)(cuantos)).filter(sirve);
+      const pedir = async (cuantos: number) => ordenar((await primeros(tanda)(cuantos)).filter(sirve));
       return filter.agrupar === false ? pedir(n) : enTarjetas(pedir, n, () => true, filter.featured);
     };
 
