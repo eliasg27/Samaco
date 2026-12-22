@@ -64,6 +64,7 @@ const PRODUCT_FIELDS = /* GraphQL */ `
     familia:      metafield(namespace: "samaco", key: "familia")         { value }
     color:        metafield(namespace: "samaco", key: "color")           { value }
     medida:       metafield(namespace: "samaco", key: "medida")          { value }
+    orden:        metafield(namespace: "samaco", key: "orden")           { value }
     installments: metafield(namespace: "samaco", key: "cuotas")          { value }
     features:     metafield(namespace: "samaco", key: "caracteristicas") { value }
     specs:        metafield(namespace: "samaco", key: "especificaciones") { value }
@@ -84,6 +85,7 @@ interface ShopifyProduct {
   familia: { value: string } | null;
   color: { value: string } | null;
   medida: { value: string } | null;
+  orden: { value: string } | null;
   installments: { value: string } | null;
   features: { value: string } | null;
   specs: { value: string } | null;
@@ -127,6 +129,7 @@ function toProduct(p: ShopifyProduct): Product {
     familia: p.familia?.value || undefined,
     color: p.color?.value || undefined,
     medida: p.medida?.value || undefined,
+    orden: p.orden?.value ? Number(p.orden.value) : undefined,
     brand: p.vendor,
     category: p.productType,
     price,
@@ -294,7 +297,10 @@ export const shopifyCommerce: CommerceService = {
       });
     }
 
-    return traer(first => productsQuery(tagQuery, first));
+    // Catálogo completo: el orden comercial lo da samaco.orden (scripts/orden-productos.mjs); sin número, al final.
+    // Las categorías no lo necesitan: Shopify ya las devuelve en el orden manual de cada colección.
+    const porOrden = (a: Product, b: Product) => (a.orden ?? Infinity) - (b.orden ?? Infinity);
+    return traer(async first => (await productsQuery(tagQuery, first)).sort(porOrden));
   },
 
   getFamilia,

@@ -16,6 +16,8 @@ export interface Product {
   familia?: string;
   color?: string;
   medida?: string;
+  /** Posición en el catálogo completo (metafield samaco.orden, lo carga scripts/orden-productos.mjs). */
+  orden?: number;
   /** Solo en la tarjeta que representa a varios productos de una familia. */
   grupo?: { colores: string[]; medidas: string[]; desde: boolean };
   listPrice: number;

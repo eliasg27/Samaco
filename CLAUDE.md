@@ -141,6 +141,11 @@ Plantillas de Shopify (compra, retiro, envío, cancelación, reembolso, carrito 
 - Lógica en `src/lib/familia.ts`. Shopify no busca por metafield: los hermanos se buscan por título con las palabras del nombre de la familia (de 3 letras o más), que **tienen que estar en el nombre de todos sus productos** (el script lo controla).
 - `getProducts` y `searchProducts` devuelven tarjetas agrupadas (`product.grupo`); para la lista sin agrupar, `{ agrupar: false }`. Al carrito, favoritos y pedido siempre va el producto puntual.
 
+## Orden de los productos
+
+- **Orden comercial** según el análisis de competidores de `docs/orden-productos.md` (Victor Gullo, Hipercerámico, Easy, Blaisten): marca líder, líneas que se buscan por nombre, stock, precio de entrada/medio; complementos y tornillería al final.
+- `scripts/orden-productos.mjs` (sin opciones solo genera `docs/orden-productos-lista.md`; con `--aplicar` pone las colecciones en **orden manual** y carga el metafield `samaco.orden`, que ordena el catálogo completo en `shopify.ts`). Las categorías salen en el orden manual de su colección. **Correrlo de nuevo cuando se activen productos** (lo nuevo queda al final).
+
 ## Checkout propio (Mobbex) — reemplaza al de Shopify (2026-12-15)
 
 Decidido por Samaco: el checkout de Shopify no puede mostrar el total con el descuento/interés de cada plan de cuotas de Mobbex, así que el pago es propio. **Esto reemplaza la regla anterior de "checkout de Shopify intocable".** Shopify sigue siendo catálogo, precios, stock y registro de pedidos.
