@@ -1,7 +1,7 @@
 // Logos de bancos y tarjetas (public/pagos, normalizados a 96px de alto y fondo transparente).
 // Se muestran siempre dentro del mismo "chip" blanco para que convivan logos de proporciones muy distintas.
 
-const LOGOS: Record<string, { src: string; alt: string }> = {
+export const LOGOS: Record<string, { src: string; alt: string }> = {
   'BNA+':                         { src: '/pagos/bna.webp',        alt: 'BNA+' },
   'Banco Nación':                 { src: '/pagos/bna.webp',        alt: 'Banco Nación' },
   'Visa':                         { src: '/pagos/visa.webp',       alt: 'Visa' },

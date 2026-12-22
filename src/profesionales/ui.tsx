@@ -36,10 +36,10 @@ const mes        = new Intl.DateTimeFormat('es-AR', { month: 'short' });
 export const formatoFecha = (iso: string) => fechaLarga.format(new Date(iso));
 export const formatoHora  = (iso: string) => hora.format(new Date(iso));
 
-/** Asesores comerciales por sede. TODO: reemplazar por los contactos reales de Samaco. */
-export const ASESORES: Record<Sede, { nombre: string; whatsapp: string; email: string }> = {
-  'mendoza':  { nombre: 'Asesor/a de profesionales Mendoza',  whatsapp: WHATSAPP, email: 'profesionales@samacoonline.com.ar' },
-  'san-juan': { nombre: 'Asesor/a de profesionales San Juan', whatsapp: WHATSAPP, email: 'profesionales.sj@samacoonline.com.ar' },
+/** Contacto por sede: hoy, el WhatsApp general. Cuando Samaco pase los asesores, cargar nombre, WhatsApp y email. */
+export const ASESORES: Record<Sede, { nombre: string; whatsapp: string; email?: string }> = {
+  'mendoza':  { nombre: 'Equipo Samaco', whatsapp: WHATSAPP },
+  'san-juan': { nombre: 'Equipo Samaco', whatsapp: WHATSAPP },
 };
 
 export function SedeFiltro({ value, onChange }: { value: Sede | 'todas'; onChange: (s: Sede | 'todas') => void }) {
@@ -56,14 +56,35 @@ export function SedeFiltro({ value, onChange }: { value: Sede | 'todas'; onChang
   );
 }
 
-const ICONOS_BENEFICIO = { percent: Percent, calendar: CalendarDays, user: UserCheck, truck: Truck, book: BookOpen, award: Award };
+const ICONOS_BENEFICIO = { percent: Percent, calendar: CalendarDays, user: UserCheck, truck: Truck, book: BookOpen, award: Award, users: Users };
+
+export const Proximamente = () => (
+  <span className="inline-block bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-1 rounded-full uppercase tracking-wider">Próximamente</span>
+);
+
+/** Reemplaza el contenido de una sección que todavía no está habilitada (ver disponible.ts). */
+export function SeccionProximamente({ titulo, texto, icono: Icon }: { titulo: string; texto: string; icono: typeof Users }) {
+  return (
+    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm px-6 py-14 text-center">
+      <div className="w-12 h-12 mx-auto rounded-xl bg-[#1B4F8C]/10 flex items-center justify-center mb-4">
+        <Icon className="w-6 h-6 text-[#1B4F8C]" />
+      </div>
+      <Proximamente />
+      <h2 className="text-xl font-black text-slate-800 mt-3 mb-1.5">{titulo}</h2>
+      <p className="text-sm text-slate-500 leading-relaxed max-w-md mx-auto">{texto}</p>
+    </div>
+  );
+}
 
 export function BeneficioCard({ beneficio }: { beneficio: Beneficio }) {
   const Icon = ICONOS_BENEFICIO[beneficio.icono];
   return (
     <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
-      <div className="w-11 h-11 rounded-xl bg-[#1B4F8C]/10 flex items-center justify-center mb-4">
-        <Icon className="w-5 h-5 text-[#1B4F8C]" />
+      <div className="flex items-start justify-between gap-3 mb-4">
+        <div className="w-11 h-11 rounded-xl bg-[#1B4F8C]/10 flex items-center justify-center">
+          <Icon className="w-5 h-5 text-[#1B4F8C]" />
+        </div>
+        {beneficio.proximamente && <Proximamente />}
       </div>
       <h3 className="font-black text-slate-800 mb-1.5">{beneficio.titulo}</h3>
       <p className="text-sm text-slate-500 leading-relaxed">{beneficio.descripcion}</p>

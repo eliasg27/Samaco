@@ -64,13 +64,23 @@ Plantillas en `emails/cps/`. Los datos van como `{{variable}}` (la lista de cada
 
 | Archivo | Cuándo | Para quién |
 |---|---|---|
+| `cps-invitacion.html` | Una sola vez, después de importar la base como aprobada (ver abajo) | Miembros actuales |
 | `cps-solicitud-recibida.html` | Al enviar el formulario de alta | Profesional |
 | `interno-cps-nueva-solicitud.html` | Al enviar el formulario de alta | Asesor/a de la sede elegida |
 | `cps-membresia-aprobada.html` | Samaco aprueba la solicitud | Profesional |
 | `cps-solicitud-no-aprobada.html` | Samaco rechaza la solicitud | Profesional |
 | `cps-inscripcion-evento.html` | Se inscribe a un evento | Profesional |
 
-**Todavía no se envían.** El Círculo corre en modo demo (`src/profesionales/mock.ts`, guarda en el navegador). Para mandarlos hace falta que las altas se guarden en serio y un servicio de envío. Opciones:
+### Invitar a la base actual
+
+1. Exportar la planilla a **CSV** y guardarla **fuera del repo** (tiene datos personales).
+2. `node scripts/cps-importar.mjs "C:/ruta/base.csv"` solo lee y muestra qué haría.
+3. Con el OK de Samaco: agregar `--aplicar --estado=aprobado`. Crea la cuenta de cada miembro en Shopify, sin mandar ningún mail.
+4. Publicar el sitio, probar el ingreso con una cuenta propia y recién ahí enviar `cps-invitacion.html`.
+
+El importador nunca toca a quien ya tiene una solicitud, y no activa la aparición en el directorio.
+
+**Todavía no se envían.** Las altas ya se guardan en Shopify; falta un servicio de envío con el dominio de Samaco verificado. Opciones:
 
 - **Shopify + Flow:** el alta crea un cliente con tag `cps-pendiente`. Flow avisa al asesor (email interno).
   - Contra: Flow no manda mails a clientes sin consentimiento de marketing, así que los mails al profesional quedan limitados.

@@ -3,7 +3,7 @@ import { View } from '../types';
 import {
   CINTA, LEGAL, MEDIOS_PAGO, MedioPago, PROMO_DESTACADA, PromoDestacada, Vigencia, estaVigente,
 } from '../financiacion/data';
-import { IMAGENES_BANNER, claveMarca } from './opciones';
+import { type DisenoBanner, PRODUCTOS_BANNER, claveMarca } from './opciones';
 import { LOGOS_MARCAS } from './marcas';
 export { imagenBannerPorDefecto } from './opciones';
 
@@ -22,8 +22,20 @@ export interface Banner {
   bajada: string;
   boton: string;
   destino: View;
+  /** Nombre de la categoría tal como está en el menú del sitio. Si está, el botón lleva ahí y no a `destino`. */
+  categoria?: string;
   imagen: string;
   colorEtiqueta: string;
+  /** Sin diseño = foto de fondo con el texto encima. Con diseño no se usan etiqueta, imagen ni colorEtiqueta. */
+  diseno?: DisenoBanner;
+  /** El número o descuento grande. Ej: "9", "15% OFF". */
+  promoNumero?: string;
+  /** Lo que acompaña a promoNumero. Ej: "con transferencia". */
+  promoTexto?: string;
+  /** Tarjetas o marcas (hasta 3). */
+  logos?: string[];
+  /** Productos recortados (PNG/WebP sin fondo) o, en el diseño de pisos, las piezas. */
+  productos?: { imagen: string; nombre?: string }[];
   vigencia: Vigencia;
   /** Fecha desde la que se muestra (YYYY-MM-DD). */
   desde?: string;
@@ -82,19 +94,24 @@ export interface Contenido {
 
 export const BANNERS: Banner[] = [
   {
-    id: 'cuotas', etiqueta: 'Todos los días', titulo: '9 Cuotas\nSin Interés',
-    bajada: 'Con BNA+, Visa, Mastercard y Naranja X Visa, en todas las líneas de productos. Vigente hasta el {vigencia} o hasta agotar stock.',
-    boton: 'Ver financiación', destino: 'financiacion', imagen: IMAGENES_BANNER[0], colorEtiqueta: '#1B4F8C', vigencia: 'mensual',
+    id: 'financiacion', diseno: 'numero', promoNumero: '9', titulo: 'Cuotas\nsin interés', bajada: 'En todos los productos, todos los días',
+    logos: ['BNA+', 'Visa', 'Mastercard'], productos: PRODUCTOS_BANNER.numero, boton: 'Ver financiación', destino: 'financiacion',
+    etiqueta: '', imagen: '', colorEtiqueta: '', vigencia: 'mensual',
   },
   {
-    id: 'transferencia', etiqueta: '15% OFF', titulo: 'Pagá con\nTransferencia',
-    bajada: 'Comprando en la web: 15% OFF con transferencia bancaria y 10% OFF con débito o crédito en 1 pago. Vigente hasta el {vigencia}.',
-    boton: 'Ver medios de pago', destino: 'financiacion', imagen: IMAGENES_BANNER[1], colorEtiqueta: '#E8593C', vigencia: 'mensual',
+    id: 'pisos', diseno: 'piezas', titulo: 'Piso nuevo\ncasa nueva', promoNumero: '9', promoTexto: 'cuotas\nsin interés', bajada: '',
+    productos: PRODUCTOS_BANNER.piezas, boton: 'Ver pisos y revestimientos', destino: 'category',
+    categoria: 'Pisos y revestimientos', etiqueta: '', imagen: '', colorEtiqueta: '', vigencia: 'mensual',
   },
   {
-    id: 'stock', etiqueta: 'Samaco', titulo: 'Stock\nGarantizado',
-    bajada: 'Acopio de materiales sin cargo, congelá el precio hoy y retirá cuando necesitás. Entrega en obra con flota propia.',
-    boton: 'Conocer más', destino: 'sucursales', imagen: IMAGENES_BANNER[2], colorEtiqueta: '#1B4F8C', vigencia: 'mensual',
+    id: 'griferia', diseno: 'palabra', titulo: 'Grifería', promoNumero: '15% OFF', promoTexto: 'con transferencia', bajada: '',
+    productos: PRODUCTOS_BANNER.palabra, boton: 'Ver grifería', destino: 'category',
+    categoria: 'Grifería', etiqueta: '', imagen: '', colorEtiqueta: '', vigencia: 'mensual',
+  },
+  {
+    id: 'sanitarios', diseno: 'nichos', titulo: 'Estrená\nbaño', promoNumero: '15% OFF', promoTexto: 'con transferencia', bajada: '',
+    productos: PRODUCTOS_BANNER.nichos, boton: 'Ver sanitarios', destino: 'category',
+    categoria: 'Sanitarios', etiqueta: '', imagen: '', colorEtiqueta: '', vigencia: 'mensual',
   },
 ];
 

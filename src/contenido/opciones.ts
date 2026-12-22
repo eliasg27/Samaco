@@ -37,6 +37,27 @@ export const DESTINO_OPCION: Record<string, View> = {
   'Inicio': 'home',
 };
 
+/** Diseño de cada banner de la home (src/home/BannerDiseno.tsx). "Foto con texto" es el común. */
+export type DisenoBanner = 'numero' | 'palabra' | 'nichos' | 'piezas';
+export const DISENO_OPCION: Record<string, DisenoBanner> = {
+  'Número gigante': 'numero',
+  'Palabra con productos': 'palabra',
+  'Tres nichos': 'nichos',
+  'Piso de muestras': 'piezas',
+};
+
+/** Productos de cada diseño si no se cargan imágenes en Shopify. El orden importa: el primero es el principal. */
+export const PRODUCTOS_BANNER: Record<DisenoBanner, { imagen: string; nombre?: string }[]> = {
+  numero: [{ imagen: '/banners/lavatorio-bari.webp' }, { imagen: '/banners/monocomando-adra.webp' }],
+  palabra: [{ imagen: '/banners/griferia-cocina-negra.webp' }, { imagen: '/banners/monocomando-negro.webp' }, { imagen: '/banners/monocomando-cuadrado.webp' }],
+  nichos: [
+    { imagen: '/banners/inodoro.webp', nombre: 'Inodoros' },
+    { imagen: '/banners/bidet.webp', nombre: 'Bidets' },
+    { imagen: '/banners/bacha-negra.webp', nombre: 'Bachas' },
+  ],
+  piezas: ['crema', 'oxido', 'grafito', 'terracota'].map((c) => ({ imagen: `/banners/piso-${c}.webp` })),
+};
+
 export const IMAGENES_BANNER = [
   'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&q=80&w=1400',
   'https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&q=80&w=1400',

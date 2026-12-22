@@ -1,3 +1,4 @@
+import { DISPONIBLE } from './disponible';
 import { ProfesionalesService } from './service';
 import { Profesional, RegistroInput, ResultadoIngreso, ResultadoRegistro } from './types';
 import { BENEFICIOS, DEMO_CUENTA, DESCUENTOS, ESTUDIOS, EVENTOS } from './mock-data';
@@ -98,6 +99,7 @@ export const mockProfesionales: ProfesionalesService & { simularAprobacion(id: s
   },
 
   async getEventos(sede) {
+    if (!DISPONIBLE.eventos) return [];
     const ahora = Date.now();
     const lista = await cuentas();
     // Suma al cupo las inscripciones hechas desde este navegador (las de la cuenta demo ya están en los datos).
@@ -109,6 +111,7 @@ export const mockProfesionales: ProfesionalesService & { simularAprobacion(id: s
   },
 
   async getEvento(id) {
+    if (!DISPONIBLE.eventos) return null;
     // Sin filtro de fecha: un link compartido a un evento pasado tiene que seguir abriendo.
     const lista = await cuentas();
     const e = EVENTOS.find(ev => ev.id === id);
@@ -128,9 +131,9 @@ export const mockProfesionales: ProfesionalesService & { simularAprobacion(id: s
     return guardar({ ...p, eventosInscriptos: p.eventosInscriptos.filter(id => id !== eventoId) });
   },
 
-  async getDescuentos() { return DESCUENTOS; },
+  async getDescuentos() { return DISPONIBLE.descuentos ? DESCUENTOS : []; },
   async getBeneficios() { return BENEFICIOS; },
-  async getEstudios()   { return ESTUDIOS; },
+  async getEstudios()   { return DISPONIBLE.red ? ESTUDIOS : []; },
 
   async getDirectorio() {
     return (await cuentas())

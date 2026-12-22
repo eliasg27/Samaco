@@ -13,6 +13,7 @@ import { m2PorCaja, precioCaja } from '../src/lib/caja.js';
 import { slugify } from '../src/lib/slug.js';
 import { CATEGORIES, PRODUCTS } from '../src/services/mock-data.js';
 import { EVENTOS } from '../src/profesionales/mock-data.js';
+import { DISPONIBLE } from '../src/profesionales/disponible.js';
 
 const NOMBRE = 'Samaco';
 const TITULO_HOME = 'Samaco - Materiales de Construcción | Mendoza';
@@ -143,10 +144,10 @@ async function metaDe(pathname: string, origen: string): Promise<Meta> {
     case 'calculadora': return pagina('Calculadora de materiales', 'Calculá cuánto cemento, hierro, ladrillos o pintura necesitás para tu obra con la calculadora de Samaco.');
     case 'sucursales': return pagina('Sucursales en Mendoza', 'Casa Central, Luján de Cuyo y Samaco Instalaciones: direcciones, horarios y cómo llegar.');
     case 'financiacion': return pagina('Financiación y medios de pago', 'Cuotas sin interés, descuentos con transferencia y todas las promociones bancarias vigentes en Samaco.');
-    case 'profesionales': return pagina('Círculo de Profesionales', 'El club de Samaco para arquitectos, ingenieros, constructores y desarrolladores: precios especiales, eventos y asesoramiento.');
+    case 'profesionales': return pagina('Círculo de Profesionales', 'El club de Samaco para arquitectos, ingenieros, constructores y desarrolladores: credencial de socio y cotizaciones de obra.');
     case 'pro-registro': return pagina('Unite al Círculo de Profesionales', 'Pedí tu alta al Círculo de Profesionales Samaco.');
     case 'evento': {
-      const e = EVENTOS.find(x => x.id === ruta.id);
+      const e = DISPONIBLE.eventos && EVENTOS.find(x => x.id === ruta.id);
       return e ? { ...pagina(`${e.titulo} — Círculo de Profesionales`, recortar(e.descripcion)), imagen: e.imagen } : noEncontrada();
     }
     // Páginas privadas o de resultados: se sirven, pero no se indexan.

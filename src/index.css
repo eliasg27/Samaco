@@ -109,7 +109,9 @@ input[type="range"]::-moz-range-thumb {
 .price-tooltip:hover .price-tooltip-content { display: block; }
 
 /* ===== HERO SLIDER ===== */
-.hero-slide { transition: opacity 0.75s ease-in-out; }
+/* El banner nuevo aparece encima y el anterior recién se apaga al final: así no se ve el fondo oscuro en el medio. */
+.hero-slide { opacity: 0; transition: opacity 0s 0.75s; }
+.hero-slide.activo { opacity: 1; z-index: 1; transition: opacity 0.75s ease-in-out; }
 
 /* ===== FOCUS RINGS (accessibility) ===== */
 button:focus-visible, a:focus-visible,

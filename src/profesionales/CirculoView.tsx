@@ -4,14 +4,15 @@ import { ArrowRight, BadgeCheck, ChevronDown, ClipboardList, Lock, MapPin, Shiel
 import { View } from '../types';
 import { profesionales } from './index';
 import { useProfesional } from './context';
+import { DISPONIBLE } from './disponible';
 import { Beneficio, Estudio, Evento, Sede, SEDES } from './types';
 import { BeneficioCard, CPS_LOGO, EventoCard, SeccionTitulo, SedeFiltro, useDatos } from './ui';
 
 const PREGUNTAS = [
   ['¿Quiénes pueden ser parte?', 'Arquitectos/as, ingenieros/as civiles, desarrolladores/as inmobiliarios, constructores/as independientes y otros profesionales de la construcción que trabajen en Mendoza o San Juan.'],
-  ['¿Necesito matrícula?', 'No es obligatoria. Si la tenés, cargala en el formulario y nos ayuda a confirmar tu alta más rápido. El equipo de Samaco revisa cada solicitud y, una vez aprobada, se activan los precios profesionales y la inscripción a eventos exclusivos.'],
-  ['¿Cómo se aplican los descuentos?', 'Comprando con tu cuenta del Círculo, los descuentos por categoría se aplican automáticamente. También podés pedir cotizaciones de obra a tu asesor comercial.'],
-  ['¿Mi estudio aparece en el directorio?', 'Solo si lo autorizás al registrarte o desde tu perfil. Podés quitarlo cuando quieras.'],
+  ['¿Necesito matrícula?', 'No es obligatoria. Si la tenés, cargala en el formulario y nos ayuda a confirmar tu alta más rápido. El equipo de Samaco revisa cada solicitud y, una vez aprobada, se activa tu credencial de socio.'],
+  ['¿Ya hay descuentos para miembros?', 'Todavía no: los estamos definiendo. Cuando estén activos los vas a ver en tu panel. Mientras tanto podés pedir cotizaciones de obra por WhatsApp.'],
+  ['¿Mi estudio aparece en el directorio?', 'El directorio todavía no está publicado. Cuando lo esté, vas a aparecer solo si lo autorizaste al registrarte o desde tu perfil, y podés quitarlo cuando quieras.'],
 ] as const;
 
 export function CirculoView({ ir }: { ir: (v: View) => void }) {
@@ -49,7 +50,7 @@ export function CirculoView({ ir }: { ir: (v: View) => void }) {
           </p>
           <p className="text-slate-300 text-base md:text-lg leading-relaxed max-w-xl mb-8">
             El club para arquitectos, ingenieros, desarrolladores y constructores que eligen Samaco para sus obras.
-            Precios profesionales, eventos con las marcas y un asesor dedicado para tus obras.
+            Ya podés tener tu credencial de socio y cotizar tus obras. Muy pronto sumamos precios profesionales, eventos y la red de estudios.
           </p>
           <div className="flex flex-col sm:flex-row gap-3">
             {ctaPrincipal}
@@ -63,6 +64,7 @@ export function CirculoView({ ir }: { ir: (v: View) => void }) {
       </section>
 
       {/* ── CIFRAS ── */}
+      {DISPONIBLE.eventos && DISPONIBLE.red && (
       <section className="bg-[#1B4F8C] text-white">
         <div className="container mx-auto px-6 md:px-8 max-w-7xl py-6 grid grid-cols-3 gap-4 text-center">
           {[[String(estudios.length), 'estudios en la red'], [String(eventos.length), 'eventos próximos'], ['2', 'sedes']].map(([n, label]) => (
@@ -73,8 +75,10 @@ export function CirculoView({ ir }: { ir: (v: View) => void }) {
           ))}
         </div>
       </section>
+      )}
 
       {/* ── EVENTOS ── */}
+      {DISPONIBLE.eventos && (
       <section className="container mx-auto px-4 md:px-8 max-w-7xl py-16">
         <SeccionTitulo kicker="Agenda" titulo="Próximos eventos">
           <SedeFiltro value={sedeEventos} onChange={setSedeEventos} />
@@ -95,6 +99,7 @@ export function CirculoView({ ir }: { ir: (v: View) => void }) {
             </div>
           )}
       </section>
+      )}
 
       {/* ── BENEFICIOS ── */}
       <section className="bg-white border-y border-slate-100 py-16">
@@ -114,7 +119,7 @@ export function CirculoView({ ir }: { ir: (v: View) => void }) {
             {([
               [ClipboardList, 'Completá el formulario',     'Tus datos, tu especialidad y tu zona de trabajo. Lleva un par de minutos.'],
               [ShieldCheck,   'Revisamos tu solicitud',     'El equipo de Samaco confirma tu alta y te contacta. Mientras tanto ya podés ver tu panel.'],
-              [BadgeCheck,    'Activamos tus beneficios',    'Se habilitan los precios profesionales, los eventos exclusivos y tu credencial digital.'],
+              [BadgeCheck,    'Activamos tus beneficios',    'Se activa tu credencial digital, y vas a ser de los primeros en acceder a los precios y eventos para miembros.'],
             ] as const).map(([Icon, titulo, texto], i) => (
               <li key={titulo} className="relative bg-white rounded-2xl p-6 border border-slate-100">
                 <span className="absolute top-5 right-5 text-4xl font-black text-slate-200">{i + 1}</span>
@@ -128,6 +133,7 @@ export function CirculoView({ ir }: { ir: (v: View) => void }) {
       </section>
 
       {/* ── ESTUDIOS ── */}
+      {DISPONIBLE.red && (
       <section className="bg-white border-y border-slate-100 py-16">
         <div className="container mx-auto px-4 md:px-8 max-w-7xl">
           <SeccionTitulo kicker="Red de profesionales" titulo="Estudios del Círculo">
@@ -152,6 +158,7 @@ export function CirculoView({ ir }: { ir: (v: View) => void }) {
           </div>
         </div>
       </section>
+      )}
 
       {/* ── FAQ ── */}
       <section className="container mx-auto px-4 md:px-8 max-w-3xl py-16">
@@ -173,7 +180,7 @@ export function CirculoView({ ir }: { ir: (v: View) => void }) {
       <section className="bg-[#1B4F8C] py-14">
         <div className="container mx-auto px-4 max-w-3xl text-center text-white">
           <h2 className="text-2xl md:text-3xl font-black mb-3">Tu próxima obra, con respaldo Samaco</h2>
-          <p className="text-slate-300 mb-8">Accedé a precios, eventos y asesoramiento pensados para profesionales de la construcción.</p>
+          <p className="text-slate-300 mb-8">Formá parte del Círculo desde el principio y enterate primero de cada novedad.</p>
           {ctaPrincipal}
         </div>
       </section>

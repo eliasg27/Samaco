@@ -44,8 +44,14 @@ Es cada slide del banner grande de arriba de la home.
 | **Título** | Con Enter se corta la línea. |
 | **Texto** | Admite `{vigencia}`. |
 | **Texto del botón** y **El botón lleva a** | Financiación, Sucursales, Calculadora, Círculo de Profesionales, Catálogo o Inicio. |
+| **Categoría del botón** | Opcional. Si elegís una, el botón lleva a esa categoría y no a lo de arriba. Tiene que estar en el menú "Categorías sitio". |
 | **Imagen de fondo** | Horizontal, mínimo 1600 px de ancho. Si se deja vacía, el sitio usa una imagen por defecto. |
 | **Color de la etiqueta** | Azul o Naranja. |
+| **Diseño** | "Foto con texto" (el común) o uno de los cuatro con productos: Número gigante, Palabra con productos, Tres nichos, Piso de muestras. |
+| **Promo: número** y **Promo: texto** | Solo con diseño. Ej: "15% OFF" y "con transferencia". |
+| **Logos** | Solo con diseño. Hasta 3 tarjetas o marcas, uno por línea. |
+| **Productos** | Solo con diseño. Imágenes **sin fondo** (PNG); en "Piso de muestras", 5 fotos cuadradas. La primera es la principal. Si se deja vacío, van las del diseño original. |
+| **Nombres de los productos** | Solo en "Tres nichos": Inodoros, Bidets, Bachas. |
 | **Orden** | El número más chico aparece primero. |
 
 ## Textos del sitio (una sola entrada)

@@ -103,9 +103,9 @@ export function AccesoView({ modo, ir }: { modo: 'ingresar' | 'registro'; ir: (v
             <img src={CPS_LOGO.verticalBlanco.src} width={CPS_LOGO.verticalBlanco.w} height={CPS_LOGO.verticalBlanco.h}
               alt="Círculo de Profesionales Samaco" className="h-36 w-auto" />
           </h1>
-          <p className="text-sm text-slate-300 leading-relaxed mb-6">Completá tus datos para formar parte del club y activar tus beneficios exclusivos.</p>
+          <p className="text-sm text-slate-300 leading-relaxed mb-6">Completá tus datos para formar parte del club. Si ya sos miembro, ingresá con tu email.</p>
           <ul className="space-y-2.5 text-sm text-slate-200">
-            {['Arquitectos, ingenieros, desarrolladores y constructores', 'Alta revisada por el equipo de Samaco', 'Credencial digital de socio', 'Eventos en Mendoza y San Juan'].map(t => (
+            {['Arquitectos, ingenieros, desarrolladores y constructores', 'Alta revisada por el equipo de Samaco', 'Credencial digital de socio', 'Muy pronto: precios, eventos y red de estudios'].map(t => (
               <li key={t} className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-[#E8593C]" />{t}</li>
             ))}
           </ul>
@@ -184,7 +184,7 @@ function FormIngreso({ ir }: { ir: (v: View) => void }) {
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <p className="flex gap-2 text-sm text-slate-600 leading-relaxed">
         <Mail className="w-5 h-5 shrink-0 text-[#1B4F8C]" />
-        <span>Ingresá con el email de tu solicitud. Te mandamos un <strong>código de acceso</strong>: no necesitás contraseña.</span>
+        <span>Ingresá con el email que usaste para sumarte al Círculo o donde recibiste la invitación. Te mandamos un <strong>código de acceso</strong>: no necesitás contraseña.</span>
       </p>
       {esModoDemo && <Campo label="Email"><input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} className={inputCls} /></Campo>}
       {error && (
@@ -342,7 +342,7 @@ function FormRegistro({ ir }: { ir: (v: View) => void }) {
       <div className="space-y-3" {...marca('terminos')}>
         <label className="flex items-start gap-3 text-sm text-slate-600 cursor-pointer">
           <input type="checkbox" checked={f.apareceEnDirectorio} onChange={e => set('apareceEnDirectorio', e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#1B4F8C]" />
-          Quiero que mi nombre y estudio aparezcan en el directorio de la Red de Profesionales.
+          Quiero que mi nombre y estudio aparezcan en el directorio de la Red de Profesionales cuando se publique.
         </label>
         <label className="flex items-start gap-3 text-sm text-slate-600 cursor-pointer">
           <input type="checkbox" checked={f.terminos} onChange={e => set('terminos', e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#1B4F8C]" />

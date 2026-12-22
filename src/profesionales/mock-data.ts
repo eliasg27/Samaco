@@ -1,4 +1,5 @@
 import type { Beneficio, Descuento, Estudio, Evento } from './types';
+import { DISPONIBLE } from './disponible.js';
 
 // Datos de ejemplo para desarrollo. Reemplazar por los reales de Samaco (o por metaobjects de Shopify).
 
@@ -97,13 +98,14 @@ export const DESCUENTOS: Descuento[] = [
   { id: 'd-6', alcance: 'Herramientas',           porcentaje: 7,  detalle: 'Herramientas eléctricas.', sede: 'san-juan' },
 ];
 
+// Textos reales del sitio (no son de ejemplo). Los que dependen de una sección apagada se marcan solos.
 export const BENEFICIOS: Beneficio[] = [
-  { id: 'b-1', icono: 'percent',  titulo: 'Precios profesionales',      descripcion: 'Descuentos exclusivos por categoría, aplicados automáticamente al comprar con tu cuenta.' },
-  { id: 'b-2', icono: 'calendar', titulo: 'Eventos y capacitaciones',   descripcion: 'Lanzamientos, charlas técnicas con marcas y visitas a plantas en Mendoza y San Juan.' },
-  { id: 'b-3', icono: 'user',     titulo: 'Asesor comercial asignado',  descripcion: 'Un referente en tu sede para cotizaciones de obra, acopio y logística de entregas.' },
-  { id: 'b-4', icono: 'truck',    titulo: 'Entregas programadas',       descripcion: 'Coordinación de entregas por etapa de obra con la flota propia de Samaco.' },
-  { id: 'b-5', icono: 'book',     titulo: 'Fichas y catálogos técnicos', descripcion: 'Documentación técnica de las marcas para especificar y presupuestar.' },
-  { id: 'b-6', icono: 'award',    titulo: 'Red de profesionales',       descripcion: 'Tu estudio visible en el directorio del Círculo para clientes que buscan profesionales.' },
+  { id: 'b-3', icono: 'user',     titulo: 'Cotizaciones de obra',       descripcion: 'Pedí precio para tus obras por WhatsApp, directo desde tu panel.' },
+  { id: 'b-7', icono: 'award',    titulo: 'Credencial digital',         descripcion: 'Tu credencial de socio del Círculo, siempre a mano en el celular.' },
+  { id: 'b-1', icono: 'percent',  titulo: 'Precios profesionales',      descripcion: 'Descuentos exclusivos para miembros al comprar con tu cuenta.', proximamente: !DISPONIBLE.descuentos },
+  { id: 'b-2', icono: 'calendar', titulo: 'Eventos y capacitaciones',   descripcion: 'Lanzamientos, charlas técnicas con marcas y encuentros entre colegas.', proximamente: !DISPONIBLE.eventos },
+  { id: 'b-6', icono: 'users',    titulo: 'Red de profesionales',       descripcion: 'Un directorio con los estudios y profesionales del Círculo que quieran aparecer.', proximamente: !DISPONIBLE.red },
+  { id: 'b-5', icono: 'book',     titulo: 'Fichas y catálogos técnicos', descripcion: 'Documentación técnica de las marcas para especificar y presupuestar.', proximamente: true },
 ];
 
 export const ESTUDIOS: Estudio[] = [

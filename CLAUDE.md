@@ -78,6 +78,7 @@ React Router (`BrowserRouter`) + `vercel.json` con rewrite a `index.html`. Todas
 Promociones de pago, banners de la home, cinta superior, promo destacada, leyenda legal, logos de marca, vidrieras de la home (banner vertical + carrusel de una categoría, `VidrieraHome` en `App.tsx`) y el mosaico de categorías (`MosaicoCategorias`) **se editan en Shopify → Contenido → Metaobjetos** (`samaco_promo`, `samaco_plan`, `samaco_banner`, `samaco_sitio`, `samaco_marca`, `samaco_vidriera`, `samaco_mosaico`; estructura y carga inicial con `scripts/contenido-setup.mjs`, idempotente). `GET /api/contenido` los lee con la Admin API (cache CDN 5 min) y `ContenidoProvider`/`useContenido()` los reparte; si Shopify falla o una lista viene vacía, se usa el respaldo del código (`financiacion/data.ts`, `BANNERS`). Guía para el equipo: `docs/editar-contenido.md`.
 
 - **Vigencia:** `'mensual'` (default) = se renueva sola, nunca se oculta y la leyenda muestra el fin del mes en curso; una fecha `YYYY-MM-DD` = promo especial que se oculta después de ese día. `{vigencia}` en los textos se reemplaza por la fecha.
+- **Banners con diseño:** el campo "Diseño" de `samaco_banner` elige entre la foto con texto y cuatro composiciones con productos (`src/home/BannerDiseno.tsx`, medidas en `banner.css` con la unidad `--u`, que sigue el ancho de pantalla). Productos por defecto en `public/banners/`. El respaldo `BANNERS` ya son los cuatro del lanzamiento: publicar el código y activar los de Shopify a la vez, porque el respaldo se ve un instante mientras carga `/api/contenido`. Para verlos en local sin el contenido de Shopify: configuración `banners` de `.claude/launch.json` (puerto 3009).
 - Opciones de los selectores (canal, tipo de plan, color, destino del botón) en `src/contenido/opciones.ts`: tienen que coincidir con las del script.
 
 ## Medios de pago (`src/financiacion/`)
@@ -103,7 +104,8 @@ Club para arquitectos, ingenieros, desarrolladores inmobiliarios, constructores 
   - Ingreso **sin contraseña**: login de Shopify con código por email (Customer Account API, OAuth PKCE). Callback `/CPS/acceso` (registrado en Headless → Customer Account API). `GET/PATCH /api/cps/perfil` valida el token contra Shopify.
   - **Descuentos para miembros:** en Shopify, descuento automático con elegibilidad = segmento **"Círculo – miembros"** (tag `cps-aprobado`). Cualquier otro tag no matchea a nadie.
   - El directorio (`/api/cps/directorio`) solo responde a miembros con `cps-aprobado`. El alta tiene campo trampa anti-bots, límite por IP en la función y una regla de rate limit en el Firewall de Vercel (5 POST cada 15 min por IP). `PATCH /api/cps/perfil` valida el WhatsApp y solo acepta eventos que existen.
-  - Eventos, descuentos, beneficios y estudios siguen siendo datos de ejemplo.
+  - **Eventos, descuentos y red de estudios están en "Próximamente"** (`src/profesionales/disponible.ts`): sus datos siguen siendo de ejemplo y no se muestran. Pasar cada uno a `true` recién con los datos reales cargados.
+  - **Base actual de miembros:** `scripts/cps-importar.mjs` la carga desde un CSV (sin `--aplicar` solo muestra qué haría). Invitación: `emails/cps/cps-invitacion.html`, pasos en `emails/README.md`.
   - `scripts/cps-setup.mjs` crea las definiciones de metafields y los segmentos (idempotente). En local, `npm run dev` sirve `api/` con un plugin de Vite.
 - Datos de ejemplo en `mock-data.ts` (eventos, estudios, descuentos, asesores en `ui.tsx`): reemplazar por los reales.
 - El directorio de profesionales muestra solo a quienes aceptaron aparecer (opt-in).

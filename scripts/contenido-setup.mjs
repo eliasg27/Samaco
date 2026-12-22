@@ -149,7 +149,16 @@ await definicion('samaco_mosaico', 'Mosaico de categorías', 'titulo', [
 
 const CAMPO_INICIO = { key: 'inicio', name: 'Mostrar desde', type: 'date', description: 'Opcional. Para dejar cargada la promo del mes que viene: no se ve hasta ese día.' };
 await asegurarCampos('samaco_promo', [CAMPO_INICIO]);
-await asegurarCampos('samaco_banner', [CAMPO_INICIO]);
+await asegurarCampos('samaco_banner', [
+  CAMPO_INICIO,
+  { key: 'coleccion', name: 'Categoría del botón', type: 'collection_reference', description: 'Opcional. Si elegís una, el botón lleva a esa categoría en vez de a "El botón lleva a". Tiene que estar en el menú "Categorías sitio".' },
+  { key: 'diseno', name: 'Diseño', type: 'single_line_text_field', validations: choices(['Foto con texto', 'Número gigante', 'Palabra con productos', 'Tres nichos', 'Piso de muestras']), description: 'Vacío = "Foto con texto". En los demás no se usan Etiqueta ni Imagen de fondo.' },
+  { key: 'promo_numero', name: 'Promo: número', type: 'single_line_text_field', description: 'Solo con diseño. Lo grande. Ej: "9", "15% OFF".' },
+  { key: 'promo_texto', name: 'Promo: texto', type: 'multi_line_text_field', description: 'Solo con diseño. Ej: "con transferencia".' },
+  { key: 'logos', name: 'Logos (tarjetas o marcas)', type: 'list.single_line_text_field', description: 'Solo con diseño. Hasta 3, uno por línea. Marcas: como figuran en "Marca". ' + TARJETAS },
+  { key: 'productos', name: 'Productos', type: 'list.file_reference', validations: [{ name: 'file_type_options', value: '["Image"]' }], description: 'Solo con diseño. PNG sin fondo (en "Piso de muestras", fotos cuadradas de 5 pisos). El primero es el principal. Si no cargás, van los del diseño original.' },
+  { key: 'nombres_productos', name: 'Nombres de los productos', type: 'list.single_line_text_field', description: 'Solo para "Tres nichos". Ej: Inodoros, Bidets, Bachas. En el mismo orden.' },
+]);
 
 // ── Contenido inicial (el mismo que tiene hoy el sitio) ───────────────────────
 console.log('Entradas:');
@@ -203,6 +212,19 @@ const banners = [
 ];
 for (const [handle, b] of banners) {
   await entrada('samaco_banner', handle, { ...b, vigencia: 'Se renueva cada mes', activo: 'true' });
+}
+
+// Banners del lanzamiento: se crean ocultos. Para publicarlos, tildar "Mostrar en el sitio" y destildar los anteriores.
+const coleccion = async (handle) =>
+  (await admin(`query($h: String!) { collectionByIdentifier(identifier: { handle: $h }) { id } }`, { h: handle })).collectionByIdentifier?.id;
+const lanzamiento = [
+  ['lanzamiento-financiacion', { diseno: 'Número gigante', promo_numero: '9', titulo: 'Cuotas\nsin interés', bajada: 'En todos los productos, todos los días', logos: ['BNA+', 'Visa', 'Mastercard'], boton: 'Ver financiación', destino: 'Financiación', orden: '1' }],
+  ['lanzamiento-pisos', { diseno: 'Piso de muestras', titulo: 'Piso nuevo\ncasa nueva', promo_numero: '9', promo_texto: 'cuotas\nsin interés', boton: 'Ver pisos y revestimientos', destino: 'Catálogo', coleccion: await coleccion('pisos-y-revestimientos'), orden: '2' }],
+  ['lanzamiento-griferia', { diseno: 'Palabra con productos', titulo: 'Grifería', promo_numero: '15% OFF', promo_texto: 'con transferencia', boton: 'Ver grifería', destino: 'Catálogo', coleccion: await coleccion('griferia'), orden: '3' }],
+  ['lanzamiento-sanitarios', { diseno: 'Tres nichos', titulo: 'Estrená\nbaño', promo_numero: '15% OFF', promo_texto: 'con transferencia', boton: 'Ver sanitarios', destino: 'Catálogo', coleccion: await coleccion('sanitarios'), orden: '4' }],
+];
+for (const [handle, b] of lanzamiento) {
+  await entrada('samaco_banner', handle, { ...b, vigencia: 'Se renueva cada mes', activo: 'false' });
 }
 
 await entrada('samaco_sitio', 'principal', {

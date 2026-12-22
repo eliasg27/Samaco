@@ -6,10 +6,11 @@ import { admin, clienteLogueado, respuesta } from '../_lib/shopify.js';
 import { CAMPOS_CLIENTE, TAG_BASE, aProfesional, type ClienteAdmin } from '../_lib/cps.js';
 import { SEDES, type Profesional } from '../../src/profesionales/types.js';
 import { EVENTOS } from '../../src/profesionales/mock-data.js';
+import { DISPONIBLE } from '../../src/profesionales/disponible.js';
 
 /** WhatsApp: solo dígitos, espacios, +, guiones y paréntesis, con 8 a 15 dígitos. */
 const whatsappValido = (v: string) => /^[\d\s+()-]{8,30}$/.test(v) && (v.match(/\d/g)?.length ?? 0) >= 8 && (v.match(/\d/g)?.length ?? 0) <= 15;
-const ID_EVENTOS = new Set(EVENTOS.map((e) => e.id));
+const ID_EVENTOS = new Set(DISPONIBLE.eventos ? EVENTOS.map((e) => e.id) : []);
 
 async function leer(id: string) {
   const { customer } = await admin<{ customer: ClienteAdmin | null }>(

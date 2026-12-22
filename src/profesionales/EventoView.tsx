@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarDays, Clock, Lock, MapPin, Share2, Tag, Users } from
 import { View } from '../types';
 import { useProfesional } from './context';
 import { profesionales } from './index';
+import { DISPONIBLE } from './disponible';
 import { Evento, SEDES, TIPOS_EVENTO } from './types';
 import { formatoFecha, formatoHora, useDatos } from './ui';
 
@@ -23,8 +24,8 @@ export function EventoView({ id, ir }: { id: string; ir: (v: View) => void }) {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="container mx-auto px-4 max-w-xl py-24 text-center">
         <h1 className="text-2xl font-black text-slate-800 mb-2">No encontramos este evento</h1>
-        <p className="text-slate-500 mb-8">Puede que se haya reprogramado. Mirá la agenda actualizada del Círculo.</p>
-        <button onClick={() => ir('profesionales')} className="bg-[#1B4F8C] text-white font-bold px-6 py-3 rounded-xl text-sm">Ver próximos eventos</button>
+        <p className="text-slate-500 mb-8">{DISPONIBLE.eventos ? 'Puede que se haya reprogramado. Mirá la agenda actualizada del Círculo.' : 'La agenda del Círculo va a estar disponible próximamente.'}</p>
+        <button onClick={() => ir('profesionales')} className="bg-[#1B4F8C] text-white font-bold px-6 py-3 rounded-xl text-sm">Ir al Círculo</button>
       </motion.div>
     );
   }

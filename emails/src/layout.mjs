@@ -3,7 +3,9 @@
 
 export const SITIO = 'https://samaco-phi.vercel.app'; // Cambiar por el dominio definitivo.
 export const LOGO = `${SITIO}/logo-samaco-blanco-mail.png`;
-export const LOGO_CPS = `${SITIO}/cps/cps-horizontal-blanco-mail.png`;
+/** Los mails del Círculo ya usan el dominio definitivo. Los de compra siguen con SITIO, igual que los cargados en Shopify. */
+export const SITIO_CPS = 'https://tienda.samaco.com.ar';
+export const LOGO_CPS = `${SITIO_CPS}/cps/cps-horizontal-blanco-mail.png`;
 export const WHATSAPP = '5492617231255'; // Bot de atención de Samaco (mismo que src/contacto.ts).
 export const MAIL_VENTAS = 'ventas@samacoonline.com.ar';
 
@@ -91,12 +93,12 @@ export function layout({ preheader, cuerpo, marca = 'tienda', sitio = SITIO }) {
       <p style="${fuente}margin:0 0 10px;font-size:14px;color:${color.texto};font-weight:bold;">¿Dudas con tu ${marca === 'cps' ? 'membresía' : 'pedido'}?</p>
       <p style="${fuente}margin:0 0 16px;font-size:14px;line-height:1.7;color:${color.suave};">
         <a href="https://wa.me/${WHATSAPP}" style="color:${color.primario};font-weight:bold;text-decoration:none;">WhatsApp</a>
-        &nbsp;·&nbsp; <a href="mailto:${MAIL_VENTAS}" style="color:${color.primario};text-decoration:none;">${MAIL_VENTAS}</a>
+        ${marca === 'cps' ? '' : `&nbsp;·&nbsp; <a href="mailto:${MAIL_VENTAS}" style="color:${color.primario};text-decoration:none;">${MAIL_VENTAS}</a>`}
         &nbsp;·&nbsp; <a href="${sitio}/sucursales" style="color:${color.primario};text-decoration:none;">Sucursales</a>
       </p>
       <p style="${fuente}margin:0;font-size:12px;line-height:1.6;color:${color.suave};">
         Samaco · Materiales para la construcción · Mendoza y San Juan<br>
-        <a href="${sitio}" style="color:${color.suave};">samaco-phi.vercel.app</a>
+        <a href="${sitio}" style="color:${color.suave};">${marca === 'cps' ? 'tienda.samaco.com.ar' : 'samaco-phi.vercel.app'}</a>
       </p>`;
 
   return `<!DOCTYPE html>

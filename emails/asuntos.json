@@ -48,6 +48,15 @@
   ],
   "cps": [
     {
+      "archivo": "cps-invitacion.html",
+      "para": "Miembros de la base actual, después de importarlos como aprobados (scripts/cps-importar.mjs)",
+      "asunto": "{{nombre}}, tu cuenta del Círculo de Profesionales ya está lista",
+      "variables": [
+        "nombre",
+        "email"
+      ]
+    },
+    {
       "archivo": "cps-solicitud-recibida.html",
       "para": "Profesional, al enviar el formulario de alta",
       "asunto": "Recibimos tu solicitud al Círculo de Profesionales",

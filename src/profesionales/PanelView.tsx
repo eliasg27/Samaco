@@ -9,11 +9,12 @@ import { View } from '../types';
 import { PanelTab, paths } from '../routes';
 import { useProfesional } from './context';
 import { mockProfesionales } from './mock';
+import { DISPONIBLE } from './disponible';
 import { esModoDemo, profesionales } from './index';
 import {
   COLEGIOS, Descuento, Estudio, Evento, Profesional, PROFESIONES, Sede, SEDES, ZONAS,
 } from './types';
-import { ASESORES, CPS_LOGO, EventoCard, formatoFecha, formatoHora, SedeFiltro, useDatos } from './ui';
+import { ASESORES, CPS_LOGO, EventoCard, formatoFecha, formatoHora, Proximamente, SeccionProximamente, SedeFiltro, useDatos } from './ui';
 
 type Tab = PanelTab;
 
@@ -75,9 +76,12 @@ export function PanelView({ tab, ir }: { tab: Tab; ir: (v: View) => void }) {
       <div className="container mx-auto px-4 md:px-8 max-w-7xl py-10">
         {profesional.estado !== 'aprobado' && <BannerPendiente profesional={profesional} />}
         {tab === 'resumen'    && <Resumen profesional={profesional} irTab={setTab} />}
-        {tab === 'eventos'    && <Eventos profesional={profesional} />}
-        {tab === 'descuentos' && <Descuentos profesional={profesional} ir={ir} />}
-        {tab === 'red'        && <Red />}
+        {tab === 'eventos'    && (DISPONIBLE.eventos ? <Eventos profesional={profesional} />
+          : <SeccionProximamente icono={CalendarDays} titulo="Eventos y capacitaciones" texto="Estamos armando la agenda del Círculo. Cuando haya fechas confirmadas, te vas a poder inscribir desde acá." />)}
+        {tab === 'descuentos' && (DISPONIBLE.descuentos ? <Descuentos profesional={profesional} ir={ir} />
+          : <SeccionProximamente icono={Percent} titulo="Precios profesionales" texto="Estamos definiendo los descuentos para miembros. Cuando estén activos los vas a ver acá. Mientras tanto, pedinos una cotización por WhatsApp desde el resumen." />)}
+        {tab === 'red'        && (DISPONIBLE.red ? <Red />
+          : <SeccionProximamente icono={Users} titulo="Red de profesionales" texto="Estamos armando el directorio de estudios y profesionales del Círculo. Desde Mi perfil podés elegir si querés aparecer cuando se publique." />)}
         {tab === 'perfil'     && <Perfil profesional={profesional} />}
       </div>
     </motion.div>
@@ -98,8 +102,8 @@ function BannerPendiente({ profesional }: { profesional: Profesional }) {
           <p className="font-black text-slate-800 text-sm">{rechazado ? 'No pudimos confirmar tu alta' : 'Tu solicitud está en revisión'}</p>
           <p className="text-xs text-slate-600 mt-0.5">
             {rechazado
-              ? 'Escribile a tu asesor para revisar los datos cargados.'
-              : 'El equipo de Samaco está revisando tus datos y te va a contactar por WhatsApp. Cuando se apruebe tu alta se activan tus descuentos y los eventos exclusivos.'}
+              ? 'Escribinos por WhatsApp para revisar los datos cargados.'
+              : 'El equipo de Samaco está revisando tus datos y te va a contactar por WhatsApp. Cuando se apruebe tu alta se activa tu credencial de socio.'}
           </p>
         </div>
       </div>
@@ -152,7 +156,15 @@ function Resumen({ profesional, irTab }: { profesional: Profesional; irTab: (t: 
       <div className="lg:col-span-2 space-y-6">
         <Credencial profesional={profesional} />
 
-        <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
+        {!DISPONIBLE.eventos && !DISPONIBLE.descuentos && !DISPONIBLE.red && (
+          <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
+            <Proximamente />
+            <h2 className="font-black text-slate-800 mt-3 mb-1">Lo que se viene en el Círculo</h2>
+            <p className="text-sm text-slate-500 leading-relaxed">Precios profesionales, eventos y capacitaciones, y la red de estudios. Los vas a ver en este panel a medida que se habiliten.</p>
+          </div>
+        )}
+
+        {DISPONIBLE.eventos && <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-black text-slate-800">Mis próximos eventos</h2>
             <button onClick={() => irTab('eventos')} className="text-xs font-bold text-[#1B4F8C] hover:underline">Ver agenda</button>
@@ -180,12 +192,12 @@ function Resumen({ profesional, irTab }: { profesional: Profesional; irTab: (t: 
               ))}
             </div>
           )}
-        </div>
+        </div>}
       </div>
 
       <aside className="space-y-6">
         <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">Tu asesor comercial</p>
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">Cotizaciones de obra</p>
           <p className="font-black text-slate-800">{asesor.nombre}</p>
           <p className="text-xs text-slate-500 mb-4">{SEDES[profesional.sede]}</p>
           <div className="space-y-2">
@@ -194,15 +206,16 @@ function Resumen({ profesional, irTab }: { profesional: Profesional; irTab: (t: 
               className="w-full inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe58] text-white font-bold py-2.5 rounded-xl text-sm transition-colors">
               <Phone className="w-4 h-4" />Cotizar una obra
             </a>
-            <a href={`mailto:${asesor.email}`} className="w-full inline-flex items-center justify-center gap-2 border-2 border-slate-200 hover:border-[#1B4F8C] text-slate-700 font-bold py-2.5 rounded-xl text-sm transition-colors">
+            {asesor.email && <a href={`mailto:${asesor.email}`} className="w-full inline-flex items-center justify-center gap-2 border-2 border-slate-200 hover:border-[#1B4F8C] text-slate-700 font-bold py-2.5 rounded-xl text-sm transition-colors">
               <Mail className="w-4 h-4" />{asesor.email}
-            </a>
+            </a>}
           </div>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
           <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">Accesos rápidos</p>
-          {([['descuentos', 'Ver mis descuentos', Percent], ['red', 'Red de profesionales', Users], ['perfil', 'Editar mi perfil', User]] as const).map(([t, label, Icon]) => (
+          {([['descuentos', 'Ver mis descuentos', Percent], ['red', 'Red de profesionales', Users], ['perfil', 'Editar mi perfil', User]] as const)
+            .filter(([t]) => t === 'perfil' || DISPONIBLE[t]).map(([t, label, Icon]) => (
             <button key={t} onClick={() => irTab(t)} className="w-full flex items-center gap-3 py-2.5 text-sm font-semibold text-slate-700 hover:text-[#1B4F8C] text-left">
               <Icon className="w-4 h-4 text-slate-400" />{label}
             </button>
@@ -388,7 +401,7 @@ function Perfil({ profesional }: { profesional: Profesional }) {
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
         <h2 className="font-black text-slate-800 mb-1">Datos de la membresía</h2>
-        <p className="text-xs text-slate-400 mb-4">Para cambiar estos datos escribile a tu asesor: requieren una nueva validación.</p>
+        <p className="text-xs text-slate-400 mb-4">Para cambiar estos datos escribinos por WhatsApp: requieren una nueva validación.</p>
         {dato('Nombre', `${profesional.nombre} ${profesional.apellido}`)}
         {dato('Email', profesional.email)}
         {dato('Profesión', PROFESIONES[profesional.profesion])}
@@ -411,7 +424,7 @@ function Perfil({ profesional }: { profesional: Profesional }) {
           </select></label>
         <label className="flex items-start gap-3 text-sm text-slate-600 cursor-pointer">
           <input type="checkbox" checked={directorio} onChange={e => setDirectorio(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#1B4F8C]" />
-          Aparecer en el directorio de la Red de Profesionales
+          Aparecer en el directorio de la Red de Profesionales{DISPONIBLE.red ? '' : ' cuando se publique'}
         </label>
         <button type="submit" className="w-full py-3 bg-[#1B4F8C] hover:bg-[#163f70] text-white font-black rounded-xl text-sm transition-colors">
           {guardado ? '✓ Cambios guardados' : 'Guardar cambios'}

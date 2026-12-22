@@ -138,9 +138,11 @@ export interface Descuento {
 
 export interface Beneficio {
   id: string;
-  icono: 'percent' | 'calendar' | 'user' | 'truck' | 'book' | 'award';
+  icono: 'percent' | 'calendar' | 'user' | 'truck' | 'book' | 'award' | 'users';
   titulo: string;
   descripcion: string;
+  /** Todavía no está activo: se muestra con la etiqueta "Próximamente". */
+  proximamente?: boolean;
 }
 
 export interface Estudio {

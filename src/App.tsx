@@ -35,7 +35,8 @@ import { FinanciacionView } from './financiacion/FinanciacionView';
 import { CalculadoraCuotas, sinImpuestosNacionales } from './financiacion/simulador';
 import { conVigencia, descuentoTransferencia } from './financiacion/data';
 import { MARCAS } from './contenido/marcas';
-import { useContenido, useLogoMarca, type BaldosaMosaico, type Vidriera } from './contenido';
+import { useContenido, useLogoMarca, type BaldosaMosaico, type Banner, type Vidriera } from './contenido';
+import { BannerDiseno } from './home/BannerDiseno';
 import { LogosPago } from './financiacion/logos';
 import { WHATSAPP, WHATSAPP_VISIBLE, waLink } from './contacto';
 
@@ -1043,9 +1044,14 @@ function VidrieraHome({ vidriera, imagenCategoria, ctx }: { vidriera: Vidriera; 
   );
 }
 
+/** A dónde lleva el botón de un banner: la categoría elegida o, si no hay, el destino. */
+const destinoBanner = (b: Banner): [View, Product?, string?] =>
+  b.categoria ? ['category', undefined, b.categoria] : [b.destino];
+
 function HomeView({ ctx }: { ctx: AppCtx }) {
   const { navigateTo, addToCart, favorites, toggleFavorite, compareList, toggleCompare } = ctx;
   const [slide, setSlide] = useState(0);
+  const [pausado, setPausado] = useState(false);
   // Banners editables en Shopify ("Banner de la home"); los de fecha vencida ya vienen filtrados.
   const { banners: HERO_SLIDES, vidrieras } = useContenido();
   const { data: categories } = useCategories();
@@ -1058,9 +1064,11 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
   const homeLoading  = featuredLoading || (featured.length === 0 && latestLoading);
 
   useEffect(() => {
+    // No pasan solos mientras se los mira con el mouse o el teclado, ni si se pidió menos movimiento.
+    if (pausado || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const t = setInterval(() => setSlide(s => (s + 1) % Math.max(HERO_SLIDES.length, 1)), 5000);
     return () => clearInterval(t);
-  }, [HERO_SLIDES.length]);
+  }, [HERO_SLIDES.length, pausado, slide]);
   // Si cambia la cantidad de banners (llegan los de Shopify), no quedar en un índice que ya no existe.
   const actual = HERO_SLIDES[slide] ?? HERO_SLIDES[0];
 
@@ -1068,51 +1076,66 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
 
       {/* ── HERO SLIDER ── */}
-      <section className="relative h-[460px] md:h-[560px] overflow-hidden bg-slate-900" aria-label="Slider principal">
-        {HERO_SLIDES.map((s, i) => (
-          <div key={i} aria-hidden={i !== slide}
-            className={`hero-slide absolute inset-0 ${i === slide ? 'opacity-100' : 'opacity-0'}`}>
-            <img src={s.imagen} alt="" loading={i === 0 ? 'eager' : 'lazy'} referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/50 to-transparent" />
-          </div>
-        ))}
-        <div className="relative z-10 h-full flex items-center">
-          <div className="container mx-auto px-6 md:px-12 max-w-7xl">
-            <AnimatePresence mode="wait">
-              <motion.div key={slide}
-                initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 30 }}
-                transition={{ duration: 0.5 }} className="max-w-xl text-white">
-                <span className="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-5"
-                  style={{ background: actual.colorEtiqueta }}>
-                  {actual.etiqueta}
-                </span>
-                <h1 className="text-4xl md:text-6xl font-black leading-none tracking-tighter mb-5 whitespace-pre-line">
-                  {actual.titulo}
-                </h1>
-                <p className="text-slate-300 text-base mb-8 leading-relaxed max-w-md">{conVigencia(actual.bajada, actual.vigencia)}</p>
-                <Enlace ir={[actual.destino]}
-                  className="inline-block bg-[#E8593C] hover:bg-[#d14a2f] text-white font-black py-4 px-10 rounded-2xl text-sm uppercase tracking-widest transition-all shadow-2xl hover:-translate-y-0.5 active:translate-y-0">
-                  {actual.boton}
-                </Enlace>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </div>
-        <button aria-label="Slide anterior" onClick={() => setSlide(s => (s - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
-          className="absolute left-4 md:left-6 top-1/2 -translate-y-1/2 z-10 w-11 h-11 bg-white/20 hover:bg-white/40 backdrop-blur text-white rounded-full flex items-center justify-center transition-all">
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-        <button aria-label="Slide siguiente" onClick={() => setSlide(s => (s + 1) % HERO_SLIDES.length)}
-          className="absolute right-4 md:right-6 top-1/2 -translate-y-1/2 z-10 w-11 h-11 bg-white/20 hover:bg-white/40 backdrop-blur text-white rounded-full flex items-center justify-center transition-all">
-          <ChevronRight className="w-5 h-5" />
-        </button>
-        <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-10 flex gap-2">
-          {HERO_SLIDES.map((_, i) => (
-            <button key={i} aria-label={`Ir al slide ${i+1}`} onClick={() => setSlide(i)}
-              className={`rounded-full transition-all duration-300 ${i === slide ? 'w-8 h-3 bg-[#E8593C]' : 'w-3 h-3 bg-white/50 hover:bg-white/80'}`} />
+      <section className="bd-marco bg-white" aria-label="Slider principal"
+        onMouseEnter={() => setPausado(true)} onMouseLeave={() => setPausado(false)}
+        onFocus={() => setPausado(true)} onBlur={() => setPausado(false)}>
+        <div className={`bd-hero relative overflow-hidden ${HERO_SLIDES.some(s => !s.diseno) ? 'con-foto bg-slate-900' : ''}`}>
+          {HERO_SLIDES.map((s, i) => (
+            <div key={s.id} aria-hidden={s !== actual} inert={s !== actual}
+              className={`hero-slide absolute inset-0 ${s === actual ? 'activo' : ''}`}>
+              {s.diseno ? (
+                <BannerDiseno banner={s} activo={s === actual}
+                  boton={<Enlace ir={destinoBanner(s)} className="bd-boton">{s.boton}</Enlace>} />
+              ) : (<>
+                <img src={s.imagen} alt="" loading={i === 0 ? 'eager' : 'lazy'} referrerPolicy="no-referrer"
+                  className="absolute inset-0 w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/70 to-black/60 md:via-black/50 md:to-transparent" />
+              </>)}
+            </div>
           ))}
+          {actual && !actual.diseno && (
+            <div className="relative z-10 h-full flex items-center">
+              <div className="container mx-auto px-6 md:px-12 max-w-7xl">
+                <AnimatePresence mode="wait">
+                  <motion.div key={actual.id}
+                    initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 30 }}
+                    transition={{ duration: 0.5 }} className="max-w-xl text-white">
+                    <span className="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-5"
+                      style={{ background: actual.colorEtiqueta }}>
+                      {actual.etiqueta}
+                    </span>
+                    <h1 className="text-4xl md:text-6xl font-black leading-none tracking-tighter mb-5 whitespace-pre-line">
+                      {actual.titulo}
+                    </h1>
+                    <p className="text-slate-300 text-base mb-8 leading-relaxed max-w-md">{conVigencia(actual.bajada, actual.vigencia)}</p>
+                    <Enlace ir={destinoBanner(actual)}
+                      className="inline-block bg-[#E8593C] hover:bg-[#d14a2f] text-white font-black py-4 px-10 rounded-2xl text-sm uppercase tracking-widest transition-all shadow-2xl hover:-translate-y-0.5 active:translate-y-0">
+                      {actual.boton}
+                    </Enlace>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
+          )}
         </div>
+        {/* Controles debajo del banner, para no tapar los productos. */}
+        {HERO_SLIDES.length > 1 && (
+          <div className="flex items-center justify-center gap-1 py-1">
+            <button aria-label="Banner anterior" onClick={() => setSlide((slide - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+              className="w-11 h-11 rounded-full flex items-center justify-center text-[#1B4F8C] hover:bg-slate-100 transition-colors">
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            {HERO_SLIDES.map((s, i) => (
+              <button key={s.id} aria-label={`Ir al banner ${i + 1}`} aria-current={s === actual} onClick={() => setSlide(i)} className="px-1 py-3">
+                <span className={`block h-2.5 rounded-full transition-all duration-300 ${s === actual ? 'w-8 bg-[#E8593C]' : 'w-2.5 bg-slate-300 hover:bg-slate-400'}`} />
+              </button>
+            ))}
+            <button aria-label="Banner siguiente" onClick={() => setSlide((slide + 1) % HERO_SLIDES.length)}
+              className="w-11 h-11 rounded-full flex items-center justify-center text-[#1B4F8C] hover:bg-slate-100 transition-colors">
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+        )}
       </section>
 
       {/* ── CALCULADORA CTA ── */}
@@ -1208,7 +1231,7 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
             <div>
               <p className="text-[10px] font-black uppercase tracking-widest text-[#E8593C] mb-1">Arquitectos · Ingenieros · Desarrolladores · Constructores</p>
               <h2 className="text-2xl md:text-3xl font-black tracking-tight">Círculo de Profesionales Samaco</h2>
-              <p className="text-sm text-slate-300 mt-1 max-w-xl">Precios profesionales, eventos en Mendoza y San Juan y un asesor dedicado para tus obras.</p>
+              <p className="text-sm text-slate-300 mt-1 max-w-xl">El club para profesionales de la construcción. Muy pronto: precios profesionales, eventos y red de estudios.</p>
             </div>
           </div>
           <Enlace ir={['profesionales']}
