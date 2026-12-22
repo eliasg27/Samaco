@@ -1,11 +1,11 @@
-// Suscribe el sitio a los avisos de stock de Shopify (api/_lib/stock.ts). Idempotente.
+// Suscribe el sitio a los avisos de Shopify: stock (api/_lib/stock.ts), pedido pagado y reembolso (api/_lib/analytics.ts). Idempotente.
 //   node scripts/stock-setup.mjs            muestra qué hay
 //   node scripts/stock-setup.mjs --aplicar  crea lo que falte
 // Correrlo con el sitio ya publicado: los avisos van a la tienda en producción.
 import { admin } from './shopify-admin.mjs';
 
 const URL_AVISOS = 'https://www.samaco.com.ar/api/checkout/webhook';
-const TEMAS = ['VARIANTS_OUT_OF_STOCK', 'VARIANTS_IN_STOCK'];
+const TEMAS = ['VARIANTS_OUT_OF_STOCK', 'VARIANTS_IN_STOCK', 'ORDERS_PAID', 'REFUNDS_CREATE'];
 
 const { webhookSubscriptions } = await admin('{ webhookSubscriptions(first: 50) { nodes { topic uri } } }');
 for (const topic of TEMAS) {

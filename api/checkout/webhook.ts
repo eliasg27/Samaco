@@ -2,12 +2,14 @@
 // sello firmado y el pago se vuelve a consultar a Mobbex antes de crear nada en Shopify.
 // GET /api/checkout/webhook?p=… — lo usa la página de vuelta para ver el estado (y crear el pedido si el webhook no llegó).
 //
-// Además (para no sumar funciones): los avisos de stock de Shopify (POST firmado) y la revisión diaria (GET ?revisar-stock).
+// Además (para no sumar funciones): los avisos de Shopify (POST firmado) de stock, pedido pagado y reembolso, y la revisión
+// diaria de stock (GET ?revisar-stock).
 import { respuesta } from '../_lib/shopify.js';
 import { abrir } from '../_lib/mobbex.js';
 import { sucursalPorId } from '../../src/lib/sucursales.js';
 import { crearPedidoSiPagado, type PedidoPendiente } from '../_lib/pedido.js';
 import { excedido } from '../_lib/limite.js';
+import { medirReembolso, medirVenta, type AvisoReembolso } from '../_lib/analytics.js';
 import { firmaValida, revisarProductos, revisarTodo } from '../_lib/stock.js';
 
 async function procesar(request: Request) {
@@ -31,16 +33,25 @@ async function procesar(request: Request) {
   }
 }
 
-/** Shopify avisa que una variante se quedó sin stock o volvió a tener. Con error 500 reintenta. */
-async function avisoStock(request: Request) {
+/**
+ * Avisos de Shopify: variante sin stock o con stock de nuevo, pedido pagado y reembolso (los dos últimos, para Analytics).
+ * Con error 500 o 503 Shopify reintenta.
+ */
+async function avisoShopify(request: Request) {
   const cuerpo = await request.text();
   if (!firmaValida(cuerpo, request.headers.get('x-shopify-hmac-sha256'))) return respuesta(401, { ok: false });
+  const tema = request.headers.get('x-shopify-topic');
   try {
+    if (tema === 'orders/paid' || tema === 'refunds/create') {
+      const datos = JSON.parse(cuerpo);
+      const r = tema === 'orders/paid' ? await medirVenta(`gid://shopify/Order/${datos.id}`) : await medirReembolso(datos as AvisoReembolso);
+      return respuesta(r === 'ocupado' ? 503 : 200, { ok: r !== 'ocupado' });
+    }
     const { product_id: id } = JSON.parse(cuerpo) as { product_id?: number };
     if (id) await revisarProductos([`gid://shopify/Product/${id}`]);
     return respuesta(200, { ok: true });
   } catch (e) {
-    console.error('[stock] aviso', (e as Error).message);
+    console.error('[aviso]', tema, (e as Error).message);
     return respuesta(500, { ok: false });
   }
 }
@@ -57,5 +68,5 @@ async function revisionDiaria() {
   }
 }
 
-export const POST = (request: Request) => (request.headers.has('x-shopify-topic') ? avisoStock(request) : procesar(request));
+export const POST = (request: Request) => (request.headers.has('x-shopify-topic') ? avisoShopify(request) : procesar(request));
 export const GET = (request: Request) => (new URL(request.url).searchParams.has('revisar-stock') ? revisionDiaria() : procesar(request));

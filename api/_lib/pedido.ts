@@ -5,6 +5,7 @@ import { ResultadoIncierto, unaSolaVez } from './candado.js';
 import { calleYNumero, codigoProvincia, direccionEnTexto, kmDeEntrega, localidadCompleta, type Direccion, type MedioCheckout, type OpcionEnvio } from '../../src/lib/entrega.js';
 import { sucursalPorId } from '../../src/lib/sucursales.js';
 import { anotarPagoEnRevision } from './revision.js';
+import { medirVenta, metafieldVisita, type Visita } from './analytics.js';
 import { revisarVendidos } from './stock.js';
 import { aprobado, consultarPago, modoTest, type PagoMobbex } from './mobbex.js';
 
@@ -18,6 +19,8 @@ export interface PedidoPendiente {
   atributos: { key: string; value: string }[];
   medio: MedioCheckout;
   entrega: Entrega;
+  /** Para que la venta quede asociada a la visita en Analytics (analytics.ts). */
+  visita?: Visita;
 }
 
 export type Entrega =
@@ -43,18 +46,24 @@ async function buscarPorTag(tag: string): Promise<string | null> {
  * Con `yaPagado` no se puede perder: se crea igual, con stock negativo y el tag `sin-stock` para que Samaco lo resuelva.
  * Si Shopify no acepta el teléfono (o el email, ya pagado), va sin ese campo: los dos quedan en los atributos del pedido.
  */
-async function ordenar(entrada: Record<string, unknown> & { tags: string[] }, yaPagado: boolean): Promise<string> {
+async function ordenar(entrada: Record<string, unknown> & { tags: string[] }, yaPagado: boolean, creado?: (id: string) => void): Promise<string> {
   let order = entrada;
   const enviar = async (o: typeof entrada, inventoryBehaviour: string) => {
     try {
-      const { orderCreate } = await admin<{ orderCreate: { order: { name: string } | null; userErrors: { message: string }[] } }>(
+      const { orderCreate } = await admin<{ orderCreate: { order: { id: string; name: string } | null; userErrors: { message: string }[] } }>(
         `mutation($order: OrderCreateOrderInput!, $options: OrderCreateOptionsInput) {
-           orderCreate(order: $order, options: $options) { order { name } userErrors { message } }
+           orderCreate(order: $order, options: $options) { order { id name } userErrors { message } }
          }`, { order: o, options: { inventoryBehaviour, sendReceipt: true } });
       return orderCreate;
     } catch (e) { throw new ResultadoIncierto((e as Error).message); }
   };
   let r = await enviar(order, 'DECREMENT_OBEYING_POLICY');
+  if (!r.order && order.metafields && r.userErrors.some((e) => /metafield/i.test(e.message))) {
+    // La visita de Analytics nunca puede frenar una venta.
+    console.error('[pedido] sin visita:', err(r.userErrors));
+    order = { ...order, metafields: undefined };
+    r = await enviar(order, 'DECREMENT_OBEYING_POLICY');
+  }
   if (!r.order && r.userErrors.some((e) => /phone/i.test(e.message))) {
     order = { ...order, phone: undefined };
     r = await enviar(order, 'DECREMENT_OBEYING_POLICY');
@@ -79,6 +88,7 @@ async function ordenar(entrada: Record<string, unknown> & { tags: string[] }, ya
   }
   if (!r.order) throw new Error(`orderCreate: ${err(r.userErrors) || 'sin pedido'}`);
   if (r.userErrors.length) console.error('[pedido]', r.order.name, err(r.userErrors));
+  creado?.(r.order.id);
   return r.order.name;
 }
 
@@ -151,8 +161,13 @@ export async function crearPedidoSiPagado(p: PedidoPendiente): Promise<Resultado
 /** Crea el pedido en Shopify para un pago aprobado, una sola vez por referencia. En modo prueba sale marcado como test. */
 export async function crearOrden(p: PedidoPendiente, pago: PagoMobbex): Promise<ResultadoPedido> {
   const tag = `mbx-${p.ref}`;
-  const r = await unaSolaVez(p.ref, () => buscarPorTag(tag), () => ordenar(ordenPagada(p, pago, tag), true));
-  if (r?.nuevo) await revisarVendidos(p.lineas.map((l) => l.variantId));
+  let id = '';
+  const r = await unaSolaVez(p.ref, () => buscarPorTag(tag), () => ordenar(ordenPagada(p, pago, tag), true, (x) => { id = x; }));
+  if (r?.nuevo) {
+    await revisarVendidos(p.lineas.map((l) => l.variantId));
+    // Entra ya pagado: se mide acá y, si falla o Shopify también avisa (orders/paid), no se duplica.
+    if (id) await medirVenta(id).catch((e) => console.error('[ga4]', (e as Error).message));
+  }
   return r ? { estado: r.nuevo ? 'creado' : 'existente', pedido: r.pedido, pago } : { estado: 'procesando', pago };
 }
 
@@ -189,6 +204,7 @@ function ordenPagada(p: PedidoPendiente, pago: PagoMobbex, tag: string) {
       ...atributosEntrega(p),
     ],
     lineItems,
+    ...metafieldVisita(p.visita, p.medio),
     ...camposEnvio(p),
     ...(diferencia < -0.009
       ? { discountCode: { itemFixedDiscountCode: { code: `Descuento ${pago.cuotasDescripcion || 'Mobbex'}`, amountSet: money(-diferencia) } } }
@@ -223,6 +239,7 @@ export async function crearOrdenTransferencia(p: PedidoPendiente): Promise<strin
         ...atributosEntrega(p),
       ],
       lineItems: p.lineas.map((l) => ({ variantId: l.variantId, quantity: l.cantidad, priceSet: money(l.precio), ...detalleCajas(l) })),
+      ...metafieldVisita(p.visita, p.medio),
       ...camposEnvio(p),
     }, false));
   if (r?.nuevo) await revisarVendidos(p.lineas.map((l) => l.variantId));

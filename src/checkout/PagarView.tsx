@@ -15,7 +15,7 @@ import { fmtM2 } from '../lib/caja';
 import { totalConPlan, type PlanTarjeta } from '../lib/planes';
 import { api, cuentasDisponibles, haySesion, iniciarLogin } from '../lib/sesion';
 import { abrirMobbex } from './mobbex';
-import { guardarCompra, itemMedido, medirCompra, medirInicioPago } from '../lib/medicion';
+import { guardarCompra, itemMedido, medirEntrega, medirInicioPago, medirMedioPago, medirPedido, visitaAnalytics } from '../lib/medicion';
 
 const fmt = (n: number) => '$' + n.toLocaleString('es-AR');
 const campo = 'w-full bg-white border-2 border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-[#1B4F8C]';
@@ -186,8 +186,14 @@ export function PagarView({ items }: { items: CartItem[] }) {
   }, [eligePlan, lista, costoEntrega]);
 
   const elegirEntrega = (t: 'retiro' | 'envio') => {
+    if (t !== tipoEntrega) medirEntrega(items.map(i => itemMedido(i.product, i.quantity)), t);
     setTipoEntrega(t);
     if (t === 'envio' && medio === 'efectivo') setMedio('');
+  };
+
+  const elegirMedio = (m: MedioCheckout) => {
+    if (m !== medio) medirMedioPago(items.map(i => itemMedido(i.product, i.quantity, m === 'tarjeta' ? i.product.price : i.product.cashPrice)), m);
+    setMedio(m);
   };
 
   const validar = (): string | null => {
@@ -211,10 +217,11 @@ export function PagarView({ items }: { items: CartItem[] }) {
     if (e || enviando) return;
     setEnviando(true);
     try {
+      const visita = await visitaAnalytics();
       const { body: json } = await api<{ ok: boolean; id?: string; url?: string; resultado?: string; pedido?: string; error?: string }>('/api/checkout/crear', {
         method: 'POST',
         body: JSON.stringify({
-          medio, lineas, subtotal: conDescuento ? contado : lista, cliente, facturacion: fact, intento, ...(plan && { plan: plan.id }),
+          medio, lineas, subtotal: conDescuento ? contado : lista, cliente, facturacion: fact, intento, visita, ...(plan && { plan: plan.id }),
           entrega: tipoEntrega === 'retiro' ? { tipo: 'retiro', sucursal } : { tipo: 'envio', direccion: dir, costo: costoEntrega },
         }),
       });
@@ -362,17 +369,17 @@ export function PagarView({ items }: { items: CartItem[] }) {
 
           <Seccion n={3} titulo="¿Cómo querés pagar?">
             <div className="space-y-2" role="radiogroup" aria-label="Medio de pago">
-              <Opcion nombre="medio" valor="transferencia" elegido={medio === 'transferencia'} onElegir={() => setMedio('transferencia')}
+              <Opcion nombre="medio" valor="transferencia" elegido={medio === 'transferencia'} onElegir={() => elegirMedio('transferencia')}
                 icono={<Landmark className="w-5 h-5" />} titulo="Transferencia bancaria" detalle="Confirmás el pedido y te mostramos los datos de la cuenta"
                 derecha={<>{fmt(contado + costoEntrega)}<span className="block text-[10px] text-emerald-700">15% OFF</span></>} />
-              <Opcion nombre="medio" valor="tarjeta" elegido={medio === 'tarjeta'} onElegir={() => setMedio('tarjeta')}
+              <Opcion nombre="medio" valor="tarjeta" elegido={medio === 'tarjeta'} onElegir={() => elegirMedio('tarjeta')}
                 icono={<CreditCard className="w-5 h-5" />} titulo="Tarjeta de débito o crédito" detalle="En 1 pago o en cuotas"
                 derecha={fmt(lista + costoEntrega)}>
                 {eligePlan
                   ? <ElegirPlan productos={lista} envio={costoEntrega} planes={planes} falla={planesFalla} elegido={planId} onElegir={setPlanId} />
                   : <PlanesTarjeta monto={lista} />}
               </Opcion>
-              <Opcion nombre="medio" valor="efectivo" elegido={medio === 'efectivo'} onElegir={() => setMedio('efectivo')} deshabilitado={tipoEntrega === 'envio'}
+              <Opcion nombre="medio" valor="efectivo" elegido={medio === 'efectivo'} onElegir={() => elegirMedio('efectivo')} deshabilitado={tipoEntrega === 'envio'}
                 icono={<Banknote className="w-5 h-5" />} titulo="Efectivo en sucursal" detalle={tipoEntrega === 'envio' ? 'Solo con retiro en sucursal' : 'Pagás cuando retirás'}
                 derecha={<>{fmt(contado)}<span className="block text-[10px] text-emerald-700">15% OFF</span></>} />
             </div>
@@ -428,8 +435,8 @@ export function ResultadoView({ onPagado }: { onPagado: () => void }) {
         if (!t?.pedido) throw new Error();
         onPagado();
         setR({ estado: 'transferencia', pedido: t.pedido, total: t.total, sucursal: t.sucursal, cuotas: t.instrucciones ?? '', medio: t.medio });
-        // Transferencia o efectivo: la compra cuenta con el pedido confirmado.
-        medirCompra(String(t.pedido));
+        // Transferencia o efectivo: queda como pedido pendiente; la venta se cuenta cuando Samaco lo marca pagado en Shopify.
+        medirPedido(String(t.pedido));
       } catch { setR('error'); }
       return;
     }
@@ -452,8 +459,8 @@ export function ResultadoView({ onPagado }: { onPagado: () => void }) {
         if ((json.estado === 'pendiente' || json.estado === 'procesando') && ++intentos < 6) return void setTimeout(consultar, 2500);
         // Pendiente con total = Mobbex tiene el pago (ej. en revisión antifraude): se vacía el carrito para que no pague dos veces.
         if (['creado', 'existente', 'procesando'].includes(json.estado) || (json.estado === 'pendiente' && json.total !== undefined)) onPagado();
-        // Tarjeta: la compra cuenta solo con el pago aprobado y el pedido creado (con su número).
-        if ((json.estado === 'creado' || json.estado === 'existente') && json.pedido) medirCompra(String(json.pedido));
+        // Tarjeta: solo con el pago aprobado y el pedido creado (con su número). La venta la manda el servidor.
+        if ((json.estado === 'creado' || json.estado === 'existente') && json.pedido) medirPedido(String(json.pedido));
         setR(json);
       } catch { setR('error'); }
     };

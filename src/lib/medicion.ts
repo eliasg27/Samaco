@@ -92,11 +92,13 @@ export const itemMedido = (p: Product, quantity: number, price = p.price): ItemM
 
 const valorDe = (items: ItemMedido[]) => redondear(items.reduce((a, i) => a + i.price * i.quantity, 0));
 
+/** Equivalentes de Meta. Los que no están van solo a Analytics. Meta sigue contando la compra al confirmar el pedido. */
 const META: Record<string, string> = {
-  view_item: 'ViewContent', add_to_cart: 'AddToCart', begin_checkout: 'InitiateCheckout', purchase: 'Purchase',
+  view_item: 'ViewContent', add_to_cart: 'AddToCart', begin_checkout: 'InitiateCheckout', pedido_pendiente: 'Purchase',
 };
+type Evento = 'view_item' | 'add_to_cart' | 'begin_checkout' | 'add_shipping_info' | 'add_payment_info' | 'pedido_pendiente';
 
-function enviar(evento: keyof typeof META, items: ItemMedido[], extra: Record<string, unknown> = {}) {
+function enviar(evento: Evento, items: ItemMedido[], extra: Record<string, unknown> = {}) {
   if (!items.length) return;
   const value = valorDe(items);
   const ga = { send_to: GA4, currency: 'ARS', value, items, ...extra };
@@ -112,7 +114,7 @@ function enviar(evento: keyof typeof META, items: ItemMedido[], extra: Record<st
   if (!enSitio()) return;
   const mandar = () => {
     window.gtag?.('event', evento, ga);
-    window.fbq?.('track', META[evento], meta, idMeta);
+    if (META[evento]) window.fbq?.('track', META[evento], meta, idMeta);
   };
   if (cargada) mandar(); else pendientes.push(mandar);
 }
@@ -120,9 +122,30 @@ function enviar(evento: keyof typeof META, items: ItemMedido[], extra: Record<st
 export const medirVistaProducto = (p: Product) => enviar('view_item', [itemMedido(p, 1)]);
 export const medirAgregarCarrito = (p: Product, cantidad: number) => enviar('add_to_cart', [itemMedido(p, cantidad)]);
 export const medirInicioPago = (items: ItemMedido[]) => enviar('begin_checkout', items);
+export const medirEntrega = (items: ItemMedido[], shipping_tier: 'retiro' | 'envio') => enviar('add_shipping_info', items, { shipping_tier });
+export const medirMedioPago = (items: ItemMedido[], payment_type: MedioPago) => enviar('add_payment_info', items, { payment_type });
 
-// Compra: los datos se guardan al confirmar el pago (la página del resultado ya no tiene el carrito) y se miden una sola
-// vez por número de pedido, aunque se recargue la confirmación.
+/**
+ * La visita de Analytics, para guardarla en el pedido: la venta la manda el servidor cuando está pagada (api/_lib/analytics.ts).
+ * Si la etiqueta no contesta (bloqueador), se leen sus cookies; si tampoco están, undefined y la compra sigue igual.
+ */
+export async function visitaAnalytics(): Promise<{ client_id: string; session_id?: string } | undefined> {
+  if (!enSitio()) return undefined;
+  const pedir = (campo: string) => new Promise<string | undefined>(ok => {
+    setTimeout(() => ok(undefined), 800);
+    try { window.gtag?.('get', GA4, campo, (v: unknown) => ok(v ? String(v) : undefined)); } catch { ok(undefined); }
+  });
+  const cookie = (nombre: string) => document.cookie.split('; ').find(c => c.startsWith(`${nombre}=`))?.slice(nombre.length + 1);
+  const [c, s] = await Promise.all([pedir('client_id'), pedir('session_id')]);
+  const client_id = c ?? cookie('_ga')?.match(/(\d+\.\d+)$/)?.[1];
+  // GS1.1.<sesión>.… o GS2.1.s<sesión>$…
+  const session_id = s ?? cookie(`_ga_${GA4.slice(2)}`)?.match(/^GS\d\.\d\.s?(\d+)/)?.[1];
+  return client_id ? { client_id, ...(session_id ? { session_id } : {}) } : undefined;
+}
+
+// Pedido confirmado: los datos se guardan al ir a pagar (la página del resultado ya no tiene el carrito) y se miden una
+// sola vez por número de pedido, aunque se recargue. En Analytics es `pedido_pendiente`, con cualquier medio de pago: la
+// venta (`purchase`) la manda el servidor cuando el pedido está pagado en Shopify.
 const COMPRA = 'samaco_compra_medir';
 const MEDIDAS = 'samaco_compras_medidas';
 
@@ -133,8 +156,8 @@ export function guardarCompra(c: CompraMedida) {
   try { sessionStorage.setItem(COMPRA, JSON.stringify(c)); } catch { /* sin storage: no se mide la compra */ }
 }
 
-/** Con el pedido confirmado (tarjeta aprobada, o transferencia/efectivo creado). value = productos con descuento, sin envío. */
-export function medirCompra(pedido: string) {
+/** Con el pedido creado (tarjeta aprobada, o transferencia/efectivo confirmado). value = productos con descuento, sin envío. */
+export function medirPedido(pedido: string) {
   if (!pedido) return;
   try {
     const medidas: string[] = JSON.parse(localStorage.getItem(MEDIDAS) ?? '[]');
@@ -143,6 +166,6 @@ export function medirCompra(pedido: string) {
     if (!c?.items?.length) return;
     localStorage.setItem(MEDIDAS, JSON.stringify([...medidas, pedido].slice(-30)));
     sessionStorage.removeItem(COMPRA);
-    enviar('purchase', c.items, { transaction_id: pedido, shipping: redondear(c.shipping), payment_type: c.payment_type });
+    enviar('pedido_pendiente', c.items, { transaction_id: pedido, shipping: redondear(c.shipping), payment_type: c.payment_type });
   } catch { /* storage bloqueado: sin medición antes que una compra doble */ }
 }

@@ -5,6 +5,7 @@
 import { randomBytes } from 'node:crypto';
 import { admin, clienteLogueado, respuesta, SE_VENDE } from '../_lib/shopify.js';
 import { crearCheckout, planesDisponibles, sellar } from '../_lib/mobbex.js';
+import { visitaValida } from '../_lib/analytics.js';
 import { excedido, ipDe } from '../_lib/limite.js';
 import { aAtributos, dniValido, validarFacturacion, type DatosFacturacion } from '../../src/lib/facturacion.js';
 import { DIRECCION_VACIA, envioPara, errorDireccion, type Direccion, type MedioCheckout } from '../../src/lib/entrega.js';
@@ -26,6 +27,8 @@ interface Entrada {
   plan?: string;
   /** Id del intento (uuid del navegador): si se reenvía el mismo pedido por transferencia, no se duplica. */
   intento?: string;
+  /** Visita de Analytics (client_id y session_id), si el navegador la pudo leer. */
+  visita?: unknown;
 }
 
 interface Variante {
@@ -127,6 +130,7 @@ export async function POST(request: Request) {
       atributos: aAtributos(f),
       medio,
       entrega,
+      visita: visitaValida(input.visita),
     };
     if (medio !== 'tarjeta') {
       const pedido = await crearOrdenTransferencia(pendiente);

@@ -16,6 +16,7 @@ const FIJAS: Record<string, string> = {
   '/tienda': '/categorias', '/shop': '/categorias', '/productos': '/categorias', '/categoria-producto': '/categorias',
   '/carrito': '/?carrito', '/cart': '/?carrito', '/finalizar-compra': '/?carrito', '/checkout': '/?carrito',
   '/mi-cuenta': '/cuenta', '/my-account': '/cuenta', '/lista-de-deseos': '/favoritos', '/wishlist': '/favoritos',
+  '/categoria-producto/ceramicos': '/categorias/ceramicas', '/trabaja-con-nosotros': '/ayuda',
 };
 
 const VACIAS = new Set(['de', 'para', 'con', 'x', 'y', 'la', 'el', 'en', 'por', 'a', 'c', 'p', 's', 'cj', 'caja', 'mt', 'mts', '1ra', '2da', '1era']);
