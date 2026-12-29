@@ -1,6 +1,6 @@
 // Checkout propio: /pagar (datos, entrega, medio de pago) → con tarjeta se abre la ventana de Mobbex sobre la página
 // (tarjeta, cuotas y total final); con transferencia o efectivo se crea el pedido pendiente → /pagar/resultado.
-import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { Banknote, CreditCard, Landmark, MapPin, Truck } from 'lucide-react';
 import type { CartItem } from '../types';
@@ -12,6 +12,7 @@ import { useContenido } from '../contenido';
 import { LogosPago } from '../financiacion/logos';
 import { simular } from '../financiacion/simulador';
 import { fmtM2 } from '../lib/caja';
+import { montoCupon, type Cupon } from '../lib/cupon';
 import { totalConPlan, type PlanTarjeta } from '../lib/planes';
 import { api, cuentasDisponibles, haySesion, iniciarLogin } from '../lib/sesion';
 import { abrirMobbex } from './mobbex';
@@ -108,6 +109,39 @@ function ElegirPlan({ productos, envio, planes, falla, elegido, onElegir }: {
   );
 }
 
+function CampoCupon({ cupon, onCambio }: { cupon: Cupon | null; onCambio: (c: Cupon | null) => void }) {
+  const [codigo, setCodigo] = useState('');
+  const [error, setError] = useState('');
+  const [buscando, setBuscando] = useState(false);
+  const aplicar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!codigo.trim() || buscando) return;
+    setBuscando(true);
+    setError('');
+    try {
+      const j = await (await fetch(`/api/checkout/crear?cupon=${encodeURIComponent(codigo.trim())}`)).json() as { ok: boolean; cupon?: Cupon; error?: string };
+      if (j.ok && j.cupon) { onCambio(j.cupon); setCodigo(''); } else setError(j.error ?? 'No pudimos validar el cupón.');
+    } catch { setError('No pudimos validar el cupón. Probá de nuevo.'); }
+    setBuscando(false);
+  };
+  if (cupon) return (
+    <div className="flex items-center justify-between gap-2 mt-3 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-sm">
+      <span className="text-emerald-800"><strong>{cupon.codigo}</strong> · {cupon.porcentaje}% OFF en productos</span>
+      <button type="button" onClick={() => onCambio(null)} className="text-xs font-bold text-slate-600 underline">Quitar</button>
+    </div>
+  );
+  return (
+    <form onSubmit={aplicar} className="mt-3">
+      <div className="flex gap-2">
+        <input className={`${campo} uppercase placeholder:normal-case min-w-0`} placeholder="Cupón de descuento" aria-label="Cupón de descuento" autoComplete="off" maxLength={30}
+          value={codigo} onChange={e => { setCodigo(e.target.value); setError(''); }} />
+        <button type="submit" disabled={buscando || !codigo.trim()} className="px-4 rounded-xl border-2 border-[#1B4F8C] text-[#1B4F8C] disabled:opacity-50 text-sm font-black">Aplicar</button>
+      </div>
+      {error && <p role="alert" className="text-xs text-red-600 font-semibold mt-1">{error}</p>}
+    </form>
+  );
+}
+
 /** pagado = aprobado o en espera. Si no se puede averiguar, 'pagado': la página de resultado sigue consultando. */
 async function estadoPago(resultado: string): Promise<'pagado' | 'rechazado' | 'sin-pago'> {
   try {
@@ -127,8 +161,9 @@ export function PagarView({ items }: { items: CartItem[] }) {
   const [sucursal, setSucursal] = useState('');
   const [dir, setDir] = useState<Direccion>(() => ({ ...guardado(sessionStorage, 'samaco_direccion', DIRECCION_VACIA), provincia: PROVINCIA_ENTREGA }));
   const [medio, setMedio] = useState<MedioCheckout | ''>('');
+  const [cupon, setCupon] = useState<Cupon | null>(null);
   // Mismo intento = mismo pedido: si la red falla y se reenvía, el servidor no lo duplica. Cambia si cambia el pedido.
-  const intento = useMemo(() => crypto.randomUUID(), [items, medio, tipoEntrega, sucursal, dir]);
+  const intento = useMemo(() => crypto.randomUUID(), [items, medio, tipoEntrega, sucursal, dir, cupon]);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   /** Email de la cuenta con la que ingresó: la compra queda siempre ahí (el servidor también lo exige). */
@@ -166,6 +201,9 @@ export function PagarView({ items }: { items: CartItem[] }) {
   const fueraDeZona = codigoPostalValido(dir.codigoPostal) && !codigoPostalDeMendoza(dir.codigoPostal);
   const lista = items.reduce((a, i) => a + i.product.price * i.quantity, 0);
   const contado = items.reduce((a, i) => a + i.product.cashPrice * i.quantity, 0);
+  // Lo que se paga por los productos con el cupón aplicado. El envío se calcula sobre la lista, sin el cupón.
+  const netoLista = lista - montoCupon(lista, cupon);
+  const netoContado = contado - montoCupon(contado, cupon);
   const conDescuento = medio === 'transferencia' || medio === 'efectivo';
   const elegida = tipoEntrega === 'envio' ? envioPara(dir, lista) : undefined;
   const costoEntrega = elegida?.costo ?? 0;
@@ -174,25 +212,30 @@ export function PagarView({ items }: { items: CartItem[] }) {
   const [planId, setPlanId] = useState('');
   const eligePlan = medio === 'tarjeta' && costoEntrega > 0;
   const plan = eligePlan ? planes.find(p => p.id === planId) : undefined;
-  const total = plan ? Math.round(totalConPlan(lista, costoEntrega, plan.porcentaje)) : (conDescuento ? contado : lista) + costoEntrega;
+  const total = plan ? Math.round(totalConPlan(netoLista, costoEntrega, plan.porcentaje)) : (conDescuento ? netoContado : netoLista) + costoEntrega;
   useEffect(() => {
     if (!eligePlan) return;
     let vigente = true;
     setPlanesFalla(false);
-    fetch(`/api/checkout/crear?planes=${lista + costoEntrega}`).then(r => r.json())
+    fetch(`/api/checkout/crear?planes=${netoLista + costoEntrega}`).then(r => r.json())
       .then((j: { ok: boolean; planes?: PlanTarjeta[] }) => { if (vigente) { setPlanes(j.planes ?? []); setPlanesFalla(!j.planes?.length); } })
       .catch(() => { if (vigente) setPlanesFalla(true); });
     return () => { vigente = false; };
-  }, [eligePlan, lista, costoEntrega]);
+  }, [eligePlan, netoLista, costoEntrega]);
+
+  /** Los productos al precio que se paga con ese medio (contado o lista), con el cupón ya descontado. */
+  const itemsMedidos = (m: MedioCheckout | '') =>
+    items.map(i => itemMedido(i.product, i.quantity,
+      Math.round((m === 'transferencia' || m === 'efectivo' ? i.product.cashPrice : i.product.price) * (100 - (cupon?.porcentaje ?? 0))) / 100));
 
   const elegirEntrega = (t: 'retiro' | 'envio') => {
-    if (t !== tipoEntrega) medirEntrega(items.map(i => itemMedido(i.product, i.quantity)), t);
+    if (t !== tipoEntrega) medirEntrega(itemsMedidos(medio), t);
     setTipoEntrega(t);
     if (t === 'envio' && medio === 'efectivo') setMedio('');
   };
 
   const elegirMedio = (m: MedioCheckout) => {
-    if (m !== medio) medirMedioPago(items.map(i => itemMedido(i.product, i.quantity, m === 'tarjeta' ? i.product.price : i.product.cashPrice)), m);
+    if (m !== medio) medirMedioPago(itemsMedidos(m), m);
     setMedio(m);
   };
 
@@ -221,7 +264,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
       const { body: json } = await api<{ ok: boolean; id?: string; url?: string; resultado?: string; pedido?: string; error?: string }>('/api/checkout/crear', {
         method: 'POST',
         body: JSON.stringify({
-          medio, lineas, subtotal: conDescuento ? contado : lista, cliente, facturacion: fact, intento, visita, ...(plan && { plan: plan.id }),
+          medio, lineas, subtotal: conDescuento ? contado : lista, cliente, facturacion: fact, intento, visita, ...(plan && { plan: plan.id }), ...(cupon && { cupon: cupon.codigo }),
           entrega: tipoEntrega === 'retiro' ? { tipo: 'retiro', sucursal } : { tipo: 'envio', direccion: dir, costo: costoEntrega },
         }),
       });
@@ -229,7 +272,7 @@ export function PagarView({ items }: { items: CartItem[] }) {
       try { localStorage.setItem('samaco_facturacion', JSON.stringify(fact)); } catch { /* storage bloqueado */ }
       // Para medir la compra en la confirmación: cada producto al precio que paga (contado o lista), sin el envío.
       guardarCompra({
-        items: items.map(i => itemMedido(i.product, i.quantity, conDescuento ? i.product.cashPrice : i.product.price)),
+        items: itemsMedidos(medio),
         shipping: costoEntrega, payment_type: medio as MedioCheckout,
       });
       if (json.pedido) {
@@ -371,17 +414,17 @@ export function PagarView({ items }: { items: CartItem[] }) {
             <div className="space-y-2" role="radiogroup" aria-label="Medio de pago">
               <Opcion nombre="medio" valor="transferencia" elegido={medio === 'transferencia'} onElegir={() => elegirMedio('transferencia')}
                 icono={<Landmark className="w-5 h-5" />} titulo="Transferencia bancaria" detalle="Confirmás el pedido y te mostramos los datos de la cuenta"
-                derecha={<>{fmt(contado + costoEntrega)}<span className="block text-[10px] text-emerald-700">15% OFF</span></>} />
+                derecha={<>{fmt(netoContado + costoEntrega)}<span className="block text-[10px] text-emerald-700">15% OFF</span></>} />
               <Opcion nombre="medio" valor="tarjeta" elegido={medio === 'tarjeta'} onElegir={() => elegirMedio('tarjeta')}
                 icono={<CreditCard className="w-5 h-5" />} titulo="Tarjeta de débito o crédito" detalle="En 1 pago o en cuotas"
-                derecha={fmt(lista + costoEntrega)}>
+                derecha={fmt(netoLista + costoEntrega)}>
                 {eligePlan
-                  ? <ElegirPlan productos={lista} envio={costoEntrega} planes={planes} falla={planesFalla} elegido={planId} onElegir={setPlanId} />
-                  : <PlanesTarjeta monto={lista} />}
+                  ? <ElegirPlan productos={netoLista} envio={costoEntrega} planes={planes} falla={planesFalla} elegido={planId} onElegir={setPlanId} />
+                  : <PlanesTarjeta monto={netoLista} />}
               </Opcion>
               <Opcion nombre="medio" valor="efectivo" elegido={medio === 'efectivo'} onElegir={() => elegirMedio('efectivo')} deshabilitado={tipoEntrega === 'envio'}
                 icono={<Banknote className="w-5 h-5" />} titulo="Efectivo en sucursal" detalle={tipoEntrega === 'envio' ? 'Solo con retiro en sucursal' : 'Pagás cuando retirás'}
-                derecha={<>{fmt(contado)}<span className="block text-[10px] text-emerald-700">15% OFF</span></>} />
+                derecha={<>{fmt(netoContado)}<span className="block text-[10px] text-emerald-700">15% OFF</span></>} />
             </div>
           </Seccion>
         </div>
@@ -396,13 +439,15 @@ export function PagarView({ items }: { items: CartItem[] }) {
               </li>
             ))}
           </ul>
+          <CampoCupon cupon={cupon} onCambio={c => { setCupon(c); setError(null); }} />
           <dl className="text-sm border-t border-slate-200 mt-3 pt-3 space-y-1.5">
             <div className="flex justify-between"><dt className="text-slate-600">Subtotal</dt><dd>{fmt(lista)}</dd></div>
             {conDescuento && <div className="flex justify-between text-emerald-700 font-bold"><dt>15% OFF {medio === 'efectivo' ? 'efectivo' : 'transferencia'}</dt><dd>−{fmt(lista - contado)}</dd></div>}
+            {cupon && <div className="flex justify-between text-emerald-700 font-bold"><dt>Cupón {cupon.codigo} ({cupon.porcentaje}% OFF)</dt><dd>−{fmt(conDescuento ? contado - netoContado : lista - netoLista)}</dd></div>}
             {plan && plan.porcentaje !== 0 && (
               <div className={`flex justify-between ${plan.porcentaje < 0 ? 'text-emerald-700 font-bold' : 'text-slate-600'}`}>
                 <dt>{plan.porcentaje < 0 ? `${-plan.porcentaje}% OFF en productos` : 'Interés del plan'}</dt>
-                <dd>{plan.porcentaje < 0 ? '−' : '+'}{fmt(Math.abs(total - lista - costoEntrega))}</dd>
+                <dd>{plan.porcentaje < 0 ? '−' : '+'}{fmt(Math.abs(total - netoLista - costoEntrega))}</dd>
               </div>
             )}
             <div className="flex justify-between"><dt className="text-slate-600">Entrega</dt>

@@ -1,6 +1,7 @@
 // POST /api/checkout/crear — con tarjeta, arma el pago en Mobbex; con transferencia o efectivo, crea el pedido pendiente de pago.
 // El navegador manda QUÉ compra (variante + cantidad) y sus datos; los precios se leen acá de Shopify,
 // nunca se confía en el precio que manda el navegador.
+// GET /api/checkout/crear?cupon=<código> — dice si el cupón existe y está vigente (si esta persona ya lo usó se controla al pagar).
 // GET /api/checkout/crear?planes=<total> — planes de tarjeta vigentes en Mobbex (para elegir uno cuando hay envío).
 import { randomBytes } from 'node:crypto';
 import { admin, clienteLogueado, respuesta, SE_VENDE } from '../_lib/shopify.js';
@@ -11,7 +12,10 @@ import { aAtributos, dniValido, validarFacturacion, type DatosFacturacion } from
 import { DIRECCION_VACIA, envioPara, errorDireccion, type Direccion, type MedioCheckout } from '../../src/lib/entrega.js';
 import { m2PorCaja, precioCaja } from '../../src/lib/caja.js';
 import { montoParaMobbex, totalConPlan } from '../../src/lib/planes.js';
+import { montoCupon } from '../../src/lib/cupon.js';
 import { sucursalPorId } from '../../src/lib/sucursales.js';
+import { buscarCupon, cuponUsado, soltarCupon, usarCupon } from '../_lib/cupones.js';
+import { ResultadoIncierto } from '../_lib/candado.js';
 import { crearOrdenTransferencia, SinStock, type Entrega, type PedidoPendiente } from '../_lib/pedido.js';
 
 interface Entrada {
@@ -25,6 +29,8 @@ interface Entrada {
   entrega?: { tipo?: 'retiro' | 'envio'; sucursal?: string; direccion?: Partial<Direccion>; costo?: number };
   /** Tarjeta con envío: id del plan elegido (src/lib/planes.ts). El descuento no se aplica al envío. */
   plan?: string;
+  /** Código de cupón. El monto se calcula acá, sobre los productos. */
+  cupon?: string;
   /** Id del intento (uuid del navegador): si se reenvía el mismo pedido por transferencia, no se duplica. */
   intento?: string;
   /** Visita de Analytics (client_id y session_id), si el navegador la pudo leer. */
@@ -37,7 +43,13 @@ interface Variante {
 }
 
 export async function GET(request: Request) {
-  const total = Number(new URL(request.url).searchParams.get('planes'));
+  const params = new URL(request.url).searchParams;
+  if (params.has('cupon')) {
+    if (excedido(`cupon:${ipDe(request)}`, 20, 15 * 60_000)) return respuesta(429, { ok: false, error: 'Demasiados intentos. Probá en unos minutos.' });
+    const r = buscarCupon(params.get('cupon'));
+    return 'error' in r ? respuesta(404, { ok: false, error: r.error }) : respuesta(200, { ok: true, cupon: r.cupon });
+  }
+  const total = Number(params.get('planes'));
   if (!(total > 0) || total > 1e9) return respuesta(400, { ok: false });
   if (excedido(`planes:${ipDe(request)}`, 60, 15 * 60_000)) return respuesta(429, { ok: false });
   try {
@@ -81,6 +93,10 @@ export async function POST(request: Request) {
   const dni = f.tipo === 'consumidor' ? f.dni.replace(/\D/g, '') : f.cuit.replace(/\D/g, '');
   if (f.tipo === 'consumidor' && !dniValido(dni)) return respuesta(400, { ok: false, error: 'DNI inválido.' });
 
+  const buscado = input.cupon ? buscarCupon(input.cupon) : null;
+  if (buscado && 'error' in buscado) return respuesta(409, { ok: false, error: `${buscado.error} Quitalo para seguir.` });
+  const cupon = buscado && 'cupon' in buscado ? buscado.cupon : undefined;
+
   try {
     // Precio de lista vigente en Shopify (pago con tarjeta = precio de lista; los descuentos de plan los aplica Mobbex).
     const { nodes } = await admin<{ nodes: (Variante | null)[] }>(
@@ -119,7 +135,10 @@ export async function POST(request: Request) {
       if (opcion.costo !== ent.costo) return respuesta(409, { ok: false, error: 'Cambió el costo del envío. Recargá la página para ver el total actualizado.' });
       entrega = { tipo: 'envio', direccion, opcion };
     } else entrega = { tipo: 'retiro', sucursal: sucursal!.id };
-    const total = subtotal + (entrega.tipo === 'envio' ? entrega.opcion.costo : 0);
+    // El cupón va sobre los productos, después del 15% de contado y antes del plan de tarjeta. El envío no cambia.
+    const descuentoCupon = montoCupon(subtotal, cupon);
+    const productos = subtotal - descuentoCupon;
+    const total = productos + (entrega.tipo === 'envio' ? entrega.opcion.costo : 0);
 
     const ref = medio !== 'tarjeta' && /^[0-9a-f-]{36}$/.test(input.intento ?? '')
       ? `SAM-${input.intento!.replace(/-/g, '')}` // sin guiones: los tags de Shopify admiten 40 caracteres
@@ -131,12 +150,21 @@ export async function POST(request: Request) {
       medio,
       entrega,
       visita: visitaValida(input.visita),
+      ...(cupon && { cupon: { codigo: cupon.codigo, monto: descuentoCupon } }),
     };
+    const YA_USADO = { ok: false, error: 'Ya usaste este cupón en otra compra: es de un solo uso por persona. Quitalo para seguir.' };
     if (medio !== 'tarjeta') {
-      const pedido = await crearOrdenTransferencia(pendiente);
+      if (cupon && !await usarCupon(cupon.codigo, pendiente.cliente, ref)) return respuesta(409, YA_USADO);
+      let pedido: string | null;
+      try { pedido = await crearOrdenTransferencia(pendiente); } catch (e) {
+        // Si no se sabe si el pedido se creó, el cupón queda anotado: se libera solo si el pedido no aparece.
+        if (cupon && !(e instanceof ResultadoIncierto)) await soltarCupon(cupon.codigo, pendiente.cliente, ref).catch(() => {});
+        throw e;
+      }
       if (!pedido) return respuesta(503, { ok: false, error: 'Tu pedido se está procesando. Esperá unos segundos y volvé a confirmar.' });
       return respuesta(200, { ok: true, pedido, total, medio, sucursal: sucursal?.name, instrucciones: medio === 'transferencia' ? (process.env.TRANSFERENCIA_DATOS ?? '').replace(/\\n/g, '\n') : '' });
     }
+    if (cupon && await cuponUsado(cupon.codigo, pendiente.cliente)) return respuesta(409, YA_USADO);
     const costoEnvio = entrega.tipo === 'envio' ? entrega.opcion.costo : 0;
     const plan = costoEnvio ? (await planesDisponibles(total)).find((p) => p.id === input.plan) : undefined;
     if (costoEnvio && !plan) return respuesta(409, { ok: false, error: 'Elegí con qué plan querés pagar. Si ya lo elegiste, recargá la página: pueden haber cambiado.' });
@@ -147,7 +175,7 @@ export async function POST(request: Request) {
     let dominio = new URL(origen).host;
     try { dominio = new URL(request.headers.get('origin') ?? origen).host; } catch { /* origin inválido: queda el del sitio */ }
     const mobbex = await crearCheckout({
-      total: plan ? montoParaMobbex(subtotal, costoEnvio, plan.porcentaje) : total,
+      total: plan ? montoParaMobbex(productos, costoEnvio, plan.porcentaje) : total,
       ...(plan && { solo: { sources: plan.sources, installments: plan.installments } }),
       descripcion: `Samaco · ${lineas.reduce((a, l) => a + l.cantidad, 0)} producto(s)`,
       referencia: ref,
@@ -156,7 +184,7 @@ export async function POST(request: Request) {
       urlRetorno: `${origen}${resultado}`,
       urlWebhook: `${origen}/api/checkout/webhook?p=${encodeURIComponent(sello)}`,
     });
-    return respuesta(200, { ok: true, id: mobbex.id, url: mobbex.url, resultado, total: plan ? totalConPlan(subtotal, costoEnvio, plan.porcentaje) : total });
+    return respuesta(200, { ok: true, id: mobbex.id, url: mobbex.url, resultado, total: plan ? totalConPlan(productos, costoEnvio, plan.porcentaje) : total });
   } catch (e) {
     if (e instanceof SinStock) return respuesta(409, { ok: false, error: 'Se acaba de agotar un producto de tu carrito. Revisalo para seguir.' });
     console.error('[checkout/crear]', (e as Error).message);

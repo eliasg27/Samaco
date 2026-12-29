@@ -6,6 +6,7 @@ import { calleYNumero, codigoProvincia, direccionEnTexto, kmDeEntrega, localidad
 import { sucursalPorId } from '../../src/lib/sucursales.js';
 import { anotarPagoEnRevision } from './revision.js';
 import { medirVenta, metafieldVisita, type Visita } from './analytics.js';
+import { usarCupon } from './cupones.js';
 import { revisarVendidos } from './stock.js';
 import { aprobado, consultarPago, modoTest, type PagoMobbex } from './mobbex.js';
 
@@ -21,6 +22,8 @@ export interface PedidoPendiente {
   entrega: Entrega;
   /** Para que la venta quede asociada a la visita en Analytics (analytics.ts). */
   visita?: Visita;
+  /** monto = pesos descontados de los productos. */
+  cupon?: { codigo: string; monto: number };
 }
 
 export type Entrega =
@@ -114,7 +117,10 @@ const detalleCajas = (l: PedidoPendiente['lineas'][number]) => (l.m2 ? { propert
   { name: 'm2_total', value: (l.cantidad * l.m2).toFixed(2) },
 ] } : {});
 
+const tagCupon = (p: PedidoPendiente) => (p.cupon ? [`cupon-${p.cupon.codigo}`] : []);
+
 const atributosEntrega = (p: PedidoPendiente) => [
+  ...(p.cupon ? [{ key: 'cupon', value: p.cupon.codigo }] : []),
   { key: 'contacto', value: `${p.cliente.nombre} ${p.cliente.apellido}` },
   { key: 'email', value: p.cliente.email },
   { key: 'telefono', value: p.cliente.telefono },
@@ -162,7 +168,12 @@ export async function crearPedidoSiPagado(p: PedidoPendiente): Promise<Resultado
 export async function crearOrden(p: PedidoPendiente, pago: PagoMobbex): Promise<ResultadoPedido> {
   const tag = `mbx-${p.ref}`;
   let id = '';
-  const r = await unaSolaVez(p.ref, () => buscarPorTag(tag), () => ordenar(ordenPagada(p, pago, tag), true, (x) => { id = x; }));
+  const r = await unaSolaVez(p.ref, () => buscarPorTag(tag), async () => {
+    const orden = ordenPagada(p, pago, tag);
+    // Ya pagó: el pedido se crea siempre. Si el cupón estaba usado, queda marcado para que Samaco lo vea.
+    if (p.cupon && !await usarCupon(p.cupon.codigo, p.cliente, p.ref).catch((e) => { console.error('[cupon]', (e as Error).message); return true; })) orden.tags.push('cupon-repetido');
+    return ordenar(orden, true, (x) => { id = x; });
+  });
   if (r?.nuevo) {
     await revisarVendidos(p.lineas.map((l) => l.variantId));
     // Entra ya pagado: se mide acá y, si falla o Shopify también avisa (orders/paid), no se duplica.
@@ -172,10 +183,15 @@ export async function crearOrden(p: PedidoPendiente, pago: PagoMobbex): Promise<
 }
 
 function ordenPagada(p: PedidoPendiente, pago: PagoMobbex, tag: string) {
-  const subtotal = p.lineas.reduce((a, l) => a + l.precio * l.cantidad, 0) + costoEnvio(p);
-  // Lo que cobró Mobbex puede ser menor (descuento por 1 pago) o mayor (interés de cuotas) que productos + envío.
+  const subtotal = p.lineas.reduce((a, l) => a + l.precio * l.cantidad, 0) - (p.cupon?.monto ?? 0) + costoEnvio(p);
+  // Lo que cobró Mobbex puede ser menor (descuento por 1 pago) o mayor (interés de cuotas) que productos (con el cupón) + envío.
   const diferencia = Math.round((pago.total - subtotal) * 100) / 100;
   const money = (n: number) => ({ shopMoney: { amount: n.toFixed(2), currencyCode: 'ARS' } });
+
+  // Shopify acepta un solo descuento por pedido: el cupón y el del plan van sumados, con los dos nombres.
+  const descuentoPlan = diferencia < -0.009 ? -diferencia : 0;
+  const descuento = (p.cupon?.monto ?? 0) + descuentoPlan;
+  const nombreDescuento = [p.cupon?.codigo, descuentoPlan ? `Descuento ${pago.cuotasDescripcion || 'Mobbex'}` : ''].filter(Boolean).join(' + ');
 
   const lineItems = [
     ...p.lineas.map((l) => ({ variantId: l.variantId, quantity: l.cantidad, priceSet: money(l.precio), ...detalleCajas(l) })),
@@ -193,7 +209,7 @@ function ordenPagada(p: PedidoPendiente, pago: PagoMobbex, tag: string) {
     test: modoTest(),
     sourceName: 'checkout-propio',
     sourceIdentifier: p.ref,
-    tags: [tag, 'checkout-propio', 'mobbex'],
+    tags: [tag, 'checkout-propio', 'mobbex', ...tagCupon(p)],
     note: `Mobbex ${pago.idOperacion} · ${pago.medio} · ${pago.cuotasDescripcion || `${pago.cuotas} cuota(s)`} · cobrado $${pago.total}`,
     customer: { toUpsert: { email: p.cliente.email, firstName: p.cliente.nombre, lastName: p.cliente.apellido } },
     customAttributes: [
@@ -206,8 +222,8 @@ function ordenPagada(p: PedidoPendiente, pago: PagoMobbex, tag: string) {
     lineItems,
     ...metafieldVisita(p.visita, p.medio),
     ...camposEnvio(p),
-    ...(diferencia < -0.009
-      ? { discountCode: { itemFixedDiscountCode: { code: `Descuento ${pago.cuotasDescripcion || 'Mobbex'}`, amountSet: money(-diferencia) } } }
+    ...(descuento > 0
+      ? { discountCode: { itemFixedDiscountCode: { code: nombreDescuento, amountSet: money(descuento) } } }
       : {}),
     transactions: [{ kind: 'SALE', status: 'SUCCESS', gateway: 'Mobbex', amountSet: money(pago.total), test: modoTest() }],
   };
@@ -230,7 +246,7 @@ export async function crearOrdenTransferencia(p: PedidoPendiente): Promise<strin
       test: modoTest(),
       sourceName: 'checkout-propio',
       sourceIdentifier: p.ref,
-      tags: [p.medio, 'checkout-propio', tag],
+      tags: [p.medio, 'checkout-propio', tag, ...tagCupon(p)],
       note: `${medio}. Pendiente de pago.`,
       customer: { toUpsert: { email: p.cliente.email, firstName: p.cliente.nombre, lastName: p.cliente.apellido } },
       customAttributes: [
@@ -241,6 +257,7 @@ export async function crearOrdenTransferencia(p: PedidoPendiente): Promise<strin
       lineItems: p.lineas.map((l) => ({ variantId: l.variantId, quantity: l.cantidad, priceSet: money(l.precio), ...detalleCajas(l) })),
       ...metafieldVisita(p.visita, p.medio),
       ...camposEnvio(p),
+      ...(p.cupon ? { discountCode: { itemFixedDiscountCode: { code: p.cupon.codigo, amountSet: money(p.cupon.monto) } } } : {}),
     }, false));
   if (r?.nuevo) await revisarVendidos(p.lineas.map((l) => l.variantId));
   return r?.pedido ?? null;

@@ -38,6 +38,7 @@ interface Pedido {
 }
 interface Linea {
   id: string; title: string; sku: string | null; vendor: string | null; quantity: number;
+  originalUnitPriceSet?: { shopMoney: { amount: string } };
   discountedUnitPriceAfterAllDiscountsSet: { shopMoney: { amount: string } };
   product: { productType: string } | null;
 }
@@ -56,13 +57,18 @@ async function leerPedido(id: string): Promise<Pedido | null> {
     id name test displayFinancialStatus
     visita: metafield(namespace: "$app:ga4", key: "visita") { value }
     totalShippingPriceSet { shopMoney { amount } }
-    lineItems(first: 50) { nodes { id title sku vendor quantity discountedUnitPriceAfterAllDiscountsSet { shopMoney { amount } } product { productType } } }
+    lineItems(first: 50) { nodes { id title sku vendor quantity originalUnitPriceSet { shopMoney { amount } } discountedUnitPriceAfterAllDiscountsSet { shopMoney { amount } } product { productType } } }
   } }`, { id });
   return order;
 }
 
 export function eventoVenta(p: Pick<Pedido, 'name' | 'totalShippingPriceSet' | 'lineItems'>, medio: string) {
   const items = p.lineItems.nodes.filter(esProducto).map((l) => item(l));
+  // Cupón + cuotas con interés: Shopify reparte el descuento también en el renglón "Financiación". Esa parte es de los productos.
+  const enInteres = p.lineItems.nodes.filter((l) => !esProducto(l) && l.originalUnitPriceSet)
+    .reduce((a, l) => a + (Number(l.originalUnitPriceSet!.shopMoney.amount) - Number(l.discountedUnitPriceAfterAllDiscountsSet.shopMoney.amount)) * l.quantity, 0);
+  const bruto = valorDe(items);
+  if (enInteres > 0 && bruto > 0) for (const i of items) i.price = redondear(i.price * (1 - enInteres / bruto));
   return { name: 'purchase', params: {
     transaction_id: p.name, currency: 'ARS', value: valorDe(items),
     shipping: redondear(Number(p.totalShippingPriceSet.shopMoney.amount)), payment_type: medio, items,
