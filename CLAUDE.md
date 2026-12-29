@@ -202,7 +202,9 @@ Shopify no puede mandar el de carrito abandonado porque el pago es propio. Salen
 
 ## Orden de los productos
 
-- **Orden comercial** según el análisis de competidores de `docs/orden-productos.md` (Victor Gullo, Hipercerámico, Easy, Blaisten): marca líder, líneas que se buscan por nombre, stock, precio de entrada/medio; complementos y tornillería al final.
+- **Orden comercial** según `docs/orden-productos.md` (competidores relevados el 29/12/2026): ventas del sitio, demanda (líneas que los competidores ponen primero), precio contra la competencia, stock, precio de entrada/medio y marca; complementos y tornillería al final.
+- **El precio contra la competencia solo suma, nunca resta** (Samaco, 29/12/2026): FV y algunas cerámicas salen más caras al contado, pero Samaco tiene la mejor financiación del mercado.
+- Faltan las ventas y el margen de PalJet: cuando lleguen, sumarlos al puntaje (pesan más que todo lo demás).
 - `scripts/orden-productos.mjs` (sin opciones solo genera `docs/orden-productos-lista.md`; con `--aplicar` pone las colecciones en **orden manual** y carga el metafield `samaco.orden`, que ordena el catálogo completo en `shopify.ts`). Las categorías salen en el orden manual de su colección. **Correrlo de nuevo cuando se activen productos** (lo nuevo queda al final).
 
 ## Checkout propio (Mobbex) — reemplaza al de Shopify (2026-12-15)

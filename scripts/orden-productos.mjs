@@ -16,29 +16,55 @@ const aplicar = process.argv.includes('--aplicar');
 /**
  * Orden de los grupos en el catálogo completo y de las subcategorías dentro de cada grupo. El peso es cuántos lugares
  * ocupa el grupo en cada vuelta del intercalado (peso 2 = aparece el doble). Lo de peso 0 va al final del catálogo.
+ * Agua y calefacción tiene peso 2 en verano (dic-mar): tanques y bombas son de temporada (supuesto, sin datos de ventas).
  */
+const VERANO = [11, 0, 1, 2].includes(new Date().getMonth());
 const GRUPOS = [
   ['Sanitarios', 2, ['inodoros', 'conjuntos-de-bano', 'depositos', 'bidets', 'bachas-y-lavatorios', 'baneras-y-duchas', 'asientos-y-tapas']],
   ['Griferías', 2, ['kits-y-repuestos-de-griferia', 'griferia-de-lavatorio', 'griferia-de-ducha', 'griferia-de-cocina', 'griferia-de-bidet']],
   ['Pisos y revestimientos', 2, ['porcelanatos', 'ceramicas', 'revestimientos-de-pared', 'pisos-flotantes', 'mallas-y-mosaicos', 'bordes-y-exterior', 'perfiles-guardas-y-zocalos']],
-  ['Agua y calefacción', 1, ['tanques', 'termotanques', 'bombas', 'calefaccion', 'rejas-valvulas-y-desagues', 'canos-y-conexiones']],
+  ['Agua y calefacción', VERANO ? 2 : 1, ['tanques', 'bombas', 'termotanques', 'calefaccion', 'rejas-valvulas-y-desagues', 'canos-y-conexiones']],
+  // Adhesivos y pastinas: 5 de los 10 "más vendidos" de Hipercerámico son adhesivos. Se compran con el piso.
+  ['Colocación', 1, ['adhesivos-y-cementos', 'pastinas', 'impermeabilizantes']],
   ['Cocina', 1, ['piletas', 'griferia-de-cocina', 'anafes-hornos-y-campanas', 'accesorios-para-piletas', 'electrodomesticos']],
   ['Baño', 1, ['vanitorys-y-muebles', 'espejos', 'accesorios-de-bano']],
-  ['Construcción', 1, ['adhesivos-y-cementos', 'pastinas', 'impermeabilizantes', 'construccion-en-seco', 'pinturas-y-enduidos']],
+  ['Construcción', 1, ['construccion-en-seco', 'pinturas-y-enduidos']],
   // Tornillos y tacos: se compran junto con otra cosa, no se eligen desde el catálogo.
   ['Al final', 0, ['tornilleria']],
 ];
 
-/** Marcas que más empujan los competidores de Mendoza (Hipercerámico, Victor Gullo, Easy, Blaisten) y que Samaco tiene. */
-const MARCA_LIDER = /^(FV|FERRUM|ROCA|SAN LORENZO|CANTERAS|ROTOPLAS|RHEEM|KLAUKOL|PEIRANO)/i;
+/**
+ * Demanda del mercado: líneas que los competidores de Mendoza ponen primero en sus listados, combos y "más vendidos"
+ * (relevamiento del 29/12/2026 en docs/orden-productos.md). Alta = aparece arriba en dos o más sitios.
+ */
+const DEMANDA_ALTA = /\b(andina|bari|italiana|capea|m[oó]naco|arizona|pampa|newport|portland|pl[aá]tano|tector|adhesivo)\b/i;
+const DEMANDA_MEDIA = /\b(coral|l20|atlas|victoria|kansas|puelo|antinor|maceio|duetto|proa|veneciano|multicapa|tricapa|presurizador)\b/i;
+
+/**
+ * Precio contra la competencia (precio de transferencia de Samaco, 15% OFF, contra el de Victor Gullo e Hipercerámico,
+ * 10% OFF), en los productos equivalentes que se pudieron comparar. Es por marca/rubro porque el patrón se repite.
+ * Solo suma, nunca resta: FV (+13%) y las cerámicas San Lorenzo/Scop (+5% a +11%) salen más caras al contado, pero
+ * Samaco tiene la mejor financiación del mercado y eso lo compensa (decisión de Samaco, 29/12/2026).
+ */
+function precioVsCompetencia(p) {
+  if (/^ROCA/i.test(p.vendor)) return [10, 'más barato que la competencia'];      // Capea -10%, Roca bidet -9% a -35%
+  return [0, null];
+}
+
+const MARCA_LIDER = /^(FV|FERRUM|ROCA|SAN LORENZO|CANTERAS|ROTOPLAS|RHEEM|KLAUKOL|PEIRANO|HOLCIM)/i;
 const MARCA_CONOCIDA = /^(VASSER|SCOP|DELTA|VITE|TINACOS|SAIAR|ROWA|SENORIAL|CARMELO|MOLDUMET|NIVEL 1|MARRELLO|EL SIMETRICO)/i;
-/** Líneas que la gente busca por nombre (y que los competidores ponen en sus combos y destacados). */
-const LINEA_ICONO = /\b(andina|bari|capea|italiana|m[oó]naco|arizona|atlas|l20|pampa|kansas|puelo|proa|portland|maceio|antinor|multicapa|tricapa)\b/i;
 /** Complementos (el nombre empieza así): van después del producto principal de su subcategoría. */
 const COMPLEMENTO = /^(soporte|filtro|control|flotante|tapa|columna|repuesto)\b/i;
 
 const r1 = (n) => Math.round(n * 10) / 10;
 
+/**
+ * Puntaje dentro de la subcategoría. Pesos, de mayor a menor:
+ *   ventas reales de Samaco (+25 si se vendió online; hoy hay muy pocos pedidos, PalJet daría más),
+ *   demanda del mercado (+20 alta / +12 media), precio contra la competencia (+10 a -8), stock (0 a +15),
+ *   precio dentro de la subcategoría (+12 medio, +8 entrada), marca (+8 líder / +4 conocida).
+ *   Restan: complemento -15, 2da calidad -5, 2 unidades o menos cuando otros tienen bastante más -10.
+ */
 function puntaje(p, sub) {
   const pre = sub.precios;
   const precio = Number(p.priceRangeV2.minVariantPrice.amount);
@@ -46,38 +72,35 @@ function puntaje(p, sub) {
   const razones = [];
   let s = 0;
 
-  if (MARCA_LIDER.test(p.vendor)) { s += 25; razones.push('marca líder'); }
-  else if (MARCA_CONOCIDA.test(p.vendor)) { s += 12; razones.push('marca conocida'); }
-  else s += 4;
+  const vendidos = VENDIDOS.get(p.id) ?? 0;
+  if (vendidos) { s += 25; razones.push(`vendido online (${vendidos})`); }
 
-  if (LINEA_ICONO.test(p.title)) { s += 15; razones.push('línea de alta búsqueda'); }
+  if (DEMANDA_ALTA.test(p.title)) { s += 20; razones.push('demanda alta'); }
+  else if (DEMANDA_MEDIA.test(p.title)) { s += 12; razones.push('demanda media'); }
+
+  const [vsComp, porQue] = precioVsCompetencia(p);
+  s += vsComp;
+  if (porQue) razones.push(porQue);
+
   if (COMPLEMENTO.test(p.title)) { s -= 15; razones.push('complemento'); }
   if (/2da calidad/i.test(p.title)) { s -= 5; razones.push('2da calidad'); }
 
-  // Stock relativo a la subcategoría: lo que Samaco compra en volumen es lo que rota. Con 2 o menos (en una subcategoría
-  // donde otros tienen bastante más), no encabeza.
+  // Stock relativo a la subcategoría: lo que Samaco compra en volumen es lo que rota.
   const rel = sub.stockMax ? Math.log1p(stock) / Math.log1p(sub.stockMax) : 0;
-  s += 20 * rel;
+  s += 15 * rel;
   if (stock <= 2 && sub.stockMax > 10) { s -= 10; razones.push('poco stock'); }
 
   // Precio: los competidores abren con precios de entrada y medios; lo más caro va después.
   const pct = pre.length > 1 ? pre.filter((x) => x < precio).length / (pre.length - 1) : 0.5;
-  if (pct <= 0.1) { s += 10; razones.push('precio de entrada'); }
-  else if (pct <= 0.6) { s += 15; razones.push('precio medio'); }
-  else if (pct <= 0.85) s += 6;
+  if (pct <= 0.1) { s += 8; razones.push('precio de entrada'); }
+  else if (pct <= 0.6) { s += 12; razones.push('precio medio'); }
+  else if (pct <= 0.85) s += 5;
   else razones.push('gama alta');
 
-  return { s: r1(s), razones };
-}
+  if (MARCA_LIDER.test(p.vendor)) { s += 8; razones.push('marca líder'); }
+  else if (MARCA_CONOCIDA.test(p.vendor)) s += 4;
 
-/** Intercala listas ya ordenadas (una por subcategoría) tomando de a una, en el orden dado: el primer scroll muestra variedad. */
-function intercalar(listas, pesos = listas.map(() => 1)) {
-  const colas = listas.map((l) => [...l]);
-  const out = [];
-  while (colas.some((c) => c.length)) {
-    colas.forEach((c, i) => { for (let k = 0; k < pesos[i] && c.length; k++) out.push(c.shift()); });
-  }
-  return out;
+  return { s: r1(s), razones };
 }
 
 // ── Datos ───────────────────────────────────────────────────────────────────
@@ -91,6 +114,30 @@ for (let after = null; ;) {
   prods.push(...d.products.nodes);
   if (!d.products.pageInfo.hasNextPage) break;
   after = d.products.pageInfo.endCursor;
+}
+
+/**
+ * Junta listas ya ordenadas (una por subcategoría) por puntaje, restando REPITE por cada producto anterior de la misma
+ * subcategoría: el primer scroll muestra variedad, pero un producto flojo no sube solo por ser de otra subcategoría.
+ * `bonos`: cuánto suma cada lista (en el catálogo completo, según el peso de su grupo).
+ */
+const REPITE = 12;
+function mezclar(listas, bonos = listas.map(() => 0)) {
+  return listas.flatMap((l, i) => l.map((p, j) => ({ p, e: p.s + bonos[i] - REPITE * j })))
+    .sort((a, b) => b.e - a.e || b.p.s - a.p.s).map((x) => x.p);
+}
+
+// Ventas reales del sitio (pedidos de Shopify que no son de prueba ni cancelados).
+const VENDIDOS = new Map();
+for (let after = null; ;) {
+  const d = await admin(`query($a: String) { orders(first: 100, after: $a) { pageInfo { hasNextPage endCursor }
+    nodes { test cancelledAt lineItems(first: 50) { nodes { quantity product { id } } } } } }`, { a: after });
+  for (const o of d.orders.nodes) {
+    if (o.test || o.cancelledAt) continue;
+    for (const l of o.lineItems.nodes) if (l.product) VENDIDOS.set(l.product.id, (VENDIDOS.get(l.product.id) ?? 0) + l.quantity);
+  }
+  if (!d.orders.pageInfo.hasNextPage) break;
+  after = d.orders.pageInfo.endCursor;
 }
 
 const subDe = (p) => p.tags.find((t) => t.startsWith('sub:'))?.slice(4) ?? 'sin-subcategoria';
@@ -110,13 +157,17 @@ for (const [handle, lista] of porSub) {
 
 // Catálogo completo: cada grupo intercala sus subcategorías; los grupos se intercalan entre sí según su peso.
 const enGrupo = new Set();
-const porGrupo = GRUPOS.map(([, , subs]) => intercalar(subs.filter((h) => rankSub.has(h) && !enGrupo.has(h) && enGrupo.add(h)).map((h) => rankSub.get(h))));
+const subsDeGrupo = GRUPOS.map(([, , subs]) => subs.filter((h) => rankSub.has(h) && !enGrupo.has(h) && enGrupo.add(h)));
+const porGrupo = subsDeGrupo.map((subs) => mezclar(subs.map((h) => rankSub.get(h))));
 const sueltas = [...rankSub.keys()].filter((h) => !enGrupo.has(h));
-if (sueltas.length) porGrupo.push(intercalar(sueltas.map((h) => rankSub.get(h))));
+if (sueltas.length) { subsDeGrupo.push(sueltas); porGrupo.push(mezclar(sueltas.map((h) => rankSub.get(h)))); }
 const pesosGrupo = GRUPOS.map(([, peso]) => peso);
 const finales = porGrupo.filter((_, i) => pesosGrupo[i] === 0).flat();
 if (sueltas.length) pesosGrupo.push(1);
-const global = [...intercalar(porGrupo.filter((_, i) => pesosGrupo[i] > 0), pesosGrupo.filter((p) => p > 0)), ...finales];
+// Peso del grupo → bono: 2 = +10, 1 = +4.
+const bonoDe = (peso) => (peso >= 2 ? 6 : 4);
+const conPeso = subsDeGrupo.flatMap((subs, i) => (pesosGrupo[i] > 0 ? subs.map((h) => [rankSub.get(h), bonoDe(pesosGrupo[i])]) : []));
+const global = [...mezclar(conPeso.map(([l]) => l), conPeso.map(([, b]) => b)), ...finales];
 global.forEach((p, i) => { p.pos = i + 1; });
 
 // ── Informe ────────────────────────────────────────────────────────────────
@@ -124,8 +175,11 @@ global.forEach((p, i) => { p.pos = i + 1; });
 const pesos = (n) => '$' + Math.round(n).toLocaleString('es-AR');
 const md = ['# Orden de productos — lista generada', '',
   `Generada por \`scripts/orden-productos.mjs\` el ${new Date().toISOString().slice(0, 10)} con ${prods.length} productos activos. Criterio en [orden-productos.md](orden-productos.md).`, '',
-  '## Catálogo completo (primeros 40)', '', '| # | Producto | Marca | Precio | Stock |', '|---|---|---|---|---|',
-  ...global.slice(0, 40).map((p) => `| ${p.pos} | ${p.title} | ${p.vendor} | ${pesos(p.priceRangeV2.minVariantPrice.amount)} | ${p.totalInventory} |`), ''];
+  '## Catálogo completo (primeros 40)', '', '| # | Producto | Marca | Precio | Stock | Por qué |', '|---|---|---|---|---|---|',
+  ...global.slice(0, 40).map((p) => `| ${p.pos} | ${p.title} | ${p.vendor} | ${pesos(p.priceRangeV2.minVariantPrice.amount)} | ${p.totalInventory} | ${p.razones.join(', ')} |`), '',
+  ...GRUPOS.flatMap(([grupo], i) => porGrupo[i]?.length ? [`## ${grupo} (primeros 10 de ${porGrupo[i].length})`, '', '| # | Producto | Marca | Precio | Stock | Puntaje | Por qué |', '|---|---|---|---|---|---|---|',
+    ...porGrupo[i].slice(0, 10).map((p, j) => `| ${j + 1} | ${p.title} | ${p.vendor} | ${pesos(p.priceRangeV2.minVariantPrice.amount)} | ${p.totalInventory} | ${p.s} | ${p.razones.join(', ')} |`), ''] : []),
+  '# Detalle por subcategoría', ''];
 for (const [, , subs] of GRUPOS) for (const h of subs) {
   if (!rankSub.has(h) || md.includes(`## ${h}`)) continue;
   md.push(`## ${h}`, '', '| # | Producto | Marca | Precio | Stock | Puntaje | Por qué |', '|---|---|---|---|---|---|---|',
@@ -189,7 +243,7 @@ for (const col of cols) {
     deSub.sort(([a], [b]) => (prioridad.indexOf(a) + 1 || 999) - (prioridad.indexOf(b) + 1 || 999));
     const alFinal = new Set(GRUPOS.filter(([, peso]) => peso === 0).flatMap(([, , subs]) => subs));
     const de = (lista) => lista.map(([, l]) => l.filter((p) => dentro.has(p.id)));
-    orden = [...intercalar(de(deSub.filter(([h]) => !alFinal.has(h)))), ...de(deSub.filter(([h]) => alFinal.has(h))).flat()];
+    orden = [...mezclar(de(deSub.filter(([h]) => !alFinal.has(h)))), ...de(deSub.filter(([h]) => alFinal.has(h))).flat()];
   }
   if (col.sortOrder !== 'MANUAL') {
     const { collectionUpdate: r } = await admin('mutation($c: CollectionInput!) { collectionUpdate(input: $c) { userErrors { message } } }',
