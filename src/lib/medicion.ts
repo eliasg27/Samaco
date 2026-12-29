@@ -74,6 +74,15 @@ export function medirPagina(pathname: string) {
   pendientes.splice(0).forEach(f => f());
 }
 
+// Clic en un mail: Analytics solo toma los clics a otros sitios, así que el `mailto:` se manda a mano, sin la dirección.
+document.addEventListener('click', (e) => {
+  const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="mailto:"]') : null;
+  if (!a) return;
+  const datos = { send_to: GA4, link_id: a.id, page_location: window.location.href };
+  if (depurar()) console.info('[medición]', 'mail_click', datos);
+  if (enSitio() && cargada) window.gtag?.('event', 'mail_click', datos);
+});
+
 // ── Eventos de compra ──────────────────────────────────────────────────────
 
 export type MedioPago = 'transferencia' | 'tarjeta' | 'efectivo';

@@ -59,7 +59,7 @@ function Formulario({ arrepentimiento }: { arrepentimiento: boolean }) {
       <p className="mt-3 text-sm text-slate-600">Tu código es</p>
       <p className="text-2xl font-black text-[#1B4F8C] tracking-wide select-all">{codigo}</p>
       <p className="mt-3 text-sm text-slate-600">Guardalo o sacale una captura. Te contactamos a {contacto.trim()} para seguir.</p>
-      <a href={waLink(`Hola, hice una solicitud en la web. Código ${codigo}${pedido ? `, pedido #${pedido}` : ''}: ${TIPOS[tipo as TipoSolicitud]}.`)} target="_blank" rel="noreferrer"
+      <a id="wa-postventa" href={waLink(`Hola, hice una solicitud en la web. Código ${codigo}${pedido ? `, pedido #${pedido}` : ''}: ${TIPOS[tipo as TipoSolicitud]}.`)} target="_blank" rel="noreferrer"
         className="mt-5 inline-flex items-center gap-2 bg-[#1a7f43] hover:bg-[#15683a] text-white text-sm font-bold px-5 py-3 rounded-xl transition-colors">
         <Phone className="w-4 h-4" />Seguir por WhatsApp
       </a>

@@ -370,7 +370,7 @@ const MiniCart = ({ isOpen, onClose, cartItems, onUpdate, onRemove }: MiniCartPr
                   className="w-full py-3.5 bg-[#E8593C] hover:bg-[#d14a2f] text-white font-black rounded-2xl transition-colors shadow-lg flex items-center justify-center">
                   Pagar
                 </Enlace>
-                <a
+                <a id="wa-carrito"
                   href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
                     'Hola Samaco! Quiero consultar disponibilidad y coordinar entrega:\n\n' +
                     cartItems.map(i => `• ${i.product.name} (${i.product.m2PorCaja ? `${cajas(i.quantity)}, ${fmtM2(i.quantity * i.product.m2PorCaja)}` : `x${i.quantity}`}) — ${fmt(i.product.cashPrice * i.quantity)}`).join('\n') +
@@ -447,11 +447,11 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
   const contenido = useContenido();
   const promo9 = contenido.destacada;
   const transf = descuentoTransferencia(contenido.medios);
-  const topBarItems: { label: string; icon?: React.ReactNode; onClick?: () => void; href?: string }[] = [
+  const topBarItems: { label: string; icon?: React.ReactNode; onClick?: () => void; href?: string; id?: string }[] = [
     ...contenido.cinta.map(label => ({ label: conVigencia(label), icon: <span className="w-1.5 h-1.5 rounded-full bg-[#E8593C] animate-pulse" /> })),
     ...(promo9 ? [{ label: `${promo9.titulo} todos los días`, icon: <CreditCard className="w-3 h-3" />, onClick: () => navigateTo('financiacion') }] : []),
     ...(transf ? [{ label: `${transf}% OFF con transferencia`, onClick: () => navigateTo('financiacion') }] : []),
-    { label: 'WhatsApp atención', icon: <Phone className="w-3 h-3" />, href: waLink() },
+    { label: 'WhatsApp atención', icon: <Phone className="w-3 h-3" />, href: waLink(), id: 'wa-encabezado' },
     { label: 'Envíos solo en Mendoza', icon: <Truck className="w-3 h-3" /> },
     { label: '3 sucursales en Mendoza', icon: <MapPin className="w-3 h-3" />, onClick: () => navigateTo('sucursales') },
     { label: 'Círculo de Profesionales', icon: <BadgeCheck className="w-3 h-3" />, onClick: () => navigateTo('profesionales') },
@@ -470,7 +470,7 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
                     {item.onClick
                       ? <button tabIndex={copia ? -1 : undefined} onClick={item.onClick} className="flex items-center gap-1.5 uppercase tracking-widest hover:text-[#E8593C] transition-colors">{item.icon}{item.label}</button>
                       : item.href
-                        ? <a tabIndex={copia ? -1 : undefined} href={item.href} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 hover:text-green-300 transition-colors">{item.icon}{item.label}</a>
+                        ? <a id={item.id && (copia ? `${item.id}-2` : item.id)} tabIndex={copia ? -1 : undefined} href={item.href} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 hover:text-green-300 transition-colors">{item.icon}{item.label}</a>
                         : <span className="flex items-center gap-1.5">{item.icon}{item.label}</span>}
                   </span>
                 ))}
@@ -742,7 +742,7 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
                 </button>
               </div>
               <div className="border-t border-slate-100 p-5">
-                <a href={waLink()} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm font-semibold text-[#25D366]">
+                <a id="wa-menu" href={waLink()} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm font-semibold text-[#25D366]">
                   <Phone className="w-4 h-4" />WhatsApp atención
                 </a>
               </div>
@@ -757,6 +757,10 @@ const Header = ({ navigateTo, searchQuery, handleSearch, cartCount, favCount, se
 // ─────────────────────────────────────────────
 // FOOTER
 // ─────────────────────────────────────────────
+
+// Los `id` de los enlaces de contacto (wa-*, mapa-*, red-*, mail-pie) los usa Analytics para saber qué botón se tocó:
+// no cambiarlos ni pasar esos enlaces a JavaScript. Si uno se repite en la misma página, el segundo lleva `-2`.
+const idMapa = (sucursal: string) => `mapa-${sucursal === 'central' ? 'casa-central' : sucursal}`;
 
 /** Redes oficiales de Samaco (footer). */
 const REDES = [
@@ -786,7 +790,7 @@ const Footer = ({ navigateTo }: { navigateTo: (v: View, p?: Product, c?: string)
         <p className="text-slate-400 text-sm leading-relaxed mb-5">Materiales de construcción y hogar en Mendoza. Más de 5.000 productos en stock con las mejores marcas del mercado.</p>
         <div className="flex gap-3">
           {REDES.map(({ label, href, Icon }) => (
-            <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={`Samaco en ${label}`} title={label}
+            <a key={label} id={`red-${label.toLowerCase()}`} href={href} target="_blank" rel="noreferrer" aria-label={`Samaco en ${label}`} title={label}
               className="w-9 h-9 bg-white/10 hover:bg-[#E8593C] rounded-xl flex items-center justify-center transition-colors">
               <Icon className="w-4 h-4" />
             </a>
@@ -812,7 +816,7 @@ const Footer = ({ navigateTo }: { navigateTo: (v: View, p?: Product, c?: string)
             <li key={s.id}>
               <p className="text-white text-sm font-bold">{s.name}</p>
               <p className="text-slate-400 text-xs mt-0.5">{s.address}</p>
-              <a href={s.mapUrl} target="_blank" rel="noreferrer" aria-label={`Cómo llegar a ${s.name} (Google Maps)`}
+              <a id={idMapa(s.id)} href={s.mapUrl} target="_blank" rel="noreferrer" aria-label={`Cómo llegar a ${s.name} (Google Maps)`}
                 className="inline-flex items-center gap-1 text-[11px] font-bold text-[#E8593C] hover:text-white transition-colors mt-1">
                 <MapPin className="w-3 h-3" />Cómo llegar
               </a>
@@ -835,10 +839,10 @@ const Footer = ({ navigateTo }: { navigateTo: (v: View, p?: Product, c?: string)
         <h4 className="font-black text-sm uppercase tracking-widest mb-5 text-slate-300">Contacto</h4>
         <ul className="space-y-3 text-sm mb-5">
           <li className="flex items-start gap-2.5 text-slate-400"><Phone className="w-4 h-4 mt-0.5 text-[#E8593C] shrink-0" />{WHATSAPP_VISIBLE} (WhatsApp)</li>
-          <li className="flex items-start gap-2.5 text-slate-400"><Mail  className="w-4 h-4 mt-0.5 text-[#E8593C] shrink-0" /><a href={`mailto:${EMAIL}`} className="hover:text-white transition-colors">{EMAIL}</a></li>
+          <li className="flex items-start gap-2.5 text-slate-400"><Mail  className="w-4 h-4 mt-0.5 text-[#E8593C] shrink-0" /><a id="mail-pie" href={`mailto:${EMAIL}`} className="hover:text-white transition-colors">{EMAIL}</a></li>
           <li className="flex items-start gap-2.5 text-slate-400"><Clock className="w-4 h-4 mt-0.5 text-[#E8593C] shrink-0" /><span>Lun–Vie 8:00–18:00<br />Sáb 8:00–13:00</span></li>
         </ul>
-        <a href={waLink()} target="_blank" rel="noreferrer"
+        <a id="wa-pie" href={waLink()} target="_blank" rel="noreferrer"
           className="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebe58] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors">
           <Phone className="w-4 h-4" />Escribinos por WhatsApp
         </a>
@@ -1359,7 +1363,7 @@ function HomeView({ ctx }: { ctx: AppCtx }) {
           <h2 className="text-2xl md:text-3xl font-black mb-3">¿Necesitás asesoramiento especializado?</h2>
           <p className="text-slate-300 mb-8 leading-relaxed">Nuestros expertos te ayudan a elegir los mejores materiales para tu obra. Respondemos en minutos.</p>
           <div className="flex flex-col sm:flex-row justify-center gap-4">
-            <a href={waLink()} target="_blank" rel="noreferrer"
+            <a id="wa-home" href={waLink()} target="_blank" rel="noreferrer"
               className="inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe58] text-white font-black py-4 px-8 rounded-2xl transition-colors text-sm shadow-xl">
               <Phone className="w-5 h-5" />Chatear por WhatsApp
             </a>
@@ -1817,7 +1821,7 @@ function ProductDetailView({ product, ctx, quantity, setQuantity, activeTab, set
                   <Heart className={`w-4 h-4 ${favorites.has(product.id) ? 'fill-[#E8593C]' : ''}`} />
                   {favorites.has(product.id) ? 'Guardado' : 'Guardar'}
                 </button>
-                <a href={waConsulta} target="_blank" rel="noreferrer"
+                <a id="wa-producto" href={waConsulta} target="_blank" rel="noreferrer"
                   className="flex-1 flex items-center justify-center gap-2 border-2 border-[#25D366] text-[#25D366] hover:bg-[#25D366] hover:text-white px-4 py-2.5 rounded-xl text-sm font-bold transition-all">
                   <Phone className="w-4 h-4" />{product.stockStatus === 'out_of_stock' ? 'Consultar disponibilidad' : 'Consultar'}
                 </a>
@@ -1884,7 +1888,7 @@ function ProductDetailView({ product, ctx, quantity, setQuantity, activeTab, set
                   {!tieneDescripcion && (
                     <p className="text-sm text-slate-500">
                       Estamos completando la información de este producto. ¿Tenés dudas?{' '}
-                      <a href={waConsulta} target="_blank" rel="noreferrer" className="font-bold text-[#1B4F8C] hover:underline">Consultanos por WhatsApp</a>.
+                      <a id="wa-producto-2" href={waConsulta} target="_blank" rel="noreferrer" className="font-bold text-[#1B4F8C] hover:underline">Consultanos por WhatsApp</a>.
                     </p>
                   )}
                 </div>
@@ -2105,7 +2109,7 @@ function CalculadoraView({ ctx }: { ctx: AppCtx }) {
                   Ver {categoryForCalc} →
                 </Enlace>
               ) : (
-                <a href={consultaCalc} target="_blank" rel="noopener noreferrer"
+                <a id="wa-calculadora" href={consultaCalc} target="_blank" rel="noopener noreferrer"
                   className="block w-full py-3.5 bg-[#E8593C] hover:bg-[#d14a2f] text-white font-black rounded-xl transition-colors text-sm text-center">
                   Cotizar estos materiales por WhatsApp →
                 </a>
@@ -2186,11 +2190,11 @@ function SucursalesView({ ctx }: { ctx: AppCtx }) {
                   ))}
                 </div>
                 <div className="flex flex-col sm:flex-row gap-3">
-                  <a href={active.mapUrl} target="_blank" rel="noreferrer"
+                  <a id={`${idMapa(active.id)}-2`} href={active.mapUrl} target="_blank" rel="noreferrer"
                     className="flex-1 flex items-center justify-center gap-2 bg-[#1B4F8C] hover:bg-[#163f70] text-white font-bold py-3 px-5 rounded-xl text-sm transition-colors">
                     <Navigation className="w-4 h-4" />Cómo llegar
                   </a>
-                  <a href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hola! Me interesa visitar ${active.name}. ¿Podría darme más información?`)}`}
+                  <a id="wa-sucursal" href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hola! Me interesa visitar ${active.name}. ¿Podría darme más información?`)}`}
                     target="_blank" rel="noreferrer"
                     className="flex-1 flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe58] text-white font-bold py-3 px-5 rounded-xl text-sm transition-colors">
                     <Phone className="w-4 h-4" />WhatsApp
@@ -2684,7 +2688,7 @@ export default function App() {
       </AnimatePresence>
 
       {/* WhatsApp FAB */}
-      <a href={waLink()} target="_blank" rel="noreferrer"
+      <a id="wa-flotante" href={waLink()} target="_blank" rel="noreferrer"
         aria-label="Contactar por WhatsApp"
         className="fixed bottom-6 right-6 z-[99] bg-[#25D366] hover:bg-[#1ebe58] text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-all hover:scale-110 border-4 border-white group">
         <Phone className="w-6 h-6 fill-current" />
